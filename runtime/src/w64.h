@@ -133,7 +133,7 @@ void w64_failure_closed(void);
 extern void (*w64_failure_show)(void);        /* called when there is something to tell the player */
 
 /* ---- progress and achievements (achievements.c): what a Steam client would remember ---- */
-int  w64_stat_get(const char *name, int *value);              /* 0 = it was never set */
+int  w64_stat_get(const char *name, int *value);              /* 0 = it was never set. The higher of ours and Steam's, with a sign-in */
 void w64_stat_set(const char *name, int value);
 int  w64_achievement_get(const char *name);
 void w64_achievement_set(const char *name);

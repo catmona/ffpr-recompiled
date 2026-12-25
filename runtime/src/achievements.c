@@ -10,6 +10,11 @@
  *   stat <name> <value>                       what the game sent
  *   earned <name>                             what the game said was earned
  *   goal <name> <type> <goal> <now> <when>    an entry of the game; when = seconds since 1970, 0 = not earned
+ *   test 1                                    the orders of a test have played this game (W64_INPUT, W64_CTL). It stays for good:
+ *                                             what such a game earned is not the player's, and the app never sends it to Steam
+ *
+ * If the player has signed in to Steam, the app leaves there the counts that only Steam keeps ("stat <name> <value>", in the file of
+ * W64_STEAM_COUNTS, SteamSync.java), and the game gets the higher one. Nothing here waits for the network: it is what is in the file.
  */
 #define _GNU_SOURCE
 #include "managed.h"
@@ -29,11 +34,13 @@ static pthread_mutex_t g_mu = PTHREAD_MUTEX_INITIALIZER;     /* the tables and t
 static stat_t g_stat[MAX]; static int g_nstat;
 static char g_earned[MAX][NAME]; static int g_nearned;
 static goal_t g_goal[MAX]; static int g_ngoal;
-static int g_loaded, g_unread;              /* g_unread: there is a file and it could not be read. It stays as it is */
+static int g_test, g_loaded, g_unread;              /* g_unread: there is a file and it could not be read. It stays as it is */
 static int g_changed;                        /* (atomic) the game has asked or said something: look at the goals */
 
 static void path_of(char *out, size_t cap, const char *end) { snprintf(out, cap, "%s/achievements.txt%s", w64_userdir, end); }
 
+static void save(void);
+static int ordered(const char *name) { const char *v = getenv(name); return v && *v; }
 static void load(void)                       /* (with g_mu) */
 {
     char p[1200], l[256];
@@ -41,16 +48,24 @@ static void load(void)                       /* (with g_mu) */
     g_loaded = 1;
     path_of(p, sizeof p, "");
     FILE *f = fopen(p, "r");
-    if (!f) { g_unread = errno != ENOENT; if (g_unread) w64_log("[achievements] cannot read %s: nothing will be kept", p); return; }
+    int orders = ordered("W64_INPUT") || ordered("W64_CTL");
+    if (!f) {
+        g_unread = errno != ENOENT;
+        if (g_unread) w64_log("[achievements] cannot read %s: nothing will be kept", p);
+        else if (orders) { g_test = 1; save(); }
+        return;
+    }
     while (fgets(l, sizeof l, f)) {
         stat_t s; goal_t g; char e[NAME];
-        if (g_nstat < MAX && sscanf(l, "stat %47s %d", s.name, &s.value) == 2) g_stat[g_nstat++] = s;
+        if (!strncmp(l, "test ", 5)) g_test = 1;
+        else if (g_nstat < MAX && sscanf(l, "stat %47s %d", s.name, &s.value) == 2) g_stat[g_nstat++] = s;
         else if (g_nearned < MAX && sscanf(l, "earned %47s", e) == 1) memcpy(g_earned[g_nearned++], e, NAME);
         else if (g_ngoal < MAX && sscanf(l, "goal %47s %d %d %d %lld", g.name, &g.type, &g.goal, &g.now, &g.when) == 5) g_goal[g_ngoal++] = g;
     }
     if (ferror(f)) { g_unread = 1; w64_log("[achievements] cannot read all of %s: nothing will be kept", p); }
     fclose(f);
-    w64_log("[achievements] %d goals, %d numbers", g_ngoal, g_nstat);
+    if (orders && !g_test) { g_test = 1; save(); }
+    w64_log("[achievements] %d goals, %d numbers%s", g_ngoal, g_nstat, g_test ? ", a test" : "");
 }
 
 static void save(void)                       /* (with g_mu) */
@@ -61,6 +76,7 @@ static void save(void)                       /* (with g_mu) */
     path_of(tmp, sizeof tmp, ".new");
     FILE *f = fopen(tmp, "w");
     if (!f) { w64_log("[achievements] cannot write %s", tmp); return; }
+    if (g_test) fputs("test 1\n", f);
     for (int i = 0; i < g_nstat; i++) fprintf(f, "stat %s %d\n", g_stat[i].name, g_stat[i].value);
     for (int i = 0; i < g_nearned; i++) fprintf(f, "earned %s\n", g_earned[i]);
     for (int i = 0; i < g_ngoal; i++) {
@@ -75,14 +91,28 @@ static int good(const char *s) { size_t n = s ? strlen(s) : 0; return n && n < N
 static int has_earned(const char *s) { for (int i = 0; i < g_nearned; i++) if (!strcmp(g_earned[i], s)) return 1; return 0; }
 static void changed(void) { __atomic_store_n(&g_changed, 1, __ATOMIC_RELEASE); }
 
+/* A count that Steam has. The file is read each time: it can get newer while the game starts, and a game asks for about thirty names, once. */
+static int steam_count(const char *name, int *value)
+{
+    const char *p = getenv("W64_STEAM_COUNTS");
+    FILE *f = p && *p ? fopen(p, "r") : NULL;
+    char l[256], n[NAME];
+    int v, found = 0;
+    while (f && !found && fgets(l, sizeof l, f)) if (sscanf(l, "stat %47s %d", n, &v) == 2 && !strcmp(n, name)) { *value = v; found = 1; }
+    if (f) fclose(f);
+    return found;
+}
+
 /* ---- what steam.c asks and says ---- */
 int w64_stat_get(const char *name, int *value)               /* 0 = it was never set */
 {
-    int found = 0;
+    int found = 0, steam;
+    if (!name) return 0;
     pthread_mutex_lock(&g_mu);
     load();
-    for (int i = 0; name && i < g_nstat; i++) if (!strcmp(g_stat[i].name, name)) { *value = g_stat[i].value; found = 1; break; }
+    for (int i = 0; i < g_nstat; i++) if (!strcmp(g_stat[i].name, name)) { *value = g_stat[i].value; found = 1; break; }
     pthread_mutex_unlock(&g_mu);
+    if (steam_count(name, &steam) && (!found || steam > *value)) { *value = steam; found = 1; }
     changed();
     return found;
 }
@@ -182,6 +212,8 @@ void w64_achievements_poll(CPU *c)
         if (!g->when && (g->goal > 0 ? g->now >= g->goal : has_earned(g->name))) {
             g->when = (long long)time(NULL);
             w64_log("[achievements] earned %s %d", g->name, g->goal);
+            int steam;
+            if (g->goal > 0 && steam_count(g->name, &steam) && steam >= g->goal) continue;      /* (earned on the PC: nothing to say) */
             if (!fresh++) first = k;
         }
     }
