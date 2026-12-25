@@ -31,6 +31,7 @@ static uint32_t app_id(void)
     for (size_t i = 0; i < sizeof ids / sizeof *ids; i++) if (!strcasecmp(e, ids[i].exe)) return ids[i].id;
     return 480;
 }
+uint32_t w64_steam_app(void) { return app_id(); }
 static void SteamAPI_RestartAppIfNecessary_(CPU *c) { g_appid = AU(0); RET(0); }
 static void SteamInternal_SteamAPI_Init_(CPU *c)
 {
