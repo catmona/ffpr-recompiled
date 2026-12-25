@@ -409,7 +409,9 @@ final class GuideView {
             if (first.more != null) block(first.more, x, y, S, DIM, false, -1, room);
             if (count) {
                 art(GuideArt.OPENED, 3, SIDE, end - 78);
-                text(say(R.string.guide_found, now.found, now.all), SIDE + 66, end - 58 - high(S) / 2, S, DIM, false, -1, in);
+                String found = say(R.string.guide_found, now.found, now.all);
+                if (now.later > 0) found += ". " + many(R.plurals.guide_later, now.later);
+                text(found, SIDE + 66, end - 58 - high(S) / 2, S, DIM, false, -1, in - 66);
             }
             if (!l.isEmpty()) {
                 rule(SIDE, 486, in);
@@ -564,7 +566,12 @@ final class GuideView {
         float b = BORDER * scale;
         open(canvas, in.left + b, in.top + b, in.width() - 2 * b, in.height() - 2 * b, scale);
         artAt(GuideArt.CHECK, 4, 52, 46, 1);
-        text(say(R.string.guide_clear), 100, 46 - high(M) / 2, M, INK, false, -1, w - 126);
+        String clear = say(R.string.guide_clear), later = now.later > 0 ? many(R.plurals.guide_later, now.later) : null;
+        float is = wide(clear, M, false) + 30;
+        if (later == null || is + wide(later, S, false) <= w - 126) {
+            text(clear, 100, 46 - high(M) / 2, M, INK, false, -1, w - 126);
+            if (later != null) text(later, w - 26, 46 - high(S) / 2, S, DIM, false, 1, w - 126 - is);
+        } else text(later, 100, 46 - high(M) / 2, M, INK, false, -1, w - 126);    // (no room for both: this one says more)
         rule(26, 92, w - 52);
         float r = w - 26, all = waysWide();
         if (now.hint == null) {
@@ -784,22 +791,25 @@ final class GuideView {
         }
 
         float t = h - 343, high = 290, from = SIDE + 44, side;
-        int left = p.all - p.found - p.lost;
+        int left = p.all - p.found - p.lost - p.later;
         plate(SIDE, t, w - SIDE, t + high, DEEP);
-        String mark = p.lost > 0 ? GuideArt.MISSED : left > 0 ? GuideArt.CHEST : GuideArt.CHECK;
+        String mark = p.lost > 0 ? GuideArt.MISSED : left + p.later > 0 ? GuideArt.CHEST : GuideArt.CHECK;
         artAt(mark, 10, from + 80, t + high / 2, 1);
         side = from + 160 + 44;
         in = w - SIDE - 40 - side;
         String head, under = null, quiet = null;
         if (p.lost > 0) {
-            boolean named = !p.missed.isEmpty();
+            boolean named = p.missed.size() == p.lost;     // (a list with a gap would say that the rest was not missed)
+            int more = p.missedElsewhere.size();
             head = named ? TextUtils.join(", ", p.missed) : many(R.plurals.guide_missed, p.lost);
-            under = named ? say(R.string.guide_missed_sub) : null;
+            under = named ? say(more == 0 ? R.string.guide_missed_sub : more == p.lost ? R.string.guide_missed_chest : R.string.guide_missed_some) : null;
             quiet = context.getResources().getQuantityString(R.plurals.guide_older, p.lost);
             if (left > 0) under = many(R.plurals.guide_can_open, left);
         } else if (left > 0) {
             head = many(R.plurals.guide_can_open, left);
             under = say(R.string.guide_can_open_sub);
+        } else if (p.later > 0) {
+            head = many(R.plurals.guide_later, p.later);
         } else head = say(R.string.guide_all_found);
         if (quiet != null && fit(head, M, true, in, high - 38 - high(S) - 6 - tall(quiet, S, false, in)) == LEAST) quiet = null;
         float room = high - 32 - (under != null ? tall(under, S, false, in) + 6 : 0) - (quiet != null ? tall(quiet, S, false, in) + 6 : 0);
@@ -833,9 +843,16 @@ final class GuideView {
                 artAt(GuideArt.CHECK, 3, w - SIDE - is - 38, y + high(M) / 2, 1);
                 is += 58;
             } else {
-                String of = g.goal > 0 && level == EVERYTHING ? say(R.string.guide_goal_of, thousands.format(g.goal)) : say(R.string.guide_so_far);
+                String of = g.goal > 0 && level == EVERYTHING ? say(R.string.guide_goal_of, thousands.format(g.goal))
+                        : say(g.kind == Guide.CHESTS ? R.string.guide_goal_found : g.kind == Guide.BESTIARY ? R.string.guide_goal_filled : g.kind == Guide.LEVEL ? R.string.guide_goal_now : R.string.guide_so_far);
                 is = text(of, w - SIDE, y + (high(M) - high(S)) / 2 + 3, S, DIM, false, 1, in);
                 is += 10 + text(thousands.format(g.now), w - SIDE - is - 10, y, M, GOLD, true, 1, in);
+                String art = g.kind == Guide.CHESTS ? GuideArt.CHEST : g.kind == Guide.BESTIARY ? GuideArt.FOE : null;
+                if (art != null) {
+                    float side = GuideArt.width(art) * 3;
+                    artAt(art, 3, w - SIDE - is - 18 - side / 2, y + high(M) / 2, 1);
+                    is += 18 + side;
+                }
             }
             text(g.text, SIDE, y, M, INK, false, -1, in - is - 24);
             if (g.goal > 0) trail(y + 12 + high(M), g.earned ? 1 : (float) g.now / g.goal);

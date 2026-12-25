@@ -184,6 +184,12 @@
         <item quantity="other">%d perdidos</item>
     </plurals>
     <string name="guide_missed_sub">Perdido para siempre.</string>
+    <string name="guide_missed_chest">El cofre ya no está, pero otros guardan lo mismo.</string>
+    <string name="guide_missed_some">Parte de esto también está en otros cofres.</string>
+    <plurals name="guide_later">
+        <item quantity="one">%d más se abre más adelante en la historia.</item>
+        <item quantity="other">%d más se abren más adelante en la historia.</item>
+    </plurals>
     <plurals name="guide_older">
         <item quantity="one">Sigue en una partida guardada antes de irte.</item>
         <item quantity="other">Siguen en una partida guardada antes de irte.</item>
@@ -197,6 +203,9 @@
     <string name="guide_can_meet">Aún puedes verlos.</string>
     <string name="guide_goals">Metas</string>
     <string name="guide_so_far">por ahora</string>
+    <string name="guide_goal_found">encontrados</string>
+    <string name="guide_goal_filled">completadas</string>
+    <string name="guide_goal_now">ahora</string>
     <string name="guide_goal_of">de %1$s</string>
     <string name="guide_earned">Conseguido</string>
     <string name="guide_not_yet">Todavía no</string>

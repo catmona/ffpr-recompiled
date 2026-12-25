@@ -185,6 +185,12 @@
         <item quantity="other">%d missed for good</item>
     </plurals>
     <string name="guide_missed_sub">Missed for good.</string>
+    <string name="guide_missed_chest">The chest is gone, but other chests hold the same.</string>
+    <string name="guide_missed_some">Some of this is in other chests too.</string>
+    <plurals name="guide_later">
+        <item quantity="one">%d more opens later in the story.</item>
+        <item quantity="other">%d more open later in the story.</item>
+    </plurals>
     <plurals name="guide_older">
         <item quantity="one">An older save from before you left still has it.</item>
         <item quantity="other">An older save from before you left still has them.</item>
@@ -198,6 +204,9 @@
     <string name="guide_can_meet">You can still meet them.</string>
     <string name="guide_goals">Goals</string>
     <string name="guide_so_far">so far</string>
+    <string name="guide_goal_found">found</string>
+    <string name="guide_goal_filled">filled in</string>
+    <string name="guide_goal_now">now</string>
     <string name="guide_goal_of">of %1$s</string>
     <string name="guide_earned">Earned</string>
     <string name="guide_not_yet">Not yet</string>
