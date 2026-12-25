@@ -101,8 +101,6 @@ final class Guide {
             return fresh;
         }
     }
-    /** Who draws it. */
-    interface Viewer { void showGuide(Screen s); }
 
     private static final class Card { String key; int[] from, to; boolean optional, branch; }
     private static final class Need { char store; int[] any; }

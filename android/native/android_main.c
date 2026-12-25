@@ -300,7 +300,7 @@ int w64_deck_picture(int id, int w, int h, uint16_t *to, size_t stride);
 void w64_guide_want(int want);
 void w64_guide_areas(const char *areas);
 size_t w64_guide_json(unsigned *seq, char *to, size_t cap);
-JNIEXPORT void JNICALL Java_org_ffpr_android_Deck_nativeWant(JNIEnv *env, jclass cls, jint want) { (void)env; (void)cls; w64_deck_want(want); w64_guide_want(want); }
+JNIEXPORT void JNICALL Java_org_ffpr_android_Deck_nativeWant(JNIEnv *env, jclass cls, jint want) { (void)env; (void)cls; w64_deck_want(want); w64_guide_want(want & 4); }
 JNIEXPORT void JNICALL Java_org_ffpr_android_Deck_nativeAreas(JNIEnv *env, jclass cls, jstring areas)
 {
     (void)cls;

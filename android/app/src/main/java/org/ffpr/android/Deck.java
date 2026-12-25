@@ -40,6 +40,8 @@ final class Deck implements DisplayManager.DisplayListener {
     private HandlerThread thread;
     private Handler reader;
     private boolean front, hidden;
+    /** Whether the player wants the guide too; without it neither the reader nor the game does anything for it. */
+    private boolean guided;
     /** Here and not in the reader: hiding the panel and showing it again is no reason to say the same twice. */
     private final Guide.Call call = new Guide.Call();
 
@@ -109,7 +111,7 @@ final class Deck implements DisplayManager.DisplayListener {
         w.setAttributes(at);
         DeckView v = new DeckView(p.getContext(), new DeckView.Listener() {
             @Override public void onOrder(String order) { nativeDo(order); }
-            @Override public void onWant(boolean items) { if (window != null) nativeWant(items ? 3 : 1); }
+            @Override public void onWant(boolean items) { if (window != null) want(items); }
             @Override public void onHide() { hide(); }
         });
         v.setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
@@ -124,14 +126,16 @@ final class Deck implements DisplayManager.DisplayListener {
         }
         window = p;
         view = v;
+        guided = activity.getSharedPreferences(Launcher.PREFS, Context.MODE_PRIVATE).getBoolean(Launcher.PREF_GUIDE, false);
         thread = new HandlerThread("deck");
         thread.start();
         reader = new Handler(thread.getLooper());
-        reader.post(new Reader(activity, v, reader, call));
-        nativeWant(1);
+        reader.post(new Reader(activity, v, reader, guided, call));
+        want(false);
         Log.i(TAG, "second screen: " + d.getName());
     }
 
+    private void want(boolean items) { nativeWant(1 | (items ? 2 : 0) | (guided ? 4 : 0)); }
     private void remove() {
         nativeWant(0);
         thread.quit();
@@ -147,7 +151,8 @@ final class Deck implements DisplayManager.DisplayListener {
         private boolean first = true;
         private int picture;
         private final Context app;
-        /** null: this game has none. */
+        private final boolean guided;
+        /** null: not wanted, or this game has none. */
         private Guide guide;
         private Guide.Screen screen;
         private int state = -1;
@@ -158,7 +163,8 @@ final class Deck implements DisplayManager.DisplayListener {
         private int guideLevel;
         private long keptAt;
 
-        Reader(Activity a, DeckView v, Handler h, Guide.Call c) {
+        Reader(Activity a, DeckView v, Handler h, boolean g, Guide.Call c) {
+            guided = g;
             call = c;
             game = new java.lang.ref.WeakReference<>(a);
             app = a.getApplicationContext();
@@ -191,7 +197,7 @@ final class Deck implements DisplayManager.DisplayListener {
         private void readGuide(boolean again) throws JSONException {
             if (guide == null) return;
             byte[] b = nativeRead(2, again);
-            int level = app.getSharedPreferences(Launcher.PREFS, Context.MODE_PRIVATE).getInt("guide_level", Guide.HINTS);
+            int level = app.getSharedPreferences(Launcher.PREFS, Context.MODE_PRIVATE).getInt(DeckView.PREF_LEVEL, Guide.HINTS);
             long at = kept.lastModified();
             if (b != null) guideNow = new String(b, StandardCharsets.UTF_8);
             if (guideNow != null && (b != null || level != guideLevel || at != keptAt)) {
@@ -206,8 +212,7 @@ final class Deck implements DisplayManager.DisplayListener {
                 guideLevel = level;
                 keptAt = at;
                 Guide.Screen s = screen = guide.look(guideNow, level);
-                View to = view;                    // (whether it draws the guide is its own business)
-                if (to instanceof Guide.Viewer) to.post(() -> ((Guide.Viewer) to).showGuide(s));
+                view.post(() -> view.showGuide(s));
             }
             if (!guide.areas().equals(guideAreas)) nativeAreas(guideAreas = guide.areas());
         }
@@ -222,7 +227,7 @@ final class Deck implements DisplayManager.DisplayListener {
 
         @Override public void run() {
             try {
-                if (first) openGuide();
+                if (first && guided) openGuide();
                 byte[] now = nativeRead(0, first), bag = nativeRead(1, first);
                 readGuide(first);
                 first = false;
@@ -252,7 +257,7 @@ final class Deck implements DisplayManager.DisplayListener {
         }
     }
 
-    /** 0 = no panel, 1 = the panel, 3 = and the items. */
+    /** 0 = no panel; 1 = the panel, with 2 for the items and 4 for the guide. */
     private static native void nativeWant(int want);
     private static native void nativeDo(String order);
     /** The places that the guide wants named (Guide.areas); the game is asked nothing for the guide before the first call. */

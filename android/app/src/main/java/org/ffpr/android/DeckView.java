@@ -31,7 +31,7 @@ import java.util.Map;
  * What the second screen shows: the party, and beside it the map (in battle, the enemies), the items or the helps
  * that the game itself offers; and the guide, where there is one. Everything is drawn here; only the picture of the map comes from the game.
  */
-final class DeckView extends View implements Guide.Viewer {
+final class DeckView extends View {
     interface Listener {
         /** An order for the game: "encounters 0", "exp 2", "gil 0.5". */
         void onOrder(String order);
@@ -46,7 +46,7 @@ final class DeckView extends View implements Guide.Viewer {
             GOLD = Color.rgb(255, 214, 110), GREEN = Color.rgb(112, 222, 126), BLUE = Color.rgb(112, 172, 255), RED = Color.rgb(255, 104, 96), SHADE = Color.argb(70, 255, 255, 255);
     private static final float[] RATES = { 0, 0.5f, 1, 2, 4 };
     private static final String PREF_FOES = "deck_foes";
-    /** Deck reads the level and the notice too. */
+    /** Of the guide. Deck reads the level and the notice too. */
     static final String PREF_LEVEL = "guide_level", PREF_NOTICE = "guide_notice", PREF_LARGE = "guide_large";
 
     private final Listener listener;
@@ -140,7 +140,7 @@ final class DeckView extends View implements Guide.Viewer {
         r.inset(-edge, -edge);
         return r.intersect(0, 0, w, h) ? r : new Rect(0, 0, w, h);
     }
-    @Override public void showGuide(Guide.Screen s) {
+    void showGuide(Guide.Screen s) {
         guide.show(s);
         if (tab == GUIDE && !s.ready) tab = MAP;
         invalidate();
@@ -186,7 +186,7 @@ final class DeckView extends View implements Guide.Viewer {
         fill.setShader(paints[which]);
         c.drawRoundRect(r, 1.4f * u, 1.4f * u, fill);
         fill.setShader(null);
-        if (lit) { fill.setColor(Color.argb(51, 255, 255, 255)); c.drawRoundRect(r, 1.4f * u, 1.4f * u, fill); }
+        if (lit) { fill.setColor(guide.ready() ? Color.argb(51, 255, 255, 255) : SHADE); c.drawRoundRect(r, 1.4f * u, 1.4f * u, fill); }
         line.setColor(gold ? GOLD : EDGE);
         tmp.set(r);
         tmp.inset(line.getStrokeWidth() / 2, line.getStrokeWidth() / 2);
@@ -296,7 +296,7 @@ final class DeckView extends View implements Guide.Viewer {
             RectF r = new RectF(bar.left + n * (w + gap), bar.top, bar.left + n * (w + gap) + w, bar.bottom);
             box(c, r, 3, on, on);
             String name = getContext().getString(names[i]);
-            if (i == KEYS && !word("keys").isEmpty() && fits(word("keys"), 3.2f * u, on, most)) name = word("keys");
+            if (i == KEYS && !word("keys").isEmpty() && (!guide.ready() || fits(word("keys"), 3.2f * u, on, most))) name = word("keys");
             float mark = i == GUIDE && !on && guide.last() ? 5.2f * u : 0;
             if (mark > 0) {
                 pen.setTypeface(plain);

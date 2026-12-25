@@ -1,7 +1,7 @@
 /* The guide of the second screen: how far the player has got, for Guide.java, which knows what can still be missed.
  * A few times a second, from the game's own main thread: the flags of the story and of the chests (two arrays of bits), the
  * map, the enemies beaten, the words and abilities learned, a few things in the bag, and the flags that any save of this player has ever had. The
- * answer is left as one JSON, only when something has changed. Nothing is done until the panel asks. */
+ * answer is left as one JSON, only when something has changed. Nothing is done unless the player has turned the guide on. */
 #define _GNU_SOURCE
 #include "managed.h"
 #include <pthread.h>
