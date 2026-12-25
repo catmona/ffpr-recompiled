@@ -16,6 +16,12 @@ import android.view.WindowManager;
 
 import org.json.JSONException;
 
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileNotFoundException;
+import java.io.IOException;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 
 /**
@@ -119,7 +125,7 @@ final class Deck implements DisplayManager.DisplayListener {
         thread = new HandlerThread("deck");
         thread.start();
         reader = new Handler(thread.getLooper());
-        reader.post(new Reader(v, reader));
+        reader.post(new Reader(activity, v, reader));
         nativeWant(1);
         Log.i(TAG, "second screen: " + d.getName());
     }
@@ -138,12 +144,68 @@ final class Deck implements DisplayManager.DisplayListener {
         private final Handler handler;
         private boolean first = true;
         private int picture;
+        private final Context app;
+        /** null: this game has none. */
+        private Guide guide;
+        private final File kept;
+        private String guideNow, guideAreas;
+        private int guideLevel;
+        private long keptAt;
 
-        Reader(DeckView v, Handler h) { view = v; handler = h; }
+        Reader(Activity a, DeckView v, Handler h) {
+            app = a.getApplicationContext();
+            view = v;
+            handler = h;
+            kept = new File(Games.userDir(a, String.valueOf(GameActivity.running)), "achievements.txt");
+        }
+
+        private static String text(InputStream from) throws IOException {
+            try (InputStream in = from) {
+                ByteArrayOutputStream b = new ByteArrayOutputStream();
+                byte[] part = new byte[8192];
+                for (int n; (n = in.read(part)) > 0; ) b.write(part, 0, n);
+                return b.toString("UTF-8");
+            }
+        }
+        private void openGuide() {
+            try {
+                String language = app.getResources().getConfiguration().getLocales().get(0).getLanguage();
+                guide = new Guide(text(app.getAssets().open("guide/ff" + (Games.order(GameActivity.running) + 1) + ".json")), language);
+            } catch (FileNotFoundException e) {
+                Log.i(TAG, "no guide for this game yet");
+            } catch (IOException | JSONException e) {
+                Log.w(TAG, "the guide is not understood", e);
+            }
+        }
+        /** Works out the guide again when the game, the player's choice or the achievements have something new. */
+        private void readGuide(boolean again) throws JSONException {
+            if (guide == null) return;
+            byte[] b = nativeRead(2, again);
+            int level = app.getSharedPreferences(Launcher.PREFS, Context.MODE_PRIVATE).getInt("guide_level", Guide.HINTS);
+            long at = kept.lastModified();
+            if (b != null) guideNow = new String(b, StandardCharsets.UTF_8);
+            if (guideNow != null && (b != null || level != guideLevel || at != keptAt)) {
+                if (at != keptAt) {
+                    try {
+                        guide.goals(text(new FileInputStream(kept)));
+                    } catch (IOException | NumberFormatException e) {
+                        Log.w(TAG, "goals not read", e);
+                    }
+                }
+                guideLevel = level;
+                keptAt = at;
+                Guide.Screen s = guide.look(guideNow, level);
+                View to = view;                    // (whether it draws the guide is its own business)
+                if (to instanceof Guide.Viewer) to.post(() -> ((Guide.Viewer) to).showGuide(s));
+            }
+            if (!guide.areas().equals(guideAreas)) nativeAreas(guideAreas = guide.areas());
+        }
 
         @Override public void run() {
             try {
+                if (first) openGuide();
                 byte[] now = nativeRead(0, first), bag = nativeRead(1, first);
+                readGuide(first);
                 first = false;
                 if (bag != null) {
                     String s = new String(bag, StandardCharsets.UTF_8);
@@ -172,7 +234,9 @@ final class Deck implements DisplayManager.DisplayListener {
     /** 0 = no panel, 1 = the panel, 3 = and the items. */
     private static native void nativeWant(int want);
     private static native void nativeDo(String order);
-    /** The last answer (0 = the moment, 1 = the items) in UTF-8, null if it was already given. */
+    /** The places that the guide wants named (Guide.areas); the game is asked nothing for the guide before the first call. */
+    private static native void nativeAreas(String areas);
+    /** The last answer (0 = the moment, 1 = the items, 2 = for the guide) in UTF-8, null if it was already given. */
     private static native byte[] nativeRead(int which, boolean again);
     private static native boolean nativePicture(int id, Bitmap to);
 }
