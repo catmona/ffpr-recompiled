@@ -87,17 +87,18 @@ final class SteamSync implements SteamLink.Owner, SteamLogin.Owner {
         final Map<String, Integer> saved = new TreeMap<>();
         /** Of the others, in the present run (since the last load or new game): {at its start, now}. */
         final Map<String, int[]> play = new TreeMap<>();
-        /** When that run began, 0 = there was none. */
-        long run;
+        /** When that run began, and since when there is the file; 0 = it does not say. */
+        long run, born;
         /** "name goal" of the ones that are earned, and when it was last by playing (after the baseline of the save that is loaded), 0 = never.
          *  The ones that the game only counts as earned because of a number of the account are not here. */
         final Map<String, Integer> earned = new LinkedHashMap<>();
         /** Orders of a test have played this game: nothing of it is the player's. */
         boolean test;
 
+        /** Null: there is nothing to read, or it cannot be read. */
         static Progress read(File f) {
             Progress p = new Progress();
-            if (f == null || !f.isFile() || f.length() > 64 * 1024) return p;
+            if (f == null || !f.isFile() || f.length() > 64 * 1024) return null;
             try {
                 for (String l : Files.readAllLines(f.toPath(), StandardCharsets.UTF_8)) {
                     String[] w = l.split(" ");
@@ -107,12 +108,13 @@ final class SteamSync implements SteamLink.Owner, SteamLogin.Owner {
                         else if (w[0].equals("save") && w.length == 3) p.saved.put(w[1], Integer.parseInt(w[2]));
                         else if (w[0].equals("play") && w.length == 4) p.play.put(w[1], new int[] { Integer.parseInt(w[2]), Integer.parseInt(w[3]) });
                         else if (w[0].equals("run") && w.length == 2) p.run = Long.parseLong(w[1]);
+                        else if (w[0].equals("born") && w.length == 2) p.born = Long.parseLong(w[1]);
                         else if (w[0].equals("goal") && w.length >= 6 && Long.parseLong(w[5]) != 0 && !(w.length > 6 && w[6].equals("c")))
                             p.earned.put(w[1] + " " + Integer.parseInt(w[3]), w.length > 6 && w[6].equals("n") ? (int) Math.min(Integer.MAX_VALUE, Long.parseLong(w[w.length > 7 ? 7 : 5])) : 0);
                     } catch (NumberFormatException ignored) { }     // (only this line is lost)
                 }
-            } catch (IOException | java.io.UncheckedIOException e) { return new Progress(); }
-            return p;
+            } catch (IOException | java.io.UncheckedIOException e) { return null; }
+            return p.test || p.born != 0 || p.run != 0 || !p.stats.isEmpty() || !p.earned.isEmpty() ? p : null;
         }
     }
 
@@ -187,30 +189,40 @@ final class SteamSync implements SteamLink.Owner, SteamLogin.Owner {
 
         /** The account has just signed in: all that is here is from before. */
         void meet() {
-            if (store.get(id + ".met") != null) return;
-            p = Progress.read(host.progress(id));
-            store.set(id + ".met", "" + p.run);
-            first.putAll(p.stats);
-            mark.putAll(p.stats);
-            mark.keySet().retainAll(countsOf(id));
-            if (!p.test) { played.putAll(p.earned); seen.addAll(p.earned.keySet()); held.addAll(p.earned.keySet()); held.remove(ALL_GOAL); }
-            save();
+            if (store.get(id + ".since") == null) { store.set(id + ".since", "" + System.currentTimeMillis() / 1000); store.save(); read = -1; look(true); }
+            else look();
         }
+        private long since() { return Long.parseLong(store.get(id + ".since")); }
 
-        /** What the game has written. What was earned by playing is sent without a question, also when a save had brought it before and
-         *  whatever was answered then: that was about the save. */
-        void look() {
+        void look() { look(false); }
+        /** What the game has written. What was earned by playing since the sign-in is sent without a question, also when a save had brought
+         *  it before and whatever was answered then: that was about the save. */
+        private void look(boolean signIn) {
             File f = host.progress(id);
             long now = f != null ? f.lastModified() * 31 + f.length() : 0;
             if (now == read) return;
+            Progress next = Progress.read(f);
+            if (next == null) return;           // (what is known stays, and it is tried again)
             read = now;
-            p = Progress.read(f);
+            p = next;
             if (p.test) return;
+            if (store.get(id + ".met") == null) {
+                // The first look. It can come long after the sign-in, if the file was not there or could not be read: one that was
+                // there before, or does not say since when, is from before all the same
+                store.set(id + ".met", "1");
+                if (signIn || p.born <= since()) {
+                    first.putAll(p.stats);
+                    mark.putAll(p.stats);
+                    mark.keySet().retainAll(countsOf(id));
+                    if (signIn) played.putAll(p.earned);          // (whatever their times: the clock may have been ahead)
+                }
+                store.save();
+            }
             boolean any = false;
             for (Map.Entry<String, Integer> e : p.earned.entrySet()) {
                 String g = e.getKey();
                 if (g.equals(ALL_GOAL)) continue;
-                if (e.getValue() > played.getOrDefault(g, 0)) {
+                if (e.getValue() > played.getOrDefault(g, 0) && e.getValue() > since()) {
                     any = true;
                     played.put(g, e.getValue());
                     seen.add(g);
@@ -268,7 +280,7 @@ final class SteamSync implements SteamLink.Owner, SteamLogin.Owner {
                 // (others may have had more: then this run counts, if it did not begin with anything that needs a yes)
                 if (!oldCounts().containsKey(n)) return here;
                 int[] now = p.play.get(n);
-                return now != null && !String.valueOf(p.run).equals(store.get(id + ".met")) && now[0] <= Math.max(steam, yes.getOrDefault(n, 0)) ? Math.max(steam, now[1]) : steam;
+                return now != null && p.run > since() && now[0] <= Math.max(steam, yes.getOrDefault(n, 0)) ? Math.max(steam, now[1]) : steam;
             }
             int sum = steam + Math.max(0, here - mark.getOrDefault(n, 0));
             return old == 0 || old <= yes.getOrDefault(n, 0) ? Math.max(sum, here) : sum;
@@ -382,7 +394,7 @@ final class SteamSync implements SteamLink.Owner, SteamLogin.Owner {
         }
     }
 
-    private static final int ONLINE = 1, OWN_GAME = 1 | 2 | 16 | 256 | 512, IDLE_S = 60, EXTRA_WAITS = 4, COUNTS_S = 300, FIRST_WAIT_S = 5, LONGEST_WAIT_S = 120;
+    private static final int ONLINE = 1, OWN_GAME = 1 | 2 | 16 | 256 | 512, IDLE_S = 60, EXTRA_WAITS = 4, COUNTS_S = 300, FIRST_WAIT_S = 5, LONGEST_WAIT_S = 120, HOLDS_S = 60;
 
     private final Host host;
     private final SteamLink.Net net;
@@ -394,13 +406,14 @@ final class SteamSync implements SteamLink.Owner, SteamLogin.Owner {
     private final Map<Integer, App> apps = new LinkedHashMap<>();
     private SteamLink link;
     private SteamLogin login;
-    private boolean on, page, quiet, blocked;
+    /** held: the connection has lasted for a while. */
+    private boolean on, held, page, quiet, blocked;
     private int front, announced, busy, turn, attempt, drops, waitS = FIRST_WAIT_S;
     private boolean confirmed;
     private long checkedAt;
     private final Set<Integer> todo = new LinkedHashSet<>();
     private Say say = Say.NOTHING; private int result;
-    private Future<?> again, idle, retry;
+    private Future<?> again, idle, retry, holds;
 
     /** second: how long one lasts, in milliseconds (the tests are in a hurry). */
     SteamSync(Host host, SteamLink.Net net, File file, SteamStore.Seal seal, long second) {
@@ -410,7 +423,7 @@ final class SteamSync implements SteamLink.Owner, SteamLogin.Owner {
         worker.setRejectedExecutionHandler(new ThreadPoolExecutor.DiscardPolicy());        // (after stop)
         run(() -> {
             store = new SteamStore(file, seal);
-            if (store.token() != null) for (int a : APPS) if (host.progress(a) != null || store.get(a + ".steam") != null) { app(a).meet(); app(a).look(); }
+            if (store.token() != null) for (int a : APPS) if (host.progress(a) != null || store.get(a + ".steam") != null) app(a).meet();
         });
         run(() -> later(COUNTS_S, this::countsAgain));
     }
@@ -560,6 +573,7 @@ final class SteamSync implements SteamLink.Owner, SteamLogin.Owner {
     private void connect() {
         if (link != null || quiet || login == null && !signedIn()) return;
         cancel(again);
+        held = false;
         link = new SteamLink(net, worker, second, this);
         link.open(new ArrayList<>(store.servers()), turn);
     }
@@ -571,7 +585,7 @@ final class SteamSync implements SteamLink.Owner, SteamLogin.Owner {
         off();
         if (l != null) l.close();
     }
-    private void off() { on = false; confirmed = false; blocked = false; announced = 0; busy = 0; cancel(retry); }
+    private void off() { on = false; confirmed = false; blocked = false; announced = 0; busy = 0; cancel(retry); cancel(holds); }
 
     @Override public void opened(SteamLink l, List<String> servers) {
         if (l != link) { l.close(); return; }
@@ -584,9 +598,8 @@ final class SteamSync implements SteamLink.Owner, SteamLogin.Owner {
         if (l != link) return;
         host.log("steam: connection closed");
         link = null;
-        boolean was = on;
         off();
-        if (!was) turn++;
+        if (!held) turn++;
         if (login != null) {
             if (++drops > 3) { login.stop(); login = null; say(Say.LOST, 0); }
             else again = after(2 * drops, this::reconnect);
@@ -666,7 +679,7 @@ final class SteamSync implements SteamLink.Owner, SteamLogin.Owner {
         if (r == SteamLink.OK) {
             link.loggedOn(head, seconds);
             on = true;
-            waitS = FIRST_WAIT_S;
+            holds = after(HOLDS_S, () -> { held = true; waitS = FIRST_WAIT_S; });        // (some servers say yes and hang up)
             attempt = 0;
             say(Say.NOTHING, 0);
             link.send(SteamWire.STATUS, new Out().num(1, ONLINE));
@@ -695,7 +708,7 @@ final class SteamSync implements SteamLink.Owner, SteamLogin.Owner {
         login = null;
         if (!account.equalsIgnoreCase(store.account())) forget();
         store.signIn(account, token);
-        for (int a : APPS) { app(a).meet(); app(a).look(); }
+        for (int a : APPS) app(a).meet();
         everything();
         logOn();
         show();

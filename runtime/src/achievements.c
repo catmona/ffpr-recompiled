@@ -11,6 +11,7 @@
  *   save <name> <value>                       how much of it came with a save
  *   play <name> <from> <now>                  the same in the present run alone: at its start, and now
  *   run <when>                                when that run began
+ *   born <when>                               since when there is this file; not in the ones from before that was written
  *   earned <name>                             what the game said was earned
  *   goal <name> <type> <goal> <now> <when> <how> <played>    an entry of the game; when = when it was first earned, in seconds since
  *                                             1970, 0 = not yet; played = when it was last earned by playing, 0 = never
@@ -49,7 +50,7 @@ static stat_t g_stat[MAX]; static int g_nstat;
 static char g_earned[MAX][NAME]; static int g_nearned;
 static goal_t g_goal[MAX]; static int g_ngoal;
 static int g_based, g_tries;                 /* (main thread) the game has looked at all its goals since the last load; how often it could not */
-static long long g_run;
+static long long g_run, g_born;
 static int g_test, g_loaded, g_unread;      /* g_unread: there is a file and it could not be read. It stays as it is */
 static int g_changed;                        /* (atomic) the game has asked or said something: look at the goals */
 
@@ -95,7 +96,8 @@ static void load(void)                       /* (with g_mu) */
     if (!f) {
         g_unread = errno != ENOENT;
         if (g_unread) w64_log("[achievements] cannot read %s: nothing will be kept", p);
-        else if (orders) { g_test = 1; save(); }
+        else g_born = time(NULL);
+        if (!g_unread && orders) { g_test = 1; save(); }
         return;
     }
     while (fgets(l, sizeof l, f)) {
@@ -108,6 +110,7 @@ static void load(void)                       /* (with g_mu) */
         else if (sscanf(l, "save %47s %d", e, &v) == 2) { if ((old = stat_of(e))) old->base = v; }
         else if (sscanf(l, "play %47s %d %d", e, &from, &now) == 3) { if ((old = stat_of(e))) { old->from = from; old->now = now; } }
         else if (!strncmp(l, "run ", 4)) g_run = atoll(l + 4);
+        else if (!strncmp(l, "born ", 5)) g_born = atoll(l + 5);
         else if (g_nearned < MAX && sscanf(l, "earned %47s", e) == 1) memcpy(g_earned[g_nearned++], e, NAME);
         else if (g_ngoal < MAX && (k = sscanf(l, "goal %47s %d %d %d %lld %c %lld", g.name, &g.type, &g.goal, &g.now, &g.when, &g.how, &g.played)) >= 5) {
             if (k < 7) g.played = g.how == PLAYED ? g.when : 0;
@@ -137,6 +140,7 @@ static void save(void)                       /* (with g_mu) */
         if (g_stat[i].now) fprintf(f, "play %s %d %d\n", g_stat[i].name, g_stat[i].from, g_stat[i].now);
     }
     if (g_run) fprintf(f, "run %lld\n", g_run);
+    if (g_born) fprintf(f, "born %lld\n", g_born);
     for (int i = 0; i < g_nearned; i++) fprintf(f, "earned %s\n", g_earned[i]);
     for (int i = 0; i < g_ngoal; i++) {
         const goal_t *g = &g_goal[i];
