@@ -61,7 +61,20 @@ six games, and nothing else, while no game is open.
 **Achievements.** The app keeps the achievements of the six games on the device, says when you earn one, and lists them with your
 progress in **Achievements**. The goals are the game's own. With a save brought from a PC, the ones that the save proves arrive
 when you load it or after its next scene. What only Steam counted, the defeated monsters and (in I to III) the gil, starts from
-zero. Uninstalling the app deletes them, and **Copy saves to a folder** does not take them.
+zero, unless you sign in to Steam. Uninstalling the app deletes them, and **Copy saves to a folder** does not take them.
+
+**Steam (optional).** **Steam: sign in**, next to **Achievements**, connects the app to your Steam account, with a QR code for the
+Steam app or with your name, password and Steam Guard. From then on:
+
+- What you earn by playing goes to Steam. What you had earned before, or comes all together with a save, waits for your answer: *Send
+  N achievements to Steam?* The app only adds; it takes nothing away, and it sends nothing for a game that the account does not have.
+- While a game is in front, Steam counts your hours. If your account is playing on another device, the app leaves it alone.
+- The monsters, and in I to III the gil, go on from the number that Steam has.
+- Without a connection you play as always, and what you earn waits on the device.
+
+This is this project's own connection, **not Valve's client**, and using it is your choice. Without a sign-in the app never connects
+to the internet. The password goes to Steam and is not kept. The app keeps the name of the account and a token, encrypted with a
+key of the device, and **Sign out** deletes them. They are not in backups, in **Copy saves**, in the exported log or in RecompLauncher's saves.
 
 **Controls.** Gamepads work, and the games draw the buttons of the one you use. Without a gamepad there is one on the screen, and
 the menus can be tapped: the first tap selects and the second one confirms.
@@ -79,7 +92,7 @@ The games follow the language of the device, among the twelve that they have. Th
 ## Known issues
 
 - One device tested. Reports from others are welcome, above all from those without an Adreno graphics chip.
-- No Steam Cloud, and what is earned here does not reach Steam. RecompLauncher's cloud saves do work.
+- No Steam Cloud: signing in to Steam does not bring or take saves. RecompLauncher's cloud saves do work.
 - The list of saves can show today's date on a save made by a PC with other regional settings. The games read that date in the
   format of the current region. The save itself is fine.
 

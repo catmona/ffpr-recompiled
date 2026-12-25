@@ -11,6 +11,11 @@ Each one loads five modules: the `.exe` (0x140000000), `UnityPlayer.dll` (0x1800
   lists in `assets/functions/` hold addresses and nothing else.
 - Never write in the folder of a game, nor in the saves of the PC.
 - Texts of the app go in `res/values/strings.xml` (English) and `res/values-es/strings.xml` (Spanish).
+- Steam (`Steam*.java`): without a sign-in, no connection. Only add: read what Steam has, OR the bits, raise the counts, read again.
+  Nothing waits for it on the thread of the game or of the screen. No name of an account, token or password in a log or an exception.
+  **Never sign in to a real account to test**: Steam does not take an achievement back. A game that the orders of a test have played
+  (`W64_INPUT`, `W64_CTL`) has the line `test 1` in its `achievements.txt`, and the app sends nothing of it, ever. There is no
+  other switch, and there must not be one that sends.
 - A change in the translated code needs a higher `CACHE_VERSION` (`jit/src/cache.rs`), or the devices keep the old code.
 
 ## Where things are
@@ -25,6 +30,8 @@ Each one loads five modules: the `.exe` (0x140000000), `UnityPlayer.dll` (0x1800
 | `runtime/src/k32_*.c`, `win_*.c`, `user32.c` | Windows: files, threads, waits, memory, windows, messages |
 | `runtime/src/wasapi.c`, `xinput.c`, `ime.c`, `steam.c` | Sound, gamepads, text box, Steam that says it is not there |
 | `runtime/src/achievements.c`, `Achievements.java` | The progress and the achievements that a Steam client would remember. The goals are read from the game |
+| `SteamSync.java` | What goes to Steam and when, for the six games; its thread does all the work. `SteamLink` is one connection, `SteamLogin` one attempt to sign in, `SteamWire` the messages, `SteamSocket` the WebSocket, `SteamNet` TLS, `SteamStore` what is remembered, `QrCode`. None of them uses Android, so a PC can run them against a server of its own |
+| `Steam.java`, `SteamActivity.java` | The same in the app: the token under the Keystore, the question, the page. The files are in `no_backup/steam/`. `<app id>.txt` holds the counts that Steam has; `W64_STEAM_COUNTS` names it, and `w64_stat_get` gives the game the higher number |
 | `runtime/src/failure.c`, `gfx/dxvk/hp_why.h`, `Failure.java` | Why a game did not get to its first image, and the notice of the list |
 | `runtime/src/modules_lazy.c`, `w64_jit.c` | Loads the modules, asks for the translation of what is called |
 | `runtime/src/tour.c` | Only in the test build: goes to any map, battle or scene |

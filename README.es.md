@@ -60,8 +60,22 @@ firma) copiar las partidas de los seis juegos, y nada más, mientras no hay ning
 
 **Logros.** La app guarda en el aparato los logros de los seis juegos, avisa cuando consigues uno y los enseña con tu progreso en
 **Logros**. Las metas son las del propio juego. Con una partida traída de un PC, los que la partida demuestra llegan al
-cargarla o tras su siguiente escena. Lo que solo contaba Steam, los monstruos derrotados y (del I al III) los guiles, empieza de cero.
-Desinstalar la app los borra, y **Copiar partidas a una carpeta** no se los lleva.
+cargarla o tras su siguiente escena. Lo que solo contaba Steam, los monstruos derrotados y (del I al III) los guiles, empieza de cero,
+salvo que inicies sesión en Steam. Desinstalar la app los borra, y **Copiar partidas a una carpeta** no se los lleva.
+
+**Steam (opcional).** **Steam: iniciar sesión**, junto a **Logros**, conecta la app con tu cuenta de Steam, con un código QR para la
+app de Steam o con tu nombre, tu contraseña y Steam Guard. Desde entonces:
+
+- Lo que consigues jugando va a Steam. Lo que tenías de antes, o llega todo junto con una partida, espera tu respuesta: *¿Enviar N
+  logros a Steam?* La app solo añade: no quita nada, y no envía nada de un juego que la cuenta no tenga.
+- Mientras un juego está en pantalla, Steam cuenta tus horas. Si tu cuenta está jugando en otro aparato, la app no se mete.
+- Los monstruos, y del I al III los guiles, siguen desde el número que tiene Steam.
+- Sin conexión se juega como siempre, y lo que consigas espera en el aparato.
+
+Esta conexión es de este proyecto, **no es el cliente de Valve**, y usarla es decisión tuya. Sin iniciar sesión, la app nunca se
+conecta a internet. La contraseña va a Steam y no se guarda. La app guarda el nombre de la cuenta y una clave de acceso, cifrada con
+una clave del aparato, y **Cerrar sesión** las borra. No están en las copias de seguridad, ni en **Copiar partidas**, ni en el
+registro exportado, ni en las partidas de RecompLauncher.
 
 **Controles.** Los mandos funcionan, y los juegos dibujan los botones del que uses. Sin mando aparece uno en la pantalla, y los
 menús se pueden tocar: el primer toque elige y el segundo acepta.
@@ -80,7 +94,7 @@ Los juegos siguen el idioma del aparato, entre los doce que tienen. La app está
 ## Problemas conocidos
 
 - Probado en un solo aparato. Se agradecen avisos de otros, sobre todo de los que no llevan gráficos Adreno.
-- Sin Steam Cloud, y los logros que consigues aquí no llegan a Steam. Las partidas en la nube de RecompLauncher sí funcionan.
+- Sin Steam Cloud: iniciar sesión en Steam no trae ni lleva partidas. Las partidas en la nube de RecompLauncher sí funcionan.
 - La lista de partidas puede mostrar la fecha de hoy en una partida guardada en un PC con otra configuración regional. Los juegos leen
   esa fecha en el formato de la región actual. La partida está bien.
 
