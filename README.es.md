@@ -66,15 +66,16 @@ salvo que inicies sesión en Steam. Desinstalar la app los borra, y **Copiar par
 **Steam (opcional).** **Steam: iniciar sesión**, junto a **Logros**, conecta la app con tu cuenta de Steam, con un código QR para la
 app de Steam o con tu nombre, tu contraseña y Steam Guard. Desde entonces:
 
-- Lo que consigues jugando va a Steam. Lo que tenías de antes, o llega todo junto con una partida, espera tu respuesta: *¿Enviar N
-  logros a Steam?* La app solo añade: no quita nada, y no envía nada de un juego que la cuenta no tenga.
+- Lo que consigues jugando va a Steam. Lo que tenías de antes, o llega con una partida que cargas, espera tu respuesta en la lista de
+  juegos: *¿Enviar N logros a Steam?* La respuesta vale para esos, y otra partida pregunta de nuevo. La app solo añade: no quita nada,
+  y no envía nada de un juego que la cuenta no tenga.
 - Mientras un juego está en pantalla, Steam cuenta tus horas. Si tu cuenta está jugando en otro aparato, la app no se mete.
 - Los monstruos, y del I al III los guiles, siguen desde el número que tiene Steam.
 - Sin conexión se juega como siempre, y lo que consigas espera en el aparato.
 
 Esta conexión es de este proyecto, **no es el cliente de Valve**, y usarla es decisión tuya. Sin iniciar sesión, la app nunca se
 conecta a internet. La contraseña va a Steam y no se guarda. La app guarda el nombre de la cuenta y una clave de acceso, cifrada con
-una clave del aparato, y **Cerrar sesión** las borra. No están en las copias de seguridad, ni en **Copiar partidas**, ni en el
+una clave del aparato, y **Cerrar sesión** las borra; también puedes quitar el aparato en Steam, en tus dispositivos autorizados. No están en las copias de seguridad, ni en **Copiar partidas**, ni en el
 registro exportado, ni en las partidas de RecompLauncher.
 
 **Controles.** Los mandos funcionan, y los juegos dibujan los botones del que uses. Sin mando aparece uno en la pantalla, y los

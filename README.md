@@ -66,15 +66,16 @@ zero, unless you sign in to Steam. Uninstalling the app deletes them, and **Copy
 **Steam (optional).** **Steam: sign in**, next to **Achievements**, connects the app to your Steam account, with a QR code for the
 Steam app or with your name, password and Steam Guard. From then on:
 
-- What you earn by playing goes to Steam. What you had earned before, or comes all together with a save, waits for your answer: *Send
-  N achievements to Steam?* The app only adds; it takes nothing away, and it sends nothing for a game that the account does not have.
+- What you earn by playing goes to Steam. What you had before, or comes with a save that you load, waits for your answer in the list of
+  games: *Send N achievements to Steam?* The answer is for those, and another save asks again. The app only adds; it takes nothing
+  away, and it sends nothing for a game that the account does not have.
 - While a game is in front, Steam counts your hours. If your account is playing on another device, the app leaves it alone.
 - The monsters, and in I to III the gil, go on from the number that Steam has.
 - Without a connection you play as always, and what you earn waits on the device.
 
 This is this project's own connection, **not Valve's client**, and using it is your choice. Without a sign-in the app never connects
 to the internet. The password goes to Steam and is not kept. The app keeps the name of the account and a token, encrypted with a
-key of the device, and **Sign out** deletes them. They are not in backups, in **Copy saves**, in the exported log or in RecompLauncher's saves.
+key of the device, and **Sign out** deletes them; you can also remove the device in Steam, under your authorised devices. They are not in backups, in **Copy saves**, in the exported log or in RecompLauncher's saves.
 
 **Controls.** Gamepads work, and the games draw the buttons of the one you use. Without a gamepad there is one on the screen, and
 the menus can be tapped: the first tap selects and the second one confirms.
