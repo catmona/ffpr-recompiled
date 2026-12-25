@@ -34,7 +34,7 @@ final class GuideView {
         void redraw();
     }
 
-    static final int COUNTS = 0, HINTS = 1, EVERYTHING = 2;
+    static final int COUNTS = Guide.COUNTS, HINTS = Guide.HINTS, EVERYTHING = Guide.EVERYTHING;
     /** How high the line under the map and the note without a page are. */
     static final float STRIP = 99, NOTE = 206;
     private static final int HOME = 0, WHERE = 1, BACK = 2, PLACE = 3, NUDGE = 4, GOALS = 5, SETTINGS = 6;
@@ -55,7 +55,6 @@ final class GuideView {
     private final NumberFormat thousands = NumberFormat.getIntegerInstance();
     private final OverScroller scroller;
     private final Path path = new Path();
-    private final RectF tmp = new RectF();
     private final List<RectF> targets = new ArrayList<>();
     private final List<Runnable> acts = new ArrayList<>();
 
@@ -675,7 +674,7 @@ final class GuideView {
                 continue;
             }
             int shown = n[0] > 6 ? 1 : n[0];
-            int[] g = grid(shown, 206, rows > 2 ? 70 : 84, rows > 2 ? 5 : 6, 2.33f);
+            int[] g = grid(shown, 206, rows > 2 ? 70 : 86, rows > 2 ? 5 : 6, 2.33f);
             things(one.kind, 0, shown, 0, x - Math.min(shown, g[1]) * 18.33f * g[0] + 2.33f * g[0], y - deep(shown, g, 2.33f) / 2, g, 2.33f);
             if (n[0] == 0) artAt(hides ? GuideArt.TAKEN : GuideArt.OPENED, 6, x - 48, y, 1);
             float is = text(names.get(i) + " ", x + 36, y - high(M) / 2, M, INK, false, -1, w - SIDE - x);

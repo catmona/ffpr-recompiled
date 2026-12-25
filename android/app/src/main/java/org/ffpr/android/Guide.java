@@ -258,11 +258,11 @@ final class Guide {
         List<Need> to = new ArrayList<>();
         JSONArray a = o.optJSONArray(key);
         for (int i = 0; a != null && i < a.length(); i++) {
-            JSONArray l = a.getJSONArray(i);
+            JSONArray l = a.get(i) instanceof JSONArray ? a.getJSONArray(i) : null;
             Need n = new Need();
-            n.store = l.getString(0).charAt(0);
-            n.any = new int[l.length() - 1];
-            for (int k = 0; k < n.any.length; k++) n.any[k] = l.getInt(k + 1);
+            n.store = l == null ? 's' : l.getString(0).charAt(0);          // (a number alone is a flag of the story)
+            n.any = new int[l == null ? 1 : l.length() - 1];
+            for (int k = 0; k < n.any.length; k++) n.any[k] = l == null ? a.getInt(i) : l.getInt(k + 1);
             to.add(n);
         }
         return to;

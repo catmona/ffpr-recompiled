@@ -68,7 +68,7 @@ places and things that it shows come from the running game, and only those that 
 | `places` | `[area, its name in the game (number or key), story flag of the visit (or several), drawing (GuideArt.place), flag that closes it]`, in the order of the story |
 | `chests`, `hidden` | `[treasure flag, area, map, x, y]`, in pixels of the game's map from its upper left corner; without a spot when a person has it |
 | `later` | `[[story flags], [treasure flags]]`: these can only be reached once all those flags are on |
-| `hints` | Shown from `from` until `until`: a nudge (`first`) and the `answer`. `areas`: where it comes before the others; `optional`: only there |
+| `hints` | Shown from `from` until `until`: a nudge (`first`) and the `answer`. `areas`: where it comes before the others; `optional`: only there. A number is a flag of the story, `["w", 926, 927]` one of these words (`Guide.has` has the letters) |
 | `cards`, `warnings`, `sea`, `lost` | The parts of the story, what can be missed in them and until when, the enemies of the sea, and what is in the chests that can be lost |
 | `say` | Our words for counts and goals: one and many, `{n}` is the number |
 

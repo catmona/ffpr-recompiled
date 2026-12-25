@@ -198,7 +198,7 @@
     <string name="guide_here">%d here</string>
     <plurals name="guide_elsewhere">
         <item quantity="one">%d on another floor</item>
-        <item quantity="other">%d on other floors</item>
+        <item quantity="other">%d elsewhere</item>
     </plurals>
     <string name="guide_last_here">Last chance here</string>
     <string name="guide_last">Last chance</string>
