@@ -49,7 +49,9 @@ final class Guide {
         final List<Line> lines = new ArrayList<>(), extra = new ArrayList<>();
         /** Drawn only when the player asks, or at EVERYTHING; empty at COUNTS. */
         final List<Spot> spots = new ArrayList<>();
+        /** null: none for this moment. others: more ways to go, side trips at the end. */
         Hint hint;
+        final List<Hint> others = new ArrayList<>();
         /** Places visited, in the order of the story. */
         final List<Place> back = new ArrayList<>();
         final List<Goal> goals = new ArrayList<>();
@@ -66,9 +68,9 @@ final class Guide {
         char store;
         int kind, priority;
         int[] ids, from, late, hide, done, by, last;
-        final List<Need> needs = new ArrayList<>();
+        List<Need> needs;
     }
-    private static final class Nudge { int[] from, until; Hint says; }
+    private static final class Nudge { List<Need> from, until; int[] areas; boolean optional; Hint says; }
     private static final class Chest { int flag, area, map; float x, y; }
     private static final class Site { int area, title, visited, closed = -1; }
 
@@ -109,8 +111,10 @@ final class Guide {
         for (int i = 0; i < a.length(); i++) {
             JSONObject h = a.getJSONObject(i), t = h.getJSONObject(h.has(language) ? language : "en");
             Nudge n = new Nudge();
-            n.from = numbers(h, "from");
-            n.until = numbers(h, "until");
+            n.from = needs(h, "from");
+            n.until = needs(h, "until");
+            n.areas = numbers(h, "areas");
+            n.optional = h.optBoolean("optional");
             n.says = new Hint();
             n.says.first = t.getString("first");
             n.says.answer = t.getString("answer");
@@ -153,20 +157,25 @@ final class Guide {
         w.done = numbers(o, "done");
         w.by = numbers(o, "by");
         w.last = numbers(o, "last");
-        JSONArray a = o.optJSONArray("needs");
+        w.needs = needs(o, "needs");
+        JSONObject t = o.getJSONObject(o.has(language) ? language : "en");
+        w.text = t.getString("text");
+        w.one = t.has("one") ? t.getString("one") : null;
+        w.more = t.has("more") ? t.getString("more") : null;
+        return w;
+    }
+    private static List<Need> needs(JSONObject o, String key) throws JSONException {
+        List<Need> to = new ArrayList<>();
+        JSONArray a = o.optJSONArray(key);
         for (int i = 0; a != null && i < a.length(); i++) {
             JSONArray l = a.getJSONArray(i);
             Need n = new Need();
             n.store = l.getString(0).charAt(0);
             n.any = new int[l.length() - 1];
             for (int k = 0; k < n.any.length; k++) n.any[k] = l.getInt(k + 1);
-            w.needs.add(n);
+            to.add(n);
         }
-        JSONObject t = o.getJSONObject(o.has(language) ? language : "en");
-        w.text = t.getString("text");
-        w.one = t.has("one") ? t.getString("one") : null;
-        w.more = t.has("more") ? t.getString("more") : null;
-        return w;
+        return to;
     }
     private static int[] numbers(JSONObject o, String key) throws JSONException {
         JSONArray a = o.optJSONArray(key);
@@ -204,22 +213,22 @@ final class Guide {
     }
     /** The same for a border that may not exist: nothing asked = no. */
     private boolean past(int[] flags) { return flags.length > 0 && on(flags); }
-    private boolean met(Warning w) {
-        for (Need n : w.needs) {
+    private boolean met(List<Need> needs) {
+        for (Need n : needs) {
             boolean any = false;
             for (int id : n.any) any |= has(n.store, id);
             if (!any) return false;
         }
         return true;
     }
-    private boolean lost(Warning w) { return !past(w.done) && (past(w.late) || (!met(w) && past(w.by))); }
+    private boolean lost(Warning w) { return !past(w.done) && (past(w.late) || (!met(w.needs) && past(w.by))); }
     private List<Integer> missing(Warning w) {
         List<Integer> to = new ArrayList<>();
         for (int id : w.ids) if (!has(w.store, id)) to.add(id);
         return to;
     }
     private boolean shown(Warning w, List<Integer> missing) {
-        return on(w.from) && !past(w.late) && !past(w.hide) && !past(w.done) && met(w) && (w.ids.length == 0 || !missing.isEmpty());
+        return on(w.from) && !past(w.late) && !past(w.hide) && !past(w.done) && met(w.needs) && (w.ids.length == 0 || !missing.isEmpty());
     }
 
     /** The places whose names it needs, for the game: "area:number of its text", only ones where the player has been. */
@@ -299,7 +308,7 @@ final class Guide {
         for (Warning w : warnings) if (w.store == 't' && lost(w)) for (int id : w.ids) if (!bit(opened, id)) gone.add(id);
         places(s, o.getJSONObject("areas"), map, area, gone, level);
 
-        for (Nudge n : nudges) if (level > COUNTS && s.hint == null && on(n.from) && !past(n.until)) s.hint = n.says;
+        if (level > COUNTS) hints(s, area);
         for (Goal g : goals) s.goals.add(goal(g.text, g.now, level < EVERYTHING && totals.contains(g.text) ? 0 : g.goal, g.story, g.earned));
         s.strip = strip(s);
         return s;
@@ -317,6 +326,20 @@ final class Guide {
         return all ? card = null : card;
     }
 
+    /** One made for the place where the party is goes first, then the first of the list; a side trip only wins by its place. */
+    private void hints(Screen s, int area) {
+        List<Nudge> fit = new ArrayList<>(), trips = new ArrayList<>();
+        Nudge first = null;
+        for (Nudge n : nudges) {
+            if (!met(n.from) || (!n.until.isEmpty() && met(n.until))) continue;
+            (n.optional ? trips : fit).add(n);
+            for (int a : n.areas) if (a == area && first == null) first = n;
+        }
+        if (first == null && !fit.isEmpty()) first = fit.get(0);
+        fit.addAll(trips);
+        for (Nudge n : fit) if (n == first) s.hint = n.says; else s.others.add(n.says);
+    }
+
     private Line line(Warning w, List<Integer> left) throws JSONException {
         Line l = new Line();
         l.id = w.id;
@@ -326,7 +349,7 @@ final class Guide {
         l.all = w.kind == TODO ? 0 : w.ids.length;
         l.last = w.priority == 1 && on(w.last);
         l.text = count(left.size() == 1 && w.one != null ? w.one : w.text, left.size());
-        l.more = w.more != null ? w.more : say.getString(l.last ? "gone" : "time");
+        l.more = w.more;
         return l;
     }
 
