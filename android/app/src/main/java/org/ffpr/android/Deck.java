@@ -197,7 +197,8 @@ final class Deck implements DisplayManager.DisplayListener {
             if (guideNow != null && (b != null || level != guideLevel || at != keptAt)) {
                 if (at != keptAt) {
                     try {
-                        guide.goals(text(new FileInputStream(kept)));
+                        String all = text(new FileInputStream(kept));
+                        guide.goals(all, Achievements.words(app, all));
                     } catch (IOException | NumberFormatException e) {
                         Log.w(TAG, "goals not read", e);
                     }
@@ -216,9 +217,7 @@ final class Deck implements DisplayManager.DisplayListener {
             if (!call.due(screen, state, android.os.SystemClock.uptimeMillis())) return;
             Activity a = game.get();
             if (!(a instanceof GameActivity) || !app.getSharedPreferences(Launcher.PREFS, Context.MODE_PRIVATE).getBoolean(DeckView.PREF_NOTICE, true)) return;
-            boolean here = false;
-            for (Guide.Line l : screen.lines) here |= l.last && l.kind == Guide.CHEST && l.left == screen.left;
-            ((GameActivity) a).lastChance(screen.lastOf, here);
+            ((GameActivity) a).lastChance(screen.lastOf, GuideView.here(screen));
         }
 
         @Override public void run() {

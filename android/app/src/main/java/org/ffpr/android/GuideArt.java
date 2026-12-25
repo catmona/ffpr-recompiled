@@ -495,18 +495,53 @@ final class GuideArt {
             .kdkkdkkdkkdk..
             kdk..kddk..kdk.
             .k....kk....k..""";
+    /** Something that lies hidden: a glint on the ground. As big as a chest, so that both stand in the same rows. */
+    static final String GLINT = """
+            .....kkk........
+            .....kLk........
+            .....kLk........
+            ....kGLGk.......
+            ...kkGLGkk......
+            kkkGGLwLGGkkk...
+            kLLLLwwwLLLLk...
+            kkkGGLwLGGkkk...
+            ...kkGLGkk...k..
+            ....kGLGk...kLk.
+            .....kLk...kLwLk
+            .....kLk....kLk.
+            .....kkk.....k..""";
+    static final String TAKEN = GLINT.replace('k', 't').replace('G', 'M').replace('L', 'M').replace('w', 'M');
+    static final String GONE = GLINT.replace('k', 'S').replace('G', 'n').replace('L', 'n').replace('w', 'n');
     /** A chest that was not opened in time: the closed one without its colours. */
     static final String MISSED = CHEST.replace('G', 'S').replace('q', 't').replace('L', 'w').replace('B', 'n').replace('b', 'n');
     /** How a place is drawn on the way back, by the number in the data. */
     private static final String[] PLACES = { PLAIN, TOWN, CASTLE, CAVE, TOWER, SHIP, SHRINE, FALLS, FOREST };
 
     private static final Map<String, Bitmap> made = new HashMap<>();
+    private static final Map<String, String> pairs = new HashMap<>();
     private static final Paint paint = new Paint();
     private static final RectF at = new RectF();
 
     static String place(int look) { return look > 0 && look < PLACES.length ? PLACES[look] : PLAIN; }
     static int width(String art) { return art.indexOf('\n'); }
     static int height(String art) { return (art.length() + 1) / (width(art) + 1); }
+
+    /** Two things in one drawing, the second one in front, lower and to the right. */
+    static String pair(String a, String b) {
+        return pairs.computeIfAbsent(a + '|' + b, k -> {
+            int right = 11, down = 8, w = Math.max(width(a), right + width(b)), h = Math.max(height(a), down + height(b));
+            StringBuilder to = new StringBuilder();
+            for (int y = 0; y < h; y++) {
+                if (y > 0) to.append('\n');
+                for (int x = 0; x < w; x++) {
+                    char front = ink(b, x - right, y - down);
+                    to.append(front != '.' ? front : ink(a, x, y));
+                }
+            }
+            return to.toString();
+        });
+    }
+    private static char ink(String art, int x, int y) { return x < 0 || y < 0 || x >= width(art) || y >= height(art) ? '.' : art.charAt(y * (width(art) + 1) + x); }
 
     /** With its top left corner at x, y; every square of it is k wide. */
     static void draw(Canvas c, String art, float k, float x, float y, float strength) {

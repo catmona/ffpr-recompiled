@@ -149,22 +149,38 @@
     <string name="guide_of">%1$d de %2$d</string>
     <string name="guide_of_chests">%1$d de %2$d cofres</string>
     <plurals name="guide_hidden">
-        <item quantity="one">%d objeto oculto</item>
-        <item quantity="other">%d objetos ocultos</item>
+        <item quantity="one">%d cosa oculta</item>
+        <item quantity="other">%d cosas ocultas</item>
     </plurals>
     <plurals name="guide_hidden_left_here">
-        <item quantity="one">Queda %d objeto oculto aquí</item>
-        <item quantity="other">Quedan %d objetos ocultos aquí</item>
+        <item quantity="one">%d cosa oculta aquí</item>
+        <item quantity="other">%d cosas ocultas aquí</item>
     </plurals>
-    <string name="guide_of_hidden">%1$d de %2$d objetos ocultos</string>
+    <string name="guide_both_left">Quedan %1$s y %2$s</string>
+    <string name="guide_found_hidden">%1$d de %2$d encontradas</string>
+    <string name="guide_of_hidden">%1$d de %2$d ocultas</string>
+    <string name="guide_of_hidden_things">%1$d de %2$d cosas ocultas</string>
     <plurals name="guide_hidden_later">
-        <item quantity="one">%d objeto oculto más se consigue más adelante en la historia.</item>
-        <item quantity="other">%d objetos ocultos más se consiguen más adelante en la historia.</item>
+        <item quantity="one">%d cosa oculta más llega más adelante en la historia.</item>
+        <item quantity="other">%d cosas ocultas más llegan más adelante en la historia.</item>
     </plurals>
-    <plurals name="guide_places">
-        <item quantity="one">%d lugar por visitar</item>
-        <item quantity="other">%d lugares por visitar</item>
+    <string name="guide_later_both">%1$s y %2$s llegan más adelante en la historia.</string>
+    <plurals name="guide_hidden_still">
+        <item quantity="one">Queda %d cosa oculta allí</item>
+        <item quantity="other">Quedan %d cosas ocultas allí</item>
     </plurals>
+    <string name="guide_both_still">Quedan %1$s y %2$s allí</string>
+    <string name="guide_can_get_sub">Todavía puedes conseguir lo que queda.</string>
+    <string name="guide_missed_same">Ya no está, pero hay lo mismo en otro sitio.</string>
+    <string name="guide_missed_some_any">Parte de esto también está en otros sitios.</string>
+    <string name="guide_mark_far_any">El mapa puede marcar algo cuando estés en su piso.</string>
+    <string name="guide_nothing">nada</string>
+    <string name="guide_somebody">Alguien tiene:</string>
+    <string name="guide_marks_here">aquí</string>
+    <string name="guide_marks_more">aquí, y más en otros pisos</string>
+    <string name="guide_rest_elsewhere">el resto en otros pisos</string>
+    <string name="guide_all_elsewhere">Todo en otros pisos</string>
+    <string name="guide_secret_goal">Meta secreta</string>
     <string name="guide_where">Mostrar dónde</string>
     <string name="guide_where_help">Dice si está en este piso</string>
     <string name="guide_mark">Ver en el mapa</string>

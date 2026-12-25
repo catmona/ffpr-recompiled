@@ -142,7 +142,7 @@ public class GameActivity extends SDLActivity {
             notice().say(heading, text);
         });
     }
-    /** Called by Deck when a last chance of the guide has begun. here: it is about the chests of the place where the party is. */
+    /** Called by Deck when a last chance of the guide has begun. here: it is about what is left in the place where the party is. */
     void lastChance(String what, boolean here) {
         runOnUiThread(() -> {
             if (running == null || mLayout == null || isDestroyed()) return;

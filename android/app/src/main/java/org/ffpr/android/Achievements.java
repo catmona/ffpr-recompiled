@@ -76,14 +76,30 @@ final class Achievements {
 
     /** What it asks for. The ones of the story only say which part they are: the player may not have got there. */
     static String text(Context c, List<Goal> all, Goal g) {
-        Resources r = c.getResources();
         if (story(g)) {
             int part = 1;
             for (Goal o : all) if (o == g) break; else if (story(o)) part++;
-            return r.getString(R.string.ach_story, part);
+            return c.getString(R.string.ach_story, part);
         }
-        String goal = NumberFormat.getIntegerInstance().format(g.goal);
-        switch (g.name) {
+        boolean secret = false;
+        for (Goal o : all) secret |= o.name.equals(SECRET_SUMMONS);
+        String t = text(c, g.name, g.type, g.goal, secret);
+        return t != null ? t : g.goal > 1 ? g.name + " " + NumberFormat.getIntegerInstance().format(g.goal) : g.name;
+    }
+    private static final String SECRET_SUMMONS = "all_hidden_summon";
+    /** The same words for the guide, which has none of its own for some of them. kept: the text of achievements.txt. */
+    static Guide.Words words(Context c, String kept) {
+        boolean secret = kept.contains("goal " + SECRET_SUMMONS + " ");
+        return new Guide.Words() {
+            @Override public String of(String name, int type, int goal) { return text(c, name, type, goal, secret); }
+            @Override public boolean secret(String name) { return name.startsWith("ultimate_") || name.equals("magicite_collect"); }
+        };
+    }
+    /** null: not one that we know. secretSummons: the game has some, with a goal of their own. */
+    private static String text(Context c, String name, int type, int n, boolean secretSummons) {
+        Resources r = c.getResources();
+        String goal = NumberFormat.getIntegerInstance().format(n);
+        switch (name) {
             case "all_achievement": return r.getString(R.string.ach_all);
             case "total_gil": return r.getString(R.string.ach_gil, goal);
             case "monster_hunt": return r.getString(R.string.ach_monsters, goal);
@@ -96,13 +112,11 @@ final class Achievements {
             case "equip_skill_master": return r.getString(R.string.ach_weapon_skill);
             case "magic_skill_master": return r.getString(R.string.ach_spell_skill);
             // FF III counts the level of one job, FF V how many jobs are mastered
-            case "job_master": return g.type == 17 ? r.getString(R.string.ach_job_level, goal) : r.getQuantityString(R.plurals.ach_jobs, g.goal, g.goal);
+            case "job_master": return type == 17 ? r.getString(R.string.ach_job_level, goal) : r.getQuantityString(R.plurals.ach_jobs, n, n);
             case "get_hidden_item": return r.getString(R.string.ach_hidden_items);
             case "get_weapon": case "get_sealed_weapon": return r.getString(R.string.ach_sealed);
-            case "all_summon":                     // (only FF IV has secret ones, with a goal of their own)
-                for (Goal o : all) if (o.name.equals("all_hidden_summon")) return r.getString(R.string.ach_summons);
-                return r.getString(R.string.ach_all_summons);
-            case "all_hidden_summon": return r.getString(R.string.ach_secret_summons);
+            case "all_summon": return r.getString(secretSummons ? R.string.ach_summons : R.string.ach_all_summons);     // (only FF IV has secret ones)
+            case SECRET_SUMMONS: return r.getString(R.string.ach_secret_summons);
             case "get_hidden_job": return r.getString(R.string.ach_secret_job);
             case "ultimate_omega": return r.getString(R.string.ach_defeat, "Omega");
             case "ultimate_dragon": return r.getString(R.string.ach_defeat, "Shinryu");
@@ -116,7 +130,7 @@ final class Achievements {
             case "wild_master": return r.getString(R.string.ach_leap, goal);
             case "gambler_master": return r.getString(R.string.ach_slot);
             case "auction_battle": return r.getString(R.string.ach_auction);
-            default: return g.goal > 1 ? g.name + " " + goal : g.name;
+            default: return null;
         }
     }
 
