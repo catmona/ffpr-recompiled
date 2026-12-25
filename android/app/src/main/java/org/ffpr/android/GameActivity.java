@@ -139,9 +139,19 @@ public class GameActivity extends SDLActivity {
             }
             String heading = getString(text != null ? R.string.ach_earned : R.string.btn_achievements);
             if (text == null) text = getResources().getQuantityString(R.plurals.ach_earned_many, count, count);
-            if (earned == null) earned = new EarnedNotice(this, mLayout, getSharedPreferences(Launcher.PREFS, MODE_PRIVATE).getBoolean(Launcher.PREF_NOTICE_TOP, false));
-            earned.say(heading, text);
+            notice().say(heading, text);
         });
+    }
+    /** Called by Deck when a last chance of the guide has begun. here: it is about the chests of the place where the party is. */
+    void lastChance(String what, boolean here) {
+        runOnUiThread(() -> {
+            if (running == null || mLayout == null || isDestroyed()) return;
+            notice().warn(getString(here ? R.string.guide_last_here : R.string.guide_last), what);
+        });
+    }
+    private EarnedNotice notice() {
+        if (earned == null) earned = new EarnedNotice(this, mLayout, getSharedPreferences(Launcher.PREFS, MODE_PRIVATE).getBoolean(Launcher.PREF_NOTICE_TOP, false));
+        return earned;
     }
 
     private PadView touchPad;

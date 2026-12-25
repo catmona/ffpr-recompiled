@@ -40,6 +40,8 @@ final class Deck implements DisplayManager.DisplayListener {
     private HandlerThread thread;
     private Handler reader;
     private boolean front, hidden;
+    /** Here and not in the reader: hiding the panel and showing it again is no reason to say the same twice. */
+    private final Guide.Call call = new Guide.Call();
 
     Deck(Activity a) {
         activity = a;
@@ -125,7 +127,7 @@ final class Deck implements DisplayManager.DisplayListener {
         thread = new HandlerThread("deck");
         thread.start();
         reader = new Handler(thread.getLooper());
-        reader.post(new Reader(activity, v, reader));
+        reader.post(new Reader(activity, v, reader, call));
         nativeWant(1);
         Log.i(TAG, "second screen: " + d.getName());
     }
@@ -147,12 +149,18 @@ final class Deck implements DisplayManager.DisplayListener {
         private final Context app;
         /** null: this game has none. */
         private Guide guide;
+        private Guide.Screen screen;
+        private int state = -1;
+        private final Guide.Call call;
+        private final java.lang.ref.WeakReference<Activity> game;
         private final File kept;
         private String guideNow, guideAreas;
         private int guideLevel;
         private long keptAt;
 
-        Reader(Activity a, DeckView v, Handler h) {
+        Reader(Activity a, DeckView v, Handler h, Guide.Call c) {
+            call = c;
+            game = new java.lang.ref.WeakReference<>(a);
             app = a.getApplicationContext();
             view = v;
             handler = h;
@@ -171,6 +179,8 @@ final class Deck implements DisplayManager.DisplayListener {
             try {
                 String language = app.getResources().getConfiguration().getLocales().get(0).getLanguage();
                 guide = new Guide(text(app.getAssets().open("guide/ff" + (Games.order(GameActivity.running) + 1) + ".json")), language);
+                java.util.Map<Integer, Integer> looks = guide.looks();
+                view.post(() -> view.guideLooks(looks));
             } catch (FileNotFoundException e) {
                 Log.i(TAG, "no guide for this game yet");
             } catch (IOException | JSONException e) {
@@ -194,11 +204,21 @@ final class Deck implements DisplayManager.DisplayListener {
                 }
                 guideLevel = level;
                 keptAt = at;
-                Guide.Screen s = guide.look(guideNow, level);
+                Guide.Screen s = screen = guide.look(guideNow, level);
                 View to = view;                    // (whether it draws the guide is its own business)
                 if (to instanceof Guide.Viewer) to.post(() -> ((Guide.Viewer) to).showGuide(s));
             }
             if (!guide.areas().equals(guideAreas)) nativeAreas(guideAreas = guide.areas());
+        }
+
+        /** Over the game, once for each last chance, if the player wants it. */
+        private void tellLastChance() {
+            if (!call.due(screen, state, android.os.SystemClock.uptimeMillis())) return;
+            Activity a = game.get();
+            if (!(a instanceof GameActivity) || !app.getSharedPreferences(Launcher.PREFS, Context.MODE_PRIVATE).getBoolean(DeckView.PREF_NOTICE, true)) return;
+            boolean here = false;
+            for (Guide.Line l : screen.lines) here |= l.last && l.kind == Guide.CHEST && l.left == screen.left;
+            ((GameActivity) a).lastChance(screen.lastOf, here);
         }
 
         @Override public void run() {
@@ -214,6 +234,7 @@ final class Deck implements DisplayManager.DisplayListener {
                 }
                 if (now != null) {
                     DeckState s = DeckState.parse(new String(now, StandardCharsets.UTF_8));
+                    state = s.state;
                     if (s.picture != 0 && s.picture != picture) {
                         Bitmap b = Bitmap.createBitmap(s.mapW, s.mapH, Bitmap.Config.RGB_565);
                         if (nativePicture(s.picture, b)) {
@@ -224,6 +245,7 @@ final class Deck implements DisplayManager.DisplayListener {
                     }
                     view.post(() -> view.show(s));
                 }
+                tellLastChance();
             } catch (JSONException e) {
                 Log.w(TAG, "not understood", e);
             }
