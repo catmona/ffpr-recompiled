@@ -149,7 +149,7 @@ final class Guide {
         game = o.getInt("game");
         say = o.getJSONObject("say").getJSONObject(o.getJSONObject("say").has(language) ? language : "en");
         locale = new Locale(language);
-        JSONArray a = o.getJSONArray("cards");
+        JSONArray a = rows(o, "cards");
         for (int i = 0; i < a.length(); i++) {
             JSONObject c = a.getJSONObject(i);
             Card k = new Card();
@@ -160,9 +160,9 @@ final class Guide {
             k.branch = c.optBoolean("branch");
             cards.add(k);
         }
-        a = o.getJSONArray("warnings");
+        a = rows(o, "warnings");
         for (int i = 0; i < a.length(); i++) warnings.add(warning(a.getJSONObject(i), language));
-        a = o.getJSONArray("hints");
+        a = rows(o, "hints");
         for (int i = 0; i < a.length(); i++) {
             JSONObject h = a.getJSONObject(i), t = h.getJSONObject(h.has(language) ? language : "en");
             Nudge n = new Nudge();
@@ -177,8 +177,8 @@ final class Guide {
             nudges.add(n);
         }
         for (String key : new String[] { "chests", "hidden" }) {
-            a = o.optJSONArray(key);
-            for (int i = 0; a != null && i < a.length(); i++) {
+            a = rows(o, key);
+            for (int i = 0; i < a.length(); i++) {
                 JSONArray c = a.getJSONArray(i);
                 Chest k = new Chest();
                 k.flag = c.getInt(0);
@@ -191,7 +191,7 @@ final class Guide {
                 k.y = c.getInt(4);
             }
         }
-        a = o.getJSONArray("places");
+        a = rows(o, "places");
         for (int i = 0; i < a.length(); i++) {
             JSONArray p = a.getJSONArray(i);
             Site s = new Site();
@@ -202,9 +202,9 @@ final class Guide {
             if (p.length() > 4) s.closed = p.getInt(4);
             sites.add(s);
         }
-        a = o.getJSONArray("later");
+        a = rows(o, "later");
         for (int i = 0; i < a.length(); i++) for (int f : numbers(a.getJSONArray(i).getJSONArray(1))) ways.put(f, numbers(a.getJSONArray(i).getJSONArray(0)));
-        a = o.getJSONArray("lost");
+        a = rows(o, "lost");
         for (int i = 0; i < a.length(); i++) {
             JSONArray l = a.getJSONArray(i);
             Thing t = new Thing();
@@ -215,6 +215,11 @@ final class Guide {
         for (int id : numbers(o, "sea")) sea.add(id);
     }
 
+    /** What a game has none of is not in its data. */
+    private static JSONArray rows(JSONObject o, String key) {
+        JSONArray a = o.optJSONArray(key);
+        return a == null ? new JSONArray() : a;
+    }
     private static Warning warning(JSONObject o, String language) throws JSONException {
         Warning w = new Warning();
         w.id = o.getString("id");
@@ -387,7 +392,8 @@ final class Guide {
             boolean total = e.getKey().equals("treasure_box") || e.getKey().equals("picture_book");
             long[] top = l.get(l.size() - 1), next = top;
             if (!total) for (int i = l.size() - 1; i >= 0; i--) if (l.get(i)[2] == 0) next = l.get(i);
-            String text = texts.has(e.getKey()) ? count(texts.getString(e.getKey()), (int) next[0]) : words == null ? null : words.of(e.getKey(), (int) next[3], (int) next[0]);
+            JSONArray oneMany = texts.optJSONArray(e.getKey());
+            String text = oneMany != null ? count(oneMany, (int) next[0]) : texts.has(e.getKey()) ? count(texts.getString(e.getKey()), (int) next[0]) : words == null ? null : words.of(e.getKey(), (int) next[3], (int) next[0]);
             if (text == null) continue;
             Goal g = goal(text, (int) Math.max(0, next[1]), next[0] > 1 ? (int) next[0] : 0, false, next[2] != 0);
             if (g.goal == 0) g.now = 0;

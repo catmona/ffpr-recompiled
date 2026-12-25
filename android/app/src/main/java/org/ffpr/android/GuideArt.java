@@ -515,7 +515,7 @@ final class GuideArt {
     /** A chest that was not opened in time: the closed one without its colours. */
     static final String MISSED = CHEST.replace('G', 'S').replace('q', 't').replace('L', 'w').replace('B', 'n').replace('b', 'n');
     /** How a place is drawn on the way back, by the number in the data. */
-    private static final String[] PLACES = { PLAIN, TOWN, CASTLE, CAVE, TOWER, SHIP, SHRINE, FALLS, FOREST };
+    private static final String[] PLACES = { PLAIN, TOWN, CASTLE, CAVE, TOWER, FALLS, SHRINE, SHIP, FOREST };
 
     private static final Map<String, Bitmap> made = new HashMap<>();
     private static final Map<String, String> pairs = new HashMap<>();
