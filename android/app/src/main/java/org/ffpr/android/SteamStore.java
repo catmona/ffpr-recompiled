@@ -12,8 +12,10 @@ import java.nio.file.StandardCopyOption;
 import java.security.SecureRandom;
 import java.util.Collection;
 import java.util.LinkedHashSet;
+import java.util.Map;
 import java.util.Properties;
 import java.util.Set;
+import java.util.TreeMap;
 
 /**
  * What the app remembers of Steam, in one file that never leaves the device: the account's name, its token, sealed, and for each game
@@ -25,6 +27,8 @@ final class SteamStore {
         String close(String plain) throws Exception;
         /** Null: it can never be opened again. An exception: not now. */
         String open(String sealed) throws Exception;
+        /** Nothing sealed until now can be opened any more. */
+        void destroy() throws Exception;
     }
 
     private static final String ACCOUNT = "account", TOKEN = "token", DEVICE = "device", SERVERS = "servers";
@@ -33,6 +37,8 @@ final class SteamStore {
     private final Seal seal;
     private final Properties p = new Properties();
     private String token;
+    /** The last write failed: what is in the file is old. */
+    boolean stale;
 
     SteamStore(File file, Seal seal) {
         this.file = file; this.seal = seal;
@@ -59,7 +65,14 @@ final class SteamStore {
     }
     /** The token does not work any more. What waits stays, for when the same account signs in again. */
     void expire() { token = null; p.remove(TOKEN); save(); }
-    void signOut() { token = null; forget(); save(); }
+    /** False: something of the account may be left on the device. */
+    boolean signOut() {
+        token = null;
+        forget();
+        try { seal.destroy(); } catch (Exception ignored) { }       // (the file is what counts: if it stays, the caller is told)
+        save();
+        return !stale || !file.exists() || file.delete();
+    }
     private void forget() {
         String device = p.getProperty(DEVICE), servers = p.getProperty(SERVERS);
         p.clear();
@@ -90,22 +103,37 @@ final class SteamStore {
         for (String s : p.getProperty(key, "").split("\n")) if (!s.isEmpty()) out.add(s);
         return out;
     }
+    /** Numbers by name. */
+    Map<String, Integer> numbers(String key) {
+        Map<String, Integer> out = new TreeMap<>();
+        for (String s : set(key)) {
+            int sp = s.lastIndexOf(' ');
+            try { out.put(s.substring(0, sp), Integer.parseInt(s.substring(sp + 1))); } catch (RuntimeException ignored) { }
+        }
+        return out;
+    }
+    void numbers(String key, Map<String, Integer> v) {
+        Set<String> out = new LinkedHashSet<>();
+        v.forEach((n, x) -> out.add(n + " " + x));
+        set(key, out);
+    }
     void set(String key, Collection<String> v) { set(key, v.isEmpty() ? null : String.join("\n", v)); }
 
     void save() {
         ByteArrayOutputStream b = new ByteArrayOutputStream();
-        try { p.store(b, null); } catch (IOException e) { return; }
-        write(file, b.toByteArray());
+        try { p.store(b, null); } catch (IOException e) { stale = true; return; }
+        stale = !write(file, b.toByteArray());
     }
 
     /** Whole or not at all: the process can end at any moment, and the game may be reading it. */
-    static void write(File f, byte[] d) {
+    static boolean write(File f, byte[] d) {
         File n = new File(f.getPath() + ".new");
         f.getParentFile().mkdirs();
         try {
             try (FileOutputStream o = new FileOutputStream(n)) { o.write(d); o.getFD().sync(); }
             Files.move(n.toPath(), f.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-        } catch (IOException e) { n.delete(); }
+            return true;
+        } catch (IOException e) { n.delete(); return false; }
     }
-    static void write(File f, String text) { write(f, text.getBytes(StandardCharsets.UTF_8)); }
+    static boolean write(File f, String text) { return write(f, text.getBytes(StandardCharsets.UTF_8)); }
 }

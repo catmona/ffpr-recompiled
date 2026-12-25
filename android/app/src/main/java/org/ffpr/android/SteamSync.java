@@ -49,13 +49,17 @@ final class SteamSync implements SteamLink.Owner, SteamLogin.Owner {
     }
 
     enum Status { OUT, CONNECTING, LOGIN, ON, OFF }
-    enum Say { NOTHING, LOST, PAUSED, RETRYING, EXPIRED, REFUSED, ELSEWHERE, WRONG_PASSWORD, THROTTLED, TIMED_OUT, FAILED }
+    enum Say { NOTHING, LOST, PAUSED, RETRYING, EXPIRED, REFUSED, ELSEWHERE, WRONG_PASSWORD, THROTTLED, TIMED_OUT, FAILED, SIGNED_OUT, LEFT_BEHIND }
 
     static final class Line {
-        int app, onSteam = -1, total, here, waiting, held;
-        /** The question about this game is due: held says how many. */
+        int app, onSteam = -1, total, here, waiting;
+        /** What the question is about: goals ("name goal") and counts ("#name value"). If the player has said no to all of it, those. */
+        Set<String> items = new LinkedHashSet<>();
+        /** Something of it is new since the last time that the player was asked. */
         boolean ask;
-        boolean refused, notOwned, test;
+        boolean notOwned, test;
+        /** How many achievements are in items; the rest are counts. */
+        int held() { int n = 0; for (String s : items) if (!s.startsWith("#")) n++; return n; }
     }
     /** How things are; it does not change once made. */
     static final class State {
@@ -65,6 +69,8 @@ final class SteamSync implements SteamLink.Owner, SteamLogin.Owner {
         /** The game that is said to be played, whether Steam has confirmed it, and whether the account plays somewhere else. */
         int playing; boolean confirmed, blocked;
         long checked;
+        /** What there is to remember could not be written. */
+        boolean unsaved;
         List<Line> games = new ArrayList<>();
         Line game(int app) { for (Line l : games) if (l.app == app) return l; return null; }
         boolean signedIn() { return account != null; }
@@ -72,9 +78,13 @@ final class SteamSync implements SteamLink.Owner, SteamLogin.Owner {
 
     /** achievements.txt. */
     static final class Progress {
-        final Map<String, Integer> stats = new HashMap<>();
-        /** "name goal" of the ones that are earned. */
-        final Set<String> earned = new LinkedHashSet<>();
+        /** Of the counts that only Steam keeps, what was counted on this device; of the others, what the game says. */
+        final Map<String, Integer> stats = new TreeMap<>();
+        /** How much of a count came with a save. */
+        final Map<String, Integer> saved = new TreeMap<>();
+        /** "name goal" of the ones that are earned, and whether it was by playing (after the baseline of the save that is loaded).
+         *  The ones that the game only counts as earned because of a number of the account are not here. */
+        final Map<String, Boolean> earned = new LinkedHashMap<>();
         /** Orders of a test have played this game: nothing of it is the player's. */
         boolean test;
 
@@ -87,7 +97,9 @@ final class SteamSync implements SteamLink.Owner, SteamLogin.Owner {
                     try {
                         if (w[0].equals("test")) p.test = true;
                         else if (w[0].equals("stat") && w.length == 3) p.stats.put(w[1], Integer.parseInt(w[2]));
-                        else if (w[0].equals("goal") && w.length == 6 && Long.parseLong(w[5]) != 0) p.earned.add(w[1] + " " + Integer.parseInt(w[3]));
+                        else if (w[0].equals("save") && w.length == 3) p.saved.put(w[1], Integer.parseInt(w[2]));
+                        else if (w[0].equals("goal") && w.length >= 6 && Long.parseLong(w[5]) != 0 && !(w.length > 6 && w[6].equals("c")))
+                            p.earned.put(w[1] + " " + Integer.parseInt(w[3]), w.length > 6 && w[6].equals("n"));
                     } catch (NumberFormatException ignored) { }     // (only this line is lost)
                 }
             } catch (IOException | java.io.UncheckedIOException e) { return new Progress(); }
@@ -119,12 +131,17 @@ final class SteamSync implements SteamLink.Owner, SteamLogin.Owner {
 
     private final class App {
         final int id;
+        /** Goals ("name goal"): all that were ever looked at, the ones to send, and the ones that need a yes. */
         final Set<String> seen, queue, held;
-        String answer;
+        /** Items of the question that were shown and left for later, and the ones that the player does not want to send. */
+        final Set<String> asked, no;
+        /** Counts, by name. first: what this device had when the account signed in; yes: up to where the player has said yes;
+         *  mark: of a count that only Steam keeps, how much of what was counted here is already in Steam's number. */
+        final Map<String, Integer> first, yes, mark;
+        /** What was last asked of Steam for such a count, and the mark for when Steam has it. */
+        final Map<String, Integer> aim, then;
         /** Steam has been asked about all that is held. */
         boolean checked;
-        /** The counts of this device are not from before the sign-in, or the player said yes to sending what was. */
-        boolean countsToo;
         int onSteam, total;
         Schema schema; Map<Integer, Integer> values = new HashMap<>(); long crc;
         /** Null: Steam has not said yet. */
@@ -136,22 +153,36 @@ final class SteamSync implements SteamLink.Owner, SteamLogin.Owner {
         App(int id) {
             this.id = id;
             seen = store.set(id + ".seen"); queue = store.set(id + ".queue"); held = store.set(id + ".held");
-            answer = store.get(id + ".answer");
+            asked = store.set(id + ".asked"); no = store.set(id + ".no");
+            first = store.numbers(id + ".first"); yes = store.numbers(id + ".yes"); mark = store.numbers(id + ".mark");
+            aim = store.numbers(id + ".aim"); then = store.numbers(id + ".then");
             checked = store.get(id + ".checked") != null;
-            countsToo = store.get(id + ".counts") != null;
             String[] n = String.valueOf(store.get(id + ".steam")).split("/");
             try { onSteam = Integer.parseInt(n[0]); total = Integer.parseInt(n[1]); } catch (RuntimeException e) { onSteam = -1; }
         }
         void save() {
             store.set(id + ".seen", seen); store.set(id + ".queue", queue); store.set(id + ".held", held);
-            store.set(id + ".answer", answer);
+            store.set(id + ".asked", asked); store.set(id + ".no", no);
+            store.numbers(id + ".first", first); store.numbers(id + ".yes", yes); store.numbers(id + ".mark", mark);
+            store.numbers(id + ".aim", aim); store.numbers(id + ".then", then);
             store.set(id + ".checked", checked ? "1" : null);
-            store.set(id + ".counts", countsToo ? "1" : null);
             store.set(id + ".steam", onSteam < 0 ? null : onSteam + "/" + total);
             store.save();
         }
 
-        /** What the game has written. What was not seen when it was earned waits for the player's answer, if there is none yet. */
+        /** The account has just signed in: all that is here is from before. */
+        void meet() {
+            if (store.get(id + ".met") != null) return;
+            store.set(id + ".met", "1");
+            p = Progress.read(host.progress(id));
+            first.putAll(p.stats);
+            mark.putAll(p.stats);
+            mark.keySet().retainAll(countsOf(id));
+            if (!p.test) { seen.addAll(p.earned.keySet()); held.addAll(p.earned.keySet()); }
+            save();
+        }
+
+        /** What the game has written. Only what was earned by playing is sent without a question. */
         void look() {
             File f = host.progress(id);
             long now = f != null ? f.lastModified() * 31 + f.length() : 0;
@@ -160,16 +191,36 @@ final class SteamSync implements SteamLink.Owner, SteamLogin.Owner {
             p = Progress.read(f);
             if (p.test) return;
             boolean any = false;
-            for (String g : p.earned) if (seen.add(g)) {
+            for (Map.Entry<String, Boolean> g : p.earned.entrySet()) if (seen.add(g.getKey())) {
                 any = true;
-                if ("yes".equals(answer)) queue.add(g); else { held.add(g); checked = false; }
+                if (g.getValue()) queue.add(g.getKey()); else { held.add(g.getKey()); checked = false; }
             }
             if (any) save();
         }
 
-        boolean has(String goal) {
-            String n = nameOf(goal, schema.achievements.keySet());
-            int[] at = schema.achievements.get(n);
+        /** What Steam has of a count. */
+        private int steams(String name) { int[] at = schema.counts.get(name); return values.getOrDefault(at[0], at[1]); }
+        private boolean only(String name) { return countsOf(id).contains(name); }
+
+        /** The counts that need a yes: what came with a save, or was here before the sign-in, and is more than Steam has. */
+        private Map<String, Integer> oldCounts() {
+            Map<String, Integer> out = new TreeMap<>();
+            if (schema != null && !p.test && !noCounts) for (String n : p.stats.keySet()) if (schema.counts.containsKey(n)) {
+                int old = Math.max(first.getOrDefault(n, 0), only(n) ? 0 : p.saved.getOrDefault(n, 0));
+                if (old > steams(n) && old > yes.getOrDefault(n, 0)) out.put(n, old);
+            }
+            return out;
+        }
+        /** What Steam's number of a count should be, as far as the player has agreed to it. */
+        private int goalOf(String n) {
+            int here = p.stats.get(n), steam = steams(n), old = first.getOrDefault(n, 0);
+            if (!only(n)) return oldCounts().containsKey(n) ? steam : here;
+            int sum = steam + Math.max(0, here - mark.getOrDefault(n, 0));
+            return old == 0 || old <= yes.getOrDefault(n, 0) ? Math.max(sum, here) : sum;
+        }
+
+        private boolean has(String goal) {
+            int[] at = schema.achievements.get(nameOf(goal, schema.achievements.keySet()));
             return at != null && (values.getOrDefault(at[0], 0) >>> at[1] & 1) != 0;
         }
         /** Takes out what Steam has already, and the names that it does not know. */
@@ -180,15 +231,6 @@ final class SteamSync implements SteamLink.Owner, SteamLogin.Owner {
                 if (unknown) host.log("steam: " + id + " has no achievement " + g);
                 if (unknown || has(g)) i.remove();
             }
-        }
-        /** The counts that are higher here: {number, value}. */
-        private List<int[]> higher() {
-            List<int[]> out = new ArrayList<>();
-            for (Map.Entry<String, Integer> s : p.stats.entrySet()) {
-                int[] at = schema.counts.get(s.getKey());
-                if (at != null && s.getValue() > values.getOrDefault(at[0], at[1])) out.add(new int[] { at[0], s.getValue() });
-            }
-            return out;
         }
 
         void take(In b) throws IOException {
@@ -202,17 +244,25 @@ final class SteamSync implements SteamLink.Owner, SteamLogin.Owner {
             total = schema.achievements.size();
             onSteam = 0;
             for (int[] at : schema.achievements.values()) onSteam += values.getOrDefault(at[0], 0) >>> at[1] & 1;
-            StringBuilder c = new StringBuilder();
-            for (String n : countsOf(id)) {
-                int[] at = schema.counts.get(n);
-                if (at != null) c.append("stat ").append(n).append(' ').append(values.getOrDefault(at[0], at[1])).append('\n');
-            }
-            SteamStore.write(host.counts(id), c.toString());
             look();
+            for (String n : countsOf(id)) if (schema.counts.containsKey(n) && aim.containsKey(n)) {
+                if (steams(n) >= aim.get(n)) mark.put(n, then.getOrDefault(n, 0));
+                aim.remove(n);
+                then.remove(n);
+            }
+            StringBuilder c = new StringBuilder();
+            for (String n : countsOf(id)) if (schema.counts.containsKey(n))
+                c.append("stat ").append(n).append(' ').append(steams(n)).append(' ').append(mark.getOrDefault(n, 0)).append('\n');
+            if (!SteamStore.write(host.counts(id), c.toString())) host.log("steam: cannot write the counts of " + id);
             prune(queue);
             prune(held);
+            // (reached only with what was counted here before the sign-in)
+            for (Iterator<String> i = queue.iterator(); i.hasNext(); ) {
+                String g = i.next(), n = g.substring(0, g.indexOf(' '));
+                int goal = Integer.parseInt(g.substring(g.indexOf(' ') + 1));
+                if (only(n) && p.stats.containsKey(n) && schema.counts.containsKey(n) && goalOf(n) < goal && yes.getOrDefault(n, 0) < goal) { i.remove(); held.add(g); }
+            }
             checked = true;
-            if ("yes".equals(answer) || answer == null && held.isEmpty() && higher().isEmpty()) countsToo = true;
             save();
         }
 
@@ -224,21 +274,44 @@ final class SteamSync implements SteamLink.Owner, SteamLogin.Owner {
                 int[] at = schema.achievements.get(nameOf(g, schema.achievements.keySet()));
                 out.put(at[0], out.getOrDefault(at[0], values.getOrDefault(at[0], 0)) | 1 << at[1]);
             }
-            if (countsToo && held.isEmpty() && !noCounts) for (int[] h : higher()) out.put(h[0], h[1]);
+            if (!noCounts) for (String n : p.stats.keySet()) if (schema.counts.containsKey(n) && goalOf(n) > steams(n)) out.put(schema.counts.get(n)[0], goalOf(n));
             return out;
         }
+        /** Written down before it is sent: a process that ends in between must not count the same monsters twice. */
+        void sending(Map<Integer, Integer> c) {
+            for (String n : countsOf(id)) if (schema.counts.containsKey(n) && c.containsKey(schema.counts.get(n)[0])) {
+                aim.put(n, c.get(schema.counts.get(n)[0]));
+                then.put(n, p.stats.get(n));
+            }
+            save();
+        }
+        void answer(Set<String> items, boolean send) {
+            for (String i : items) {
+                String n = i.substring(i.startsWith("#") ? 1 : 0, i.indexOf(' '));
+                int v = Integer.parseInt(i.substring(i.indexOf(' ') + 1));
+                if (!send) { no.add(i); continue; }
+                no.remove(i);
+                if (i.startsWith("#") || only(n)) yes.merge(n, v, Math::max);
+                if (held.remove(i)) queue.add(i);
+            }
+            save();
+        }
         boolean toSend() { return !p.test && !queue.isEmpty() && !Boolean.FALSE.equals(owned); }
-
         /** Whether asking Steam again could lead to something. */
         boolean worth() { return toSend() || schema != null && !changes().isEmpty(); }
 
         Line line() {
             Line l = new Line();
-            l.app = id; l.onSteam = onSteam; l.total = total; l.here = p.earned.size(); l.waiting = queue.size(); l.held = held.size();
+            l.app = id; l.onSteam = onSteam; l.total = total; l.here = p.earned.size(); l.waiting = queue.size();
             l.notOwned = Boolean.FALSE.equals(owned);
-            l.refused = "no".equals(answer) && !held.isEmpty();
             l.test = p.test;
-            l.ask = answer == null && checked && !held.isEmpty() && !l.notOwned && !p.test;
+            if (l.test || l.notOwned || !checked) return l;
+            Set<String> all = new LinkedHashSet<>(held);
+            oldCounts().forEach((n, v) -> all.add("#" + n + " " + v));
+            l.items.addAll(all);
+            l.items.removeAll(no);
+            l.ask = !asked.containsAll(l.items);
+            if (l.items.isEmpty()) l.items = all;
             return l;
         }
     }
@@ -271,7 +344,7 @@ final class SteamSync implements SteamLink.Owner, SteamLogin.Owner {
         worker.setRejectedExecutionHandler(new ThreadPoolExecutor.DiscardPolicy());        // (after stop)
         run(() -> {
             store = new SteamStore(file, seal);
-            if (store.token() != null) for (int a : APPS) if (host.progress(a) != null || store.get(a + ".steam") != null) app(a).look();
+            if (store.token() != null) for (int a : APPS) if (host.progress(a) != null || store.get(a + ".steam") != null) { app(a).meet(); app(a).look(); }
         });
         run(() -> later(COUNTS_S, this::countsAgain));
     }
@@ -299,7 +372,7 @@ final class SteamSync implements SteamLink.Owner, SteamLogin.Owner {
         v.status = login != null ? Status.LOGIN : !signedIn() ? Status.OUT : on ? Status.ON : link != null ? Status.CONNECTING : Status.OFF;
         v.say = say; v.result = result;
         if (login != null) { v.qr = login.qr; v.mail = login.mail; v.approve = login.approve; v.wrong = login.wrong; v.code = login.code; }
-        v.playing = announced; v.confirmed = confirmed; v.blocked = blocked; v.checked = checkedAt;
+        v.playing = announced; v.confirmed = confirmed; v.blocked = blocked; v.checked = checkedAt; v.unsaved = store.stale;
         if (signedIn()) for (int a : APPS) if (apps.containsKey(a)) v.games.add(apps.get(a).line());
         view = v;
         host.changed();
@@ -328,15 +401,17 @@ final class SteamSync implements SteamLink.Owner, SteamLogin.Owner {
             if (login != null) { login.stop(); login = null; }
             drop();
             cancel(again);
-            store.signOut();
-            forget();
-            say(Say.NOTHING, 0);
+            boolean gone = store.signOut() & forget();
+            say(gone ? Say.SIGNED_OUT : Say.LEFT_BEHIND, 0);
         });
     }
-    private void forget() {
+    /** False: a file of the account is still there. */
+    private boolean forget() {
         apps.clear();
         todo.clear();
-        for (int a : APPS) host.counts(a).delete();
+        boolean gone = true;
+        for (int a : APPS) { File f = host.counts(a); gone &= !f.exists() || f.delete(); }
+        return gone;
     }
 
     /** The page of Steam is open: that keeps the connection. */
@@ -390,14 +465,11 @@ final class SteamSync implements SteamLink.Owner, SteamLogin.Owner {
             rest();
         });
     }
-    /** The answer to "Send N achievements to Steam?", for this game and for good. */
-    void answer(int app, boolean yes) {
+    /** The answer to the question, for what it listed and nothing else: what comes with a later save is asked again. */
+    void answer(int app, Set<String> items, boolean yes) {
         run(() -> {
             if (!signedIn()) return;
-            App a = app(app);
-            a.answer = yes ? "yes" : "no";
-            if (yes) { a.queue.addAll(a.held); a.held.clear(); a.countsToo = true; }
-            a.save();
+            app(app).answer(items, yes);
             if (!yes) return;
             todo.add(app);
             connect();
@@ -405,15 +477,13 @@ final class SteamSync implements SteamLink.Owner, SteamLogin.Owner {
             rest();
         });
     }
-    /** The game that is open gave an achievement; count: how many came with it. One alone was earned by playing. */
-    void earned(int app, String name, int goal, int count) {
+    /** "Not now": it is not asked again until there is something new. */
+    void later(int app, Set<String> items) { run(() -> { if (signedIn()) { app(app).asked.addAll(items); app(app).save(); } }); }
+    /** The game that is open has written achievements. */
+    void earned(int app) {
         run(() -> {
             if (!signedIn()) return;
-            App a = app(app);
-            a.look();
-            if (a.p.test) return;
-            String g = name + " " + goal;
-            if (count == 1 && a.p.earned.contains(g)) { a.seen.add(g); a.held.remove(g); a.queue.add(g); a.save(); }
+            app(app).look();
             todo.add(app);
             next();
         });
@@ -427,6 +497,8 @@ final class SteamSync implements SteamLink.Owner, SteamLogin.Owner {
         link = new SteamLink(net, worker, second, this);
         link.open(new ArrayList<>(store.servers()), turn);
     }
+    /** After a while without a connection: only if somebody is still there. */
+    private void reconnect() { if (wanted()) connect(); else say(Say.PAUSED, 0); }
     private void drop() {
         SteamLink l = link;
         link = null;
@@ -451,12 +523,12 @@ final class SteamSync implements SteamLink.Owner, SteamLogin.Owner {
         if (!was) turn++;
         if (login != null) {
             if (++drops > 3) { login.stop(); login = null; say(Say.LOST, 0); }
-            else again = after(2 * drops, this::connect);
+            else again = after(2 * drops, this::reconnect);
         } else if (signedIn()) {
             boolean left = wanted();
             if (say != Say.REFUSED) say(left ? Say.RETRYING : Say.PAUSED, 0);
             if (left) {
-                again = after(waitS, this::connect);
+                again = after(waitS, this::reconnect);
                 waitS = Math.min(LONGEST_WAIT_S, waitS * 2);
             }
         }
@@ -535,6 +607,7 @@ final class SteamSync implements SteamLink.Owner, SteamLogin.Owner {
             if (front != 0) todo.add(front);
             for (App a : apps.values()) if (a.toSend()) todo.add(a.id);
             next();
+            rest();                 // (nobody may be there any more)
             return;
         }
         switch (r) {
@@ -556,7 +629,7 @@ final class SteamSync implements SteamLink.Owner, SteamLogin.Owner {
         login = null;
         if (!account.equalsIgnoreCase(store.account())) forget();
         store.signIn(account, token);
-        for (int a : APPS) if (host.progress(a) != null) app(a).look();
+        for (int a : APPS) { app(a).meet(); app(a).look(); }
         everything();
         logOn();
         show();
@@ -629,6 +702,8 @@ final class SteamSync implements SteamLink.Owner, SteamLogin.Owner {
         Set<Integer> bits = new LinkedHashSet<>();
         for (int[] at : a.schema.achievements.values()) bits.add(at[0]);
         for (int n : c.keySet()) counts |= !bits.contains(n);
+        a.sending(c);
+        if (store.stale) { host.log("steam: cannot write what is being sent"); done(); return; }
         SteamLink l = link;
         Out b = new Out().fixed64(1, a.id).fixed64(2, l.steamId).fixed64(3, l.steamId).num(4, a.crc).num(5, 0);
         for (Map.Entry<Integer, Integer> e : c.entrySet()) b.msg(6, new Out().num(1, e.getKey()).num(2, e.getValue() & 0xFFFFFFFFL));

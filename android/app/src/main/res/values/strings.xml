@@ -169,13 +169,19 @@
     <string name="steam_say_password">The name or the password is not right.</string>
     <string name="steam_say_throttled">Too many tries. Wait a while before the next one.</string>
     <string name="steam_say_late">The time to confirm it ran out, or it was refused. Try again.</string>
+    <string name="steam_say_signed_out">Signed out. Nothing of the account is left here. You can also remove this device in Steam, under your authorised devices.</string>
+    <string name="steam_say_left">Signed out, but a file could not be deleted. To be sure, remove this device in Steam, under your authorised devices.</string>
+    <string name="steam_unsaved">The app cannot write its Steam file, so it sends nothing. Is the storage full?</string>
     <string name="steam_say_failed">Steam did not accept the sign-in (%1$d).</string>
     <plurals name="steam_ask">
-        <item quantity="one">Send %d achievement to Steam?</item>
-        <item quantity="other">Send %d achievements to Steam?</item>
+        <item quantity="one">Send %1$d achievement of %2$s to Steam?</item>
+        <item quantity="other">Send %1$d achievements of %2$s to Steam?</item>
     </plurals>
-    <string name="steam_ask_text">%1$s. They were earned before you signed in, or came with a save. Once on Steam they cannot be taken back. The answer is remembered for this game; what you earn from now on by playing is sent either way.</string>
+    <string name="steam_ask_counts">Send the counts of %1$s to Steam?</string>
+    <string name="steam_ask_text">This came with a save, or was here before you signed in. Once on Steam it cannot be taken back. What you earn by playing is sent without asking.</string>
+    <string name="steam_ask_too">Its counts go too (chests, monsters and the like).</string>
     <string name="steam_ask_row">%1$s: %2$d not sent …</string>
+    <string name="steam_ask_row_counts">%1$s: counts not sent …</string>
     <string name="steam_send">Send</string>
     <string name="steam_dont_send">Don\'t send</string>
     <string name="steam_later">Not now</string>

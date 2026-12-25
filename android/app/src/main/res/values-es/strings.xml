@@ -168,13 +168,19 @@
     <string name="steam_say_password">El nombre o la contraseña no son correctos.</string>
     <string name="steam_say_throttled">Demasiados intentos. Espera un rato antes del próximo.</string>
     <string name="steam_say_late">Se acabó el tiempo para confirmarlo, o se rechazó. Inténtalo otra vez.</string>
+    <string name="steam_say_signed_out">Sesión cerrada. Aquí no queda nada de la cuenta. También puedes quitar este aparato en Steam, en tus dispositivos autorizados.</string>
+    <string name="steam_say_left">Sesión cerrada, pero no se pudo borrar un archivo. Para estar seguro, quita este aparato en Steam, en tus dispositivos autorizados.</string>
+    <string name="steam_unsaved">La app no puede escribir su archivo de Steam, así que no envía nada. ¿Está lleno el almacenamiento?</string>
     <string name="steam_say_failed">Steam no ha aceptado el inicio de sesión (%1$d).</string>
     <plurals name="steam_ask">
-        <item quantity="one">¿Enviar %d logro a Steam?</item>
-        <item quantity="other">¿Enviar %d logros a Steam?</item>
+        <item quantity="one">¿Enviar %1$d logro de %2$s a Steam?</item>
+        <item quantity="other">¿Enviar %1$d logros de %2$s a Steam?</item>
     </plurals>
-    <string name="steam_ask_text">%1$s. Son de antes de iniciar sesión, o llegaron con una partida. Una vez en Steam no se pueden quitar. La respuesta se recuerda para este juego; lo que consigas jugando a partir de ahora se envía en los dos casos.</string>
+    <string name="steam_ask_counts">¿Enviar los contadores de %1$s a Steam?</string>
+    <string name="steam_ask_text">Llegó con una partida, o estaba aquí antes de iniciar sesión. Una vez en Steam no se puede quitar. Lo que consigas jugando se envía sin preguntar.</string>
+    <string name="steam_ask_too">También van sus contadores (cofres, monstruos y demás).</string>
     <string name="steam_ask_row">%1$s: %2$d sin enviar …</string>
+    <string name="steam_ask_row_counts">%1$s: contadores sin enviar …</string>
     <string name="steam_send">Enviar</string>
     <string name="steam_dont_send">No enviar</string>
     <string name="steam_later">Ahora no</string>

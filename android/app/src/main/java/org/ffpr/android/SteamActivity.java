@@ -189,6 +189,8 @@ public class SteamActivity extends Activity {
             case WRONG_PASSWORD: return getString(R.string.steam_say_password);
             case THROTTLED: return getString(R.string.steam_say_throttled);
             case TIMED_OUT: return getString(R.string.steam_say_late);
+            case SIGNED_OUT: return getString(R.string.steam_say_signed_out);
+            case LEFT_BEHIND: return getString(R.string.steam_say_left);
             case FAILED: return getString(R.string.steam_say_failed, v.result);
             default: return v.signedIn() ? "" : getString(R.string.steam_help);
         }
@@ -205,15 +207,16 @@ public class SteamActivity extends Activity {
             else if (l.test) s.append(getString(R.string.steam_test));
             else if (l.onSteam < 0) s.append(getString(R.string.steam_line_unknown, l.here, l.waiting));
             else s.append(getString(R.string.steam_line, l.onSteam, l.total, l.here, l.waiting));
-            if ((l.ask || l.refused) && !l.test) which.append(l.app).append(' ').append(l.held).append(' ');
+            which.append(l.app).append(l.items);
         }
+        if (v.unsaved) s.append("\n\n").append(getString(R.string.steam_unsaved));
         if (v.checked != 0) s.append("\n\n").append(getString(R.string.steam_checked, DateFormat.getTimeInstance(DateFormat.SHORT).format(new Date(v.checked))));
         games.setText(s);
         if (which.toString().equals(shownAsks)) return;         // (the focus stays where it was)
         shownAsks = which.toString();
         asks.removeAllViews();
-        for (Line l : v.games) if ((l.ask || l.refused) && !l.test)
-            button(asks, getString(R.string.steam_ask_row, Steam.name(l.app), l.held), () -> question = Steam.ask(this, l));
+        for (Line l : v.games) if (!l.items.isEmpty()) button(asks, l.held() > 0 ? getString(R.string.steam_ask_row, Steam.name(l.app), l.held())
+                : getString(R.string.steam_ask_row_counts, Steam.name(l.app)), () -> question = Steam.ask(this, l));
     }
 
     /** With the four light modules around it that a reader needs. */

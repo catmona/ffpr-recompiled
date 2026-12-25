@@ -141,7 +141,7 @@ public class GameActivity extends SDLActivity {
             if (text == null) text = getResources().getQuantityString(R.plurals.ach_earned_many, count, count);
             notice(heading, text);
         });
-        Steam.earned(this, running, name, goal, count);
+        Steam.earned(this, running);
     }
 
     private void notice(String heading, String text) {
@@ -149,15 +149,15 @@ public class GameActivity extends SDLActivity {
         earned.say(heading, text);
     }
 
-    private boolean toldToAnswer;
+    private java.util.Set<String> toldToAnswer;
 
-    /** A save brought achievements that Steam does not have: they wait for an answer, which the list of games asks for. Not here:
+    /** A save brought something that Steam does not have: it waits for an answer, which the list of games asks for. Not here:
      *  a button of the game pressed at the wrong moment must not answer it. */
     private void steamChanged() {
         SteamSync.Line l = Steam.view().game(Steam.app(running));
-        if (l == null || !l.ask || toldToAnswer || mLayout == null || mLayout.getWidth() == 0) return;
-        toldToAnswer = true;
-        notice("Steam", getResources().getQuantityString(R.plurals.steam_waiting_notice, l.held, l.held));
+        if (l == null || !l.ask || l.items.equals(toldToAnswer) || l.held() == 0 || mLayout == null || mLayout.getWidth() == 0) return;
+        toldToAnswer = l.items;
+        notice("Steam", getResources().getQuantityString(R.plurals.steam_waiting_notice, l.held(), l.held()));
     }
     private final Runnable steamWatch = this::steamChanged;
 

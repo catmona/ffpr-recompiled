@@ -31,7 +31,15 @@ final class SteamNet implements SteamLink.Net {
         } finally { c.disconnect(); }
     }
 
+    /** Steam's own names and no others, whatever the list says. */
+    static boolean isSteams(String host) { return host.endsWith(".steamserver.net") || host.endsWith(".steampowered.com"); }
+
     @Override public Socket open(String host, int port) throws IOException {
+        if (!isSteams(host)) throw new IOException("not a server of Steam");
+        return tls(host, port);
+    }
+
+    static Socket tls(String host, int port) throws IOException {
         Socket raw = new Socket();
         try {
             raw.connect(new InetSocketAddress(host, port), WAIT_MS);

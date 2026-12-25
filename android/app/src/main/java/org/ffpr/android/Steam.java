@@ -24,9 +24,7 @@ import java.security.UnrecoverableKeyException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Base64;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
 import javax.crypto.AEADBadTagException;
 import javax.crypto.Cipher;
@@ -42,8 +40,8 @@ final class Steam implements SteamSync.Host {
     private static SteamSync sync;
     private static final List<Runnable> WATCHERS = new ArrayList<>();       // (main thread)
     private static final Handler UI = new Handler(Looper.getMainLooper());
-    /** The questions that have been asked: one left for later comes back when the app starts again. */
-    private static final Set<Integer> LATER = new HashSet<>();
+    /** What the last question was about: the answer takes a moment to arrive, and until then it must not come up again. */
+    private static Object asked;
 
     private final Context ctx;
     private Steam(Context c) { ctx = c; }
@@ -69,33 +67,34 @@ final class Steam implements SteamSync.Host {
     static synchronized SteamSync.State view() { return sync != null ? sync.view() : new SteamSync.State(); }
     /** The game in front, null: none. */
     static void front(Context c, String game) { SteamSync s = get(c); if (s != null) s.front(game != null ? app(game) : 0); }
-    static void earned(Context c, String game, String name, int goal, int count) {
-        SteamSync s = get(c);
-        if (s != null && app(game) != 0) s.earned(app(game), name, goal, count);
-    }
+    static void earned(Context c, String game) { SteamSync s = get(c); if (s != null && app(game) != 0) s.earned(app(game)); }
     static void sendLeft(Context c) { SteamSync s = get(c); if (s != null) s.sendLeft(); }
 
     /** r runs on the main thread now and each time that something changes. */
     static void watch(Runnable r) { if (!WATCHERS.contains(r)) WATCHERS.add(r); r.run(); }
     static void unwatch(Runnable r) { WATCHERS.remove(r); }
 
-    /** The first question that nobody has answered, as a dialog; null without one. */
+    /** The question about the first game with something new to ask, as a dialog; null without one. */
     static AlertDialog askNext(Activity a) {
         if (a.isFinishing() || a.isDestroyed()) return null;
-        for (SteamSync.Line l : view().games) if (l.ask && !LATER.contains(l.app)) return ask(a, l);
+        for (SteamSync.Line l : view().games) if (l.ask && !about(l).equals(asked)) return ask(a, l);
         return null;
     }
 
+    private static List<Object> about(SteamSync.Line l) { return Arrays.asList(l.app, l.items); }
+
     /** "Send N achievements to Steam?" Steam does not take them back, so nothing but moving to "Send" and pressing it sends them: the
-     *  focus starts on "Not now", and the other two do nothing in the first second. */
+     *  focus starts on "Not now", and the other two do nothing in the first second. The answer is for what is listed now. */
     static AlertDialog ask(Activity a, SteamSync.Line l) {
+        int n = l.held();
+        asked = about(l);
         AlertDialog d = new AlertDialog.Builder(a, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle(a.getResources().getQuantityString(R.plurals.steam_ask, l.held, l.held))
-                .setMessage(a.getString(R.string.steam_ask_text, name(l.app)))
-                .setPositiveButton(R.string.steam_send, (x, w) -> { LATER.add(l.app); make(a).answer(l.app, true); })
-                .setNegativeButton(R.string.steam_dont_send, (x, w) -> { LATER.add(l.app); make(a).answer(l.app, false); })
-                .setNeutralButton(R.string.steam_later, (x, w) -> LATER.add(l.app))
-                .setOnCancelListener(x -> LATER.add(l.app))
+                .setTitle(n > 0 ? a.getResources().getQuantityString(R.plurals.steam_ask, n, n, name(l.app)) : a.getString(R.string.steam_ask_counts, name(l.app)))
+                .setMessage(a.getString(R.string.steam_ask_text) + (n > 0 && n < l.items.size() ? " " + a.getString(R.string.steam_ask_too) : ""))
+                .setPositiveButton(R.string.steam_send, (x, w) -> make(a).answer(l.app, l.items, true))
+                .setNegativeButton(R.string.steam_dont_send, (x, w) -> make(a).answer(l.app, l.items, false))
+                .setNeutralButton(R.string.steam_later, (x, w) -> make(a).later(l.app, l.items))
+                .setOnCancelListener(x -> make(a).later(l.app, l.items))
                 .create();
         d.setCanceledOnTouchOutside(false);
         d.show();
@@ -152,6 +151,11 @@ final class Steam implements SteamSync.Host {
             byte[] iv = c.getIV(), d = c.doFinal(plain.getBytes(StandardCharsets.UTF_8)), all = Arrays.copyOf(iv, IV + d.length);
             System.arraycopy(d, 0, all, IV, d.length);
             return Base64.getEncoder().encodeToString(all);
+        }
+        @Override public void destroy() throws Exception {
+            KeyStore s = KeyStore.getInstance("AndroidKeyStore");
+            s.load(null);
+            s.deleteEntry(KEY);
         }
         @Override public String open(String sealed) throws Exception {
             try {

@@ -16,7 +16,7 @@ import java.util.Locale;
 
 /** The WebSocket (RFC 6455) that carries Steam's messages, on a connection that is already open. */
 final class SteamSocket implements Closeable {
-    private static final int CONTINUES = 0, BINARY = 2, CLOSE = 8, PING = 9, PONG = 10, BIGGEST = 32 << 20;
+    private static final int CONTINUES = 0, BINARY = 2, CLOSE = 8, PING = 9, PONG = 10, BIGGEST = 16 << 20;
     private static final String MAGIC = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
 
     private final Socket s;

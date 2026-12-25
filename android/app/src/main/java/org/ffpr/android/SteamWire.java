@@ -127,19 +127,21 @@ final class SteamWire {
 
         static Node read(byte[] d) throws IOException {
             Node root = new Node("", null);
-            root.fill(ByteBuffer.wrap(d).order(ByteOrder.LITTLE_ENDIAN), 0);
+            root.fill(ByteBuffer.wrap(d).order(ByteOrder.LITTLE_ENDIAN), 0, new int[] { 200_000 });
             return root;
         }
-        private void fill(ByteBuffer b, int depth) throws IOException {
-            if (depth > 32) throw new IOException("too deep");
+        /** left: how many nodes more there may be (a real list has a few thousand). */
+        private void fill(ByteBuffer b, int depth, int[] left) throws IOException {
+            if (depth > 16) throw new IOException("too deep");
             for (;;) {
                 if (depth == 0 && !b.hasRemaining()) return;
                 need(b, 1);
                 int type = b.get();
                 if (type == 8 || type == 11) return;
+                if (--left[0] < 0) throw new IOException("too many");
                 String n = text(b);
                 switch (type) {
-                    case 0: { Node l = new Node(n, null); l.fill(b, depth + 1); in.add(l); break; }
+                    case 0: { Node l = new Node(n, null); l.fill(b, depth + 1, left); in.add(l); break; }
                     case 1: in.add(new Node(n, text(b))); break;
                     case 2: case 4: case 6: need(b, 4); in.add(new Node(n, String.valueOf(b.getInt()))); break;
                     case 3: need(b, 4); in.add(new Node(n, String.valueOf(b.getFloat()))); break;

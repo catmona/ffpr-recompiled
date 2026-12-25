@@ -47,7 +47,7 @@ final class Achievements {
             if (f.length() > 64 * 1024) throw new IOException("too big: " + f.length() + " bytes");
             for (String l; (l = r.readLine()) != null; ) {
                 String[] w = l.split(" ");
-                if (w.length != 6 || !w[0].equals("goal")) continue;
+                if (w.length < 6 || w.length > 7 || !w[0].equals("goal")) continue;
                 Goal g = new Goal();
                 g.name = w[1];
                 try {
@@ -55,6 +55,7 @@ final class Achievements {
                     g.goal = Integer.parseInt(w[3]);
                     g.now = Integer.parseInt(w[4]);
                     g.when = Long.parseLong(w[5]);
+                    if (w.length == 7 && w[6].equals("c") && !Steam.view().signedIn()) g.when = 0;     // (earned by the account, and it is gone)
                     out.add(g);
                 } catch (NumberFormatException e) {     // only this line is lost, as in achievements.c
                     android.util.Log.w("ffpr", "achievements of " + game, e);
