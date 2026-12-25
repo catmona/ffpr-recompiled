@@ -44,6 +44,9 @@ final class SteamSync implements SteamLink.Owner, SteamLogin.Owner {
         /** Whether the orders of a test are going to play this game. */
         boolean orders(int app);
         void changed();
+        /** Goals ("name goal") that a save had brought and that have been earned by playing now: new on Steam, but not in the list of the
+         *  device, so the game says nothing of them. */
+        void won(int app, List<String> goals);
         /** Never a name of an account, nor a token, nor what Steam says in words. */
         void log(String s);
     }
@@ -215,8 +218,18 @@ final class SteamSync implements SteamLink.Owner, SteamLogin.Owner {
                 } else if (seen.add(g)) { any = true; held.add(g); checked = false; }
             }
             if (any) save();
+            tell();
         }
-        private void mine(String g) { held.remove(g); no.remove(g); if (schema == null || !has(g)) queue.add(g); }
+        /** What waited for a yes, or had been declined, is not on Steam, and it is not new in the list of the device. */
+        private final List<String> news = new ArrayList<>();
+        private void tell() { if (!news.isEmpty()) host.won(id, new ArrayList<>(news)); news.clear(); }
+        private void mine(String g) {
+            boolean waited = held.remove(g);
+            no.remove(g);
+            if (schema != null && has(g)) return;
+            queue.add(g);
+            if (waited && !Boolean.FALSE.equals(owned)) news.add(g);
+        }
 
         /** The goals of the counts that only Steam keeps: the game says each of them once, and that can have been long ago, with monsters
          *  from before the sign-in. What was counted since can get there again. */
@@ -299,6 +312,7 @@ final class SteamSync implements SteamLink.Owner, SteamLogin.Owner {
             prune(queue);
             prune(held);
             reached();
+            tell();
             // (reached only with what was counted here before the sign-in)
             for (Iterator<String> i = queue.iterator(); i.hasNext(); ) {
                 String g = i.next(), n = g.substring(0, g.indexOf(' '));

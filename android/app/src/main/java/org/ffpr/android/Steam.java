@@ -75,6 +75,10 @@ final class Steam implements SteamSync.Host {
     static void watch(Runnable r) { if (!WATCHERS.contains(r)) WATCHERS.add(r); r.run(); }
     static void unwatch(Runnable r) { WATCHERS.remove(r); }
 
+    /** The game that is open, for what is new on Steam but not in its list; null: none. (main thread) */
+    interface Won { void won(String name, int goal, int count); }
+    static Won won;
+
     /** The question about the first game with something new to ask, as a dialog; null without one. */
     static AlertDialog askNext(Activity a) {
         if (a.isFinishing() || a.isDestroyed()) return null;
@@ -131,6 +135,11 @@ final class Steam implements SteamSync.Host {
         return all.indexOf("W64_INPUT=") >= 0 || all.indexOf("W64_CTL=") >= 0;
     }
     @Override public void changed() { UI.post(() -> { for (Runnable r : new ArrayList<>(WATCHERS)) r.run(); }); }
+    @Override public void won(int app, List<String> goals) {
+        String g = goals.get(0);
+        int sp = g.indexOf(' ');
+        UI.post(() -> { if (won != null && app == app(GameActivity.running)) won.won(g.substring(0, sp), Integer.parseInt(g.substring(sp + 1)), goals.size()); });
+    }
     @Override public void log(String s) { Log.i("ffpr", s); }
 
     /** AES-GCM with a key that never leaves the Keystore of the device. */

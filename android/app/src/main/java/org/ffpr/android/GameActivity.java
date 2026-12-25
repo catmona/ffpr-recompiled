@@ -129,20 +129,21 @@ public class GameActivity extends SDLActivity {
     private EarnedNotice earned;
 
     /** Called by android_main.c when the game gives an achievement, or several at once (a save brought from a PC): the first is named.
-     *  count 0: only some that the list had, earned again. There is nothing to show, but Steam may not have them. */
+     *  count 0: only some that the list had, earned again. If they are new on Steam, SteamSync says so (Steam.won). */
     void achievementEarned(String name, int goal, int count) {
-        if (count > 0) runOnUiThread(() -> {
-            if (running == null || mLayout == null || isDestroyed()) return;
-            String text = null;
-            if (count == 1) {
-                List<Achievements.Goal> all = Achievements.of(this, running);
-                for (Achievements.Goal g : all) if (g.name.equals(name) && g.goal == goal) text = Achievements.text(this, all, g);
-            }
-            String heading = getString(text != null ? R.string.ach_earned : R.string.btn_achievements);
-            if (text == null) text = getResources().getQuantityString(R.plurals.ach_earned_many, count, count);
-            notice(heading, text);
-        });
+        if (count > 0) runOnUiThread(() -> sayEarned(name, goal, count));
         Steam.earned(this, running);
+    }
+    private void sayEarned(String name, int goal, int count) {
+        if (running == null || mLayout == null || isDestroyed()) return;
+        String text = null;
+        if (count == 1) {
+            List<Achievements.Goal> all = Achievements.of(this, running);
+            for (Achievements.Goal g : all) if (g.name.equals(name) && g.goal == goal) text = Achievements.text(this, all, g);
+        }
+        String heading = getString(text != null ? R.string.ach_earned : R.string.btn_achievements);
+        if (text == null) text = getResources().getQuantityString(R.plurals.ach_earned_many, count, count);
+        notice(heading, text);
     }
 
     private void notice(String heading, String text) {
@@ -210,6 +211,7 @@ public class GameActivity extends SDLActivity {
         inFront = true;
         if (deck != null) deck.resume();
         if (running == null) return;
+        Steam.won = this::sayEarned;
         Steam.watch(steamWatch);
         Steam.front(this, running);
     }
@@ -217,6 +219,7 @@ public class GameActivity extends SDLActivity {
     @Override protected void onPause() {
         inFront = false;
         if (deck != null) deck.pause();
+        Steam.won = null;
         Steam.unwatch(steamWatch);
         Steam.front(this, null);
         super.onPause();
