@@ -27,11 +27,20 @@ final class Guide {
     static final class Line { String id; int kind; String text, more; int left, all; boolean last; }
     /** Of a chest that is left: the middle of it, in pixels of the game's map from its upper left corner. */
     static final class Spot { int flag, map; float x, y; }
-    /** canOpen: something is left there and can still be opened. missed: names, empty as long as the game is not asked for them. */
-    static final class Place { int area; String name; int found, all, lost; boolean here, canOpen; List<String> missed = new ArrayList<>(); }
+    /**
+     * all = found + lost + later + those that can be opened now; canOpen: there are some of these. later: the way to them is still closed.
+     * missed: what was in the lost ones; fewer names than lost as long as the game has not given them all. missedElsewhere: those of
+     * the names whose thing also lies in another chest, so that only this chest is lost and not the thing.
+     */
+    static final class Place {
+        int area; String name; int found, all, lost, later; boolean here, canOpen;
+        final List<String> missed = new ArrayList<>(), missedElsewhere = new ArrayList<>();
+    }
     static final class Hint { String first, answer; }
-    /** goal = 0: the total stays hidden. */
-    static final class Goal { String text; int now, goal; boolean story, earned; }
+    /** What the number of a goal is: so many up to now, as far as it is at this moment, chests found, entries filled in. */
+    static final int SO_FAR = 0, LEVEL = 1, CHESTS = 2, BESTIARY = 3;
+    /** goal = 0: the total stays hidden. kind: SO_FAR and so on. */
+    static final class Goal { String text; int kind, now, goal; boolean story, earned; }
 
     static final class Screen {
         /** false: no save is loaded, or the game has no guide yet. */
@@ -41,8 +50,8 @@ final class Guide {
         int level;
         /** Which part of the story, for the log and the tests: never for the player. */
         String card;
-        /** Chests of the place where the party is; all = 0: none. left: without the ones that are lost. */
-        int found, all, left;
+        /** Chests of the place where the party is; all = 0: none. left: can be opened now; later: not yet, something has to happen in the story first. */
+        int found, all, left, later;
         /** Of those left: on this map, on others. */
         int here, elsewhere;
         /** At most three, the most urgent first; empty: nothing to miss. extra: only on request. */
@@ -57,6 +66,27 @@ final class Guide {
         final List<Goal> goals = new ArrayList<>();
         /** The line under the map; null: nothing to say. */
         String strip;
+        /** What the last chances are about, only counts; null: none. */
+        String lastOf;
+    }
+    /** When to say over the game that a last chance has begun: once for each, and not before the map has been seen for a while. */
+    static final class Call {
+        private static final long CALM_MS = 3000;
+        private static final int WALKING = 3;                   // DeckState.state: on the map, with nothing going on
+        private final Set<String> said = new HashSet<>();
+        private long since = -1;
+
+        /** Asked again and again; now in milliseconds. true: say it now. */
+        synchronized boolean due(Screen s, int state, long now) {
+            if (s == null) return false;
+            if (!s.ready) said.clear();                         // (the next one is another save, or the same from the start)
+            if (!s.ready || state != WALKING) { since = -1; return false; }
+            if (since < 0) since = now;
+            if (now - since < CALM_MS) return false;
+            boolean fresh = false;
+            for (Line l : s.lines) if (l.last) fresh |= said.add(l.id);
+            return fresh;
+        }
     }
     /** Who draws it. */
     interface Viewer { void showGuide(Screen s); }
@@ -72,7 +102,9 @@ final class Guide {
     }
     private static final class Nudge { List<Need> from, until; int[] areas; boolean optional; Hint says; }
     private static final class Chest { int flag, area, map; float x, y; }
-    private static final class Site { int area, title, visited, closed = -1; }
+    private static final class Site { int area, title, visited, look, closed = -1; }
+    /** What was in a chest that can be lost: its text in the game, empty for money. */
+    private static final class Thing { String text; boolean elsewhere; }
 
     private final int game;
     private final List<Card> cards = new ArrayList<>();
@@ -80,6 +112,9 @@ final class Guide {
     private final List<Nudge> nudges = new ArrayList<>();
     private final List<Chest> chests = new ArrayList<>();
     private final List<Site> sites = new ArrayList<>();
+    /** For the chests that are not open to the party from the start: the flags of the story that are all on once they are. */
+    private final Map<Integer, int[]> ways = new HashMap<>();
+    private final Map<Integer, Thing> things = new HashMap<>();
     private final Set<Integer> sea = new HashSet<>();
     private final JSONObject say;
     private final Locale locale;
@@ -138,8 +173,19 @@ final class Guide {
             s.area = p.getInt(0);
             s.title = p.getInt(1);
             s.visited = p.getInt(2);
-            if (p.length() > 3) s.closed = p.getInt(3);
+            s.look = p.getInt(3);
+            if (p.length() > 4) s.closed = p.getInt(4);
             sites.add(s);
+        }
+        a = o.getJSONArray("later");
+        for (int i = 0; i < a.length(); i++) for (int f : numbers(a.getJSONArray(i).getJSONArray(1))) ways.put(f, numbers(a.getJSONArray(i).getJSONArray(0)));
+        a = o.getJSONArray("lost");
+        for (int i = 0; i < a.length(); i++) {
+            JSONArray l = a.getJSONArray(i);
+            Thing t = new Thing();
+            t.text = l.getString(1);
+            t.elsewhere = l.getInt(2) != 0;
+            things.put(l.getInt(0), t);
         }
         for (int id : numbers(o, "sea")) sea.add(id);
     }
@@ -179,7 +225,10 @@ final class Guide {
     }
     private static int[] numbers(JSONObject o, String key) throws JSONException {
         JSONArray a = o.optJSONArray(key);
-        int[] to = new int[a == null ? 0 : a.length()];
+        return a == null ? new int[0] : numbers(a);
+    }
+    private static int[] numbers(JSONArray a) throws JSONException {
+        int[] to = new int[a.length()];
         for (int i = 0; i < to.length; i++) to[i] = a.getInt(i);
         return to;
     }
@@ -224,15 +273,29 @@ final class Guide {
     private boolean lost(Warning w) { return !past(w.done) && (past(w.late) || (!met(w.needs) && past(w.by))); }
     private List<Integer> missing(Warning w) {
         List<Integer> to = new ArrayList<>();
-        for (int id : w.ids) if (!has(w.store, id)) to.add(id);
+        for (int id : w.ids) if (!has(w.store, id) && (w.store != 't' || w.done.length > 0 || open(id))) to.add(id);     // (with "done", the warning is about opening the way)
         return to;
+    }
+    /** Whether the party can get to that chest at all by now. */
+    private boolean open(int chest) {
+        int[] way = ways.get(chest);
+        return way == null || on(way);
     }
     private boolean shown(Warning w, List<Integer> missing) {
         return on(w.from) && !past(w.late) && !past(w.hide) && !past(w.done) && met(w.needs) && (w.ids.length == 0 || !missing.isEmpty());
     }
 
-    /** The places whose names it needs, for the game: "area:number of its text", only ones where the player has been. */
+    /**
+     * What it needs named, for the game: "area:number of its text", only places where the player has been, and
+     * "c&lt;flag&gt;:text" for what was in a chest there, only once it is lost.
+     */
     String areas() { return areas; }
+    /** How each place is drawn (GuideArt.place), by its area. */
+    Map<Integer, Integer> looks() {
+        Map<Integer, Integer> to = new HashMap<>();
+        for (Site t : sites) to.put(t.area, t.look);
+        return to;
+    }
 
     /** The progress of the achievements, as runtime/src/achievements.c keeps it (achievements.txt). */
     void goals(String kept) throws JSONException {
@@ -260,14 +323,13 @@ final class Guide {
             if (!total) for (int i = l.size() - 1; i >= 0; i--) if (l.get(i)[2] == 0) next = l.get(i);
             Goal g = goal(count(texts.getString(e.getKey()), (int) next[0]), (int) Math.max(0, next[1]), next[0] > 1 ? (int) next[0] : 0, false, next[2] != 0);
             if (g.goal == 0) g.now = 0;
+            g.kind = e.getKey().equals("treasure_box") ? CHESTS : e.getKey().equals("picture_book") ? BESTIARY
+                    : e.getKey().startsWith("level_") || e.getKey().endsWith("_skill_master") ? LEVEL : SO_FAR;
             counted.add(g);
         }
-        totals.clear();
-        for (String s : new String[] { "treasure_box", "picture_book" }) if (texts.has(s)) totals.add(texts.getString(s));
         counted.addAll(to);
         goals = counted;
     }
-    private final Set<String> totals = new HashSet<>();
     private static Goal goal(String text, int now, int goal, boolean story, boolean earned) {
         Goal g = new Goal();
         g.text = text;
@@ -306,11 +368,16 @@ final class Guide {
 
         Set<Integer> gone = new HashSet<>();
         for (Warning w : warnings) if (w.store == 't' && lost(w)) for (int id : w.ids) if (!bit(opened, id)) gone.add(id);
-        places(s, o.getJSONObject("areas"), map, area, gone, level);
+        places(s, o, map, area, gone, level);
 
         if (level > COUNTS) hints(s, area);
-        for (Goal g : goals) s.goals.add(goal(g.text, g.now, level < EVERYTHING && totals.contains(g.text) ? 0 : g.goal, g.story, g.earned));
-        s.strip = strip(s);
+        for (Goal g : goals) {
+            Goal shown = goal(g.text, g.now, level < EVERYTHING && (g.kind == CHESTS || g.kind == BESTIARY) ? 0 : g.goal, g.story, g.earned);
+            shown.kind = g.kind;
+            s.goals.add(shown);
+        }
+        s.lastOf = lastOf(s);
+        s.strip = s.last ? say.getString("last").replace("{list}", s.lastOf) : s.left > 0 ? count(say.getJSONArray("here"), s.left) : null;
         return s;
     }
 
@@ -353,7 +420,9 @@ final class Guide {
         return l;
     }
 
-    private void places(Screen s, JSONObject names, int map, int area, Set<Integer> gone, int level) {
+    private void places(Screen s, JSONObject now, int map, int area, Set<Integer> gone, int level) throws JSONException {
+        JSONObject names = now.getJSONObject("areas"), lost = now.optJSONObject("lost");
+        Map<Integer, List<Integer>> missed = new HashMap<>();
         Map<Integer, Place> all = new HashMap<>();
         Map<Integer, Spot> left = new java.util.LinkedHashMap<>();
         Set<Integer> seen = new HashSet<>();
@@ -361,9 +430,12 @@ final class Guide {
             Place p = all.computeIfAbsent(c.area, k -> new Place());
             if (seen.add(c.flag)) {
                 p.all++;
-                if (bit(opened, c.flag)) p.found++; else if (gone.contains(c.flag)) p.lost++; else p.canOpen = true;
+                if (bit(opened, c.flag)) p.found++;
+                else if (gone.contains(c.flag)) { p.lost++; missed.computeIfAbsent(c.area, k -> new ArrayList<>()).add(c.flag); }
+                else if (!open(c.flag)) p.later++;
+                else p.canOpen = true;
             }
-            if (c.area != area || bit(opened, c.flag) || gone.contains(c.flag)) continue;
+            if (c.area != area || bit(opened, c.flag) || gone.contains(c.flag) || !open(c.flag)) continue;
             Spot t = left.get(c.flag);
             if (t != null && t.map == map) continue;           // (a chest can be on two versions of a map)
             t = new Spot();
@@ -373,11 +445,11 @@ final class Guide {
             t.y = c.y;
             left.put(c.flag, t);
         }
-        Place now = all.get(area);
-        if (now != null) { s.found = now.found; s.all = now.all; s.left = left.size(); }
+        Place at = all.get(area);
+        if (at != null) { s.found = at.found; s.all = at.all; s.left = left.size(); s.later = at.later; }
         if (level > COUNTS) for (Spot t : left.values()) { s.spots.add(t); if (t.map == map) s.here++; else s.elsewhere++; }
 
-        StringBuilder ask = new StringBuilder();
+        StringBuilder ask = new StringBuilder(), chestsToo = new StringBuilder();
         for (Site t : sites) {
             Place p = all.computeIfAbsent(t.area, k -> new Place());
             p.here = t.area == area;
@@ -385,17 +457,26 @@ final class Guide {
             ask.append(ask.length() > 0 ? " " : "").append(t.area).append(':').append(t.title);
             p.area = t.area;
             p.name = names.optString(String.valueOf(t.area), "");
+            for (int f : missed.getOrDefault(t.area, Collections.emptyList())) {
+                Thing i = things.get(f);
+                if (i == null) continue;
+                if (!i.text.isEmpty()) chestsToo.append(" c").append(f).append(':').append(i.text);
+                String name = i.text.isEmpty() ? say.getString("money") : lost == null ? "" : lost.optString(String.valueOf(f), "");
+                if (name.isEmpty()) continue;
+                p.missed.add(name);
+                if (i.elsewhere) p.missedElsewhere.add(name);
+            }
             if (!p.name.isEmpty()) s.back.add(p);
         }
-        areas = ask.toString();
+        areas = ask.append(chestsToo).toString();
     }
 
-    private String strip(Screen s) throws JSONException {
-        if (!s.last) return s.left > 0 ? count(say.getJSONArray("here"), s.left) : null;
+    private String lastOf(Screen s) throws JSONException {
+        if (!s.last) return null;
         int[] n = new int[TODO + 1];
         for (Line l : s.lines) if (l.last) n[l.kind] += l.left;
         StringBuilder b = new StringBuilder();
         for (int k = 0; k < n.length; k++) if (n[k] > 0) b.append(b.length() > 0 ? ", " : "").append(count(say.getJSONArray("count").getJSONArray(k), n[k]));
-        return say.getString("last").replace("{list}", b);
+        return b.toString();
     }
 }

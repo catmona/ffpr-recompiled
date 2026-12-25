@@ -12,7 +12,10 @@
 typedef struct { char b[JSON_MAX]; size_t n; unsigned seq; } text_t;
 static pthread_mutex_t g_mu = PTHREAD_MUTEX_INITIALIZER;
 static text_t g_out;
-static char g_ask[1024]; static int g_asked;                 /* "16:79 24:87": the places to name, area:number of its text */
+#define ASK_MAX 4096
+#define KNOWN 256                                            /* names at a time; there are fewer places and lost chests than that */
+/* What to name: "16:79" a place, area:number of its text; "c97:MSG_ITEM_NAME_12" what was in a chest that is lost, flag:text. */
+static char g_ask[ASK_MAX]; static int g_asked;
 static volatile int g_want;
 
 int w64_deck_game(void);
@@ -20,7 +23,11 @@ void w64_guide_want(int want) { g_want = want; }
 void w64_guide_areas(const char *areas)
 {
     pthread_mutex_lock(&g_mu);
-    snprintf(g_ask, sizeof g_ask, "%s", areas);
+    if (snprintf(g_ask, sizeof g_ask, "%s", areas) >= (int)sizeof g_ask) {     /* (never half a word) */
+        char *cut = strrchr(g_ask, ' ');
+        *(cut ? cut : g_ask) = 0;
+        w64_log("[guide] too many names were asked for");
+    }
     g_asked = 1;
     pthread_mutex_unlock(&g_mu);
 }
@@ -87,7 +94,7 @@ static int length(uint64_t array) { return array ? (int)rd32(array + 24) : 0; }
 static int least(int a, int b) { return a < b ? a : b; }
 
 /* ---- the answer, in parts: each is written again only when it is read again ---- */
-static text_t g_now, g_slow, g_beaten, g_names, *O;
+static text_t g_now, g_slow, g_beaten, g_names, g_items, *O;
 static void __attribute__((format(printf, 1, 2))) put(const char *f, ...)
 {
     va_list a; va_start(a, f);
@@ -131,37 +138,51 @@ static void learned(uint64_t user, uint64_t saved)
     for (int i = 0; i < n && i < WORDS * 32; i++) if (rd32(it + 32 + 4 * (uint64_t)i)) w[i / 32] |= 1u << (i % 32);
     put_bits("v", w);
 }
-/* The names of places, a few at a time: the game takes its time with each. 1 = some are still to come. */
+/* A text of the game by its key, without the marks of its icons (<IC_SWORD>...). Nothing = the game has none. */
+static void name(int id, char *key)
+{
+    API(string_new);
+    uint8_t yes = 1;
+    void *a[2] = { (void *)(uintptr_t)w64_call(C, f_string_new, 1, PTR(key)), &yes };
+    uint64_t s = ask(MESSAGE, ask(TEXTS, 0, NULL), a);
+    char *u = s ? w16_to_utf8((const uint16_t *)(uintptr_t)(s + 20), least((int)rd32(s + 16), 200)) : NULL;
+    int mark = 0;
+    put("%s\"%d\":\"", O->n ? "," : "", id);
+    for (const char *c = u && strcmp(u, key) ? u : NULL; c && *c; c++) {
+        if (*c == '<') mark = 1;
+        if (!mark) { if (*c == '"' || *c == '\\') put("\\%c", *c); else put("%c", (unsigned char)*c < 32 ? ' ' : *c); }
+        else mark = *c != '>';
+    }
+    put("\"");
+    free(u);
+}
+/* The names that are asked for, a few at a time: the game takes its time with each. 1 = some are still to come. */
+static int g_known[KNOWN]; static int g_nknown;
 static int names(const char *want)
 {
-    static int known[128]; static int n;
-    API(string_new);
-    int fresh = 0, area, text, used;
-    if (!O->n) n = 0;
-    for (const char *p = want; sscanf(p, "%d:%d%n", &area, &text, &used) == 2; p += used) {
-        int i = 0;
-        while (i < n && known[i] != area) i++;
-        if (i < n || n == 128) continue;
+    int fresh = 0, used;
+    for (const char *p = want; *p; p += used) {
+        char key[48]; int id, text, i = 0, chest = 0;
+        used = 0;
+        if (sscanf(p, " c%d:%47[A-Z0-9_]%n", &id, key, &used) == 2 && used) chest = 1;
+        else if (sscanf(p, " %d:%d%n", &id, &text, &used) == 2 && used) snprintf(key, sizeof key, "MSG_MAP_NAME_%02d", text);
+        else break;                                          /* (not understood: what comes after it neither) */
+        while (i < g_nknown && g_known[i] != id * 2 + chest) i++;
+        if (i < g_nknown) continue;
+        if (g_nknown == KNOWN || g_names.n + g_items.n > JSON_MAX / 2) break;
         if (fresh++ == 4) return 1;
-        char key[32]; uint8_t yes = 1;
-        snprintf(key, sizeof key, "MSG_MAP_NAME_%02d", text);
-        void *a[2] = { (void *)(uintptr_t)w64_call(C, f_string_new, 1, PTR(key)), &yes };
-        uint64_t s = ask(MESSAGE, ask(TEXTS, 0, NULL), a);
-        char *u = s ? w16_to_utf8((const uint16_t *)(uintptr_t)(s + 20), (int)rd32(s + 16)) : NULL;
-        put("%s\"%d\":\"", n ? "," : "", area);
-        for (const char *c = u; c && *c; c++) if (*c == '"' || *c == '\\') put("\\%c", *c); else put("%c", (unsigned char)*c < 32 ? ' ' : *c);
-        put("\"");
-        free(u);
-        known[n++] = area;
+        O = chest ? &g_items : &g_names;
+        name(id, key);
+        g_known[g_nknown++] = id * 2 + chest;
     }
     return 0;
 }
 
 #ifdef W64_TOUR
-/* W64_DECK=<folder> (deck.c): the answer goes to guide.json there; the places to name come from the file "areas". */
+/* W64_DECK=<folder> (deck.c): the answer goes to guide.json there; what to name comes from the file "areas". */
 static void to_file(void)
 {
-    static unsigned seq; static char b[JSON_MAX]; char path[300], l[1024] = "";
+    static unsigned seq; static char b[JSON_MAX]; char path[300], l[ASK_MAX] = "";
     const char *dir = getenv("W64_DECK");
     FILE *f;
     if (!dir) return;
@@ -178,7 +199,7 @@ static void to_file(void)
 /* Called each time the main thread looks for messages: once per frame. */
 void w64_guide_poll(CPU *c)
 {
-    static uint64_t main_thread; static int inside, warm, frame, loaded, last = -1, turn, more; static char want[1024];
+    static uint64_t main_thread; static int inside, warm, frame, loaded, last = -1, turn, more; static char want[ASK_MAX];
     static double sum, worst; static int turns;
     if (!main_thread) main_thread = w64_thread_id();
     if (w64_thread_id() != main_thread || inside || g_off) return;
@@ -199,7 +220,7 @@ void w64_guide_poll(CPU *c)
     uint64_t store = in ? ask(STORE, 0, NULL) : 0, user = in ? ask(USER, 0, NULL) : 0;
     if (store && user && !g_off) {
         int fresh = !loaded;
-        if (fresh || last == GS_MENU) { g_names.n = 0; more = 1; }              /* (the language may be another one) */
+        if (fresh || last == GS_MENU) { g_names.n = g_items.n = 0; g_nknown = 0; more = 1; }              /* (the language may be another one) */
         pthread_mutex_lock(&g_mu);
         if (strcmp(want, g_ask)) { strcpy(want, g_ask); more = 1; }
         pthread_mutex_unlock(&g_mu);
@@ -209,13 +230,13 @@ void w64_guide_poll(CPU *c)
             O = &g_slow; O->n = 0;
             learned(user, saved);
         }
-        O = &g_names;
         if (more && state != GS_BATTLE) more = names(want);
         O = &g_now; O->n = 0;
         put("{\"game\":%d,\"loaded\":true,\"map\":%d,\"area\":%d", w64_deck_game(), ask_num(MAP, user), ask_num(AREA, user));
         flags("s", store, SCENARIO);
         flags("t", store, TREASURE);
-        put("%.*s%.*s,\"areas\":{%.*s}}", (int)g_beaten.n, g_beaten.b, (int)g_slow.n, g_slow.b, (int)g_names.n, g_names.b);
+        put("%.*s%.*s,\"areas\":{%.*s},\"lost\":{%.*s}}", (int)g_beaten.n, g_beaten.b, (int)g_slow.n, g_slow.b, (int)g_names.n, g_names.b,
+            (int)g_items.n, g_items.b);
         loaded = 1;
     } else in = 0;
     if (!in || g_off) {
