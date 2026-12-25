@@ -61,7 +61,7 @@ public class Launcher extends Activity {
     private String shown;
     private TextView status;
     private ProgressBar bar;
-    private Button importBtn;
+    private Button importBtn, steamBtn;
     private Spinner vkSpinner;
     private List<VulkanDriverManager.Option> vkOptions;
     private GameImporter importer;
@@ -138,7 +138,8 @@ public class Launcher extends Activity {
         importBtn = button(R.string.btn_add_game, v -> pickFolder(PICK_FOLDER));
         row(col, importBtn);
         row(col, button(R.string.btn_saves_in, v -> pickFolder(SAVES_IN)), button(R.string.btn_saves_out, v -> pickFolder(SAVES_OUT)));
-        row(col, button(R.string.btn_achievements, v -> Achievements.choose(this)));
+        steamBtn = button(R.string.steam_row_out, v -> startActivity(new Intent(this, SteamActivity.class)));
+        row(col, button(R.string.btn_achievements, v -> Achievements.choose(this)), steamBtn);
 
         option(col, getString(R.string.opt_low_res, GameActivity.RENDER_MAX), PREF_LOW_RES);
         option(col, getString(R.string.opt_touch_pad), PREF_TOUCH_PAD);
@@ -176,6 +177,17 @@ public class Launcher extends Activity {
         if (gamesCol == null || importer != null || isFinishing()) return;
         refresh();
         sayFailure();
+        Steam.sendLeft(this);
+        Steam.watch(steamWatch);
+    }
+    @Override protected void onPause() { Steam.unwatch(steamWatch); super.onPause(); }
+
+    private final Runnable steamWatch = this::steamChanged;
+    private void steamChanged() {
+        if (steamBtn == null) return;
+        String who = Steam.view().account;
+        steamBtn.setText(who != null ? getString(R.string.steam_row_in, who) : getString(R.string.steam_row_out));
+        if (notice == null || !notice.isShowing()) { AlertDialog d = Steam.askNext(this); if (d != null) notice = d; }
     }
 
     @Override protected void onDestroy() {

@@ -5,6 +5,8 @@
     <uses-feature android:name="android.hardware.gamepad" android:required="false" />
     <uses-feature android:name="android.hardware.usb.host" android:required="false" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Only for Steam, and only once the player signs in (SteamSync). -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <!-- So that the save door below can check that RecompLauncher is the one asking. -->
     <queries>
         <package android:name="com.recomplauncher.app" />
@@ -46,6 +48,10 @@
             android:taskAffinity=""
             android:excludeFromRecents="true"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <activity
+            android:name=".SteamActivity"
+            android:exported="false"
+            android:screenOrientation="sensorLandscape" />
         <activity
             android:name=".RestartActivity"
             android:exported="false"

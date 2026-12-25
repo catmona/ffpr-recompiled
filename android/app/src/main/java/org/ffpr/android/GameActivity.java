@@ -139,10 +139,27 @@ public class GameActivity extends SDLActivity {
             }
             String heading = getString(text != null ? R.string.ach_earned : R.string.btn_achievements);
             if (text == null) text = getResources().getQuantityString(R.plurals.ach_earned_many, count, count);
-            if (earned == null) earned = new EarnedNotice(this, mLayout, getSharedPreferences(Launcher.PREFS, MODE_PRIVATE).getBoolean(Launcher.PREF_NOTICE_TOP, false));
-            earned.say(heading, text);
+            notice(heading, text);
         });
+        Steam.earned(this, running, name, goal, count);
     }
+
+    private void notice(String heading, String text) {
+        if (earned == null) earned = new EarnedNotice(this, mLayout, getSharedPreferences(Launcher.PREFS, MODE_PRIVATE).getBoolean(Launcher.PREF_NOTICE_TOP, false));
+        earned.say(heading, text);
+    }
+
+    private boolean toldToAnswer;
+
+    /** A save brought achievements that Steam does not have: they wait for an answer, which the list of games asks for. Not here:
+     *  a button of the game pressed at the wrong moment must not answer it. */
+    private void steamChanged() {
+        SteamSync.Line l = Steam.view().game(Steam.app(running));
+        if (l == null || !l.ask || toldToAnswer || mLayout == null || mLayout.getWidth() == 0) return;
+        toldToAnswer = true;
+        notice("Steam", getResources().getQuantityString(R.plurals.steam_waiting_notice, l.held, l.held));
+    }
+    private final Runnable steamWatch = this::steamChanged;
 
     private PadView touchPad;
     private final InputManager.InputDeviceListener padWatch = new InputManager.InputDeviceListener() {
@@ -191,11 +208,16 @@ public class GameActivity extends SDLActivity {
         super.onResume();
         inFront = true;
         if (deck != null) deck.resume();
+        if (running == null) return;
+        Steam.watch(steamWatch);
+        Steam.front(this, running);
     }
 
     @Override protected void onPause() {
         inFront = false;
         if (deck != null) deck.pause();
+        Steam.unwatch(steamWatch);
+        Steam.front(this, null);
         super.onPause();
     }
 
@@ -232,6 +254,7 @@ public class GameActivity extends SDLActivity {
         nativeSetenv("NINAH_VK_DRIVER_NAME", vk.name);
         nativeSetenv("NINAH_VK_TEMP_DIR", VulkanDriverManager.tempDir(this).getAbsolutePath());
         nativeSetenv("W64_LANG", Locale.getDefault().stripExtensions().toLanguageTag());
+        nativeSetenv("W64_STEAM_COUNTS", Steam.counts(this, Steam.app(running)).getAbsolutePath());
         nativeSetenv("W64_FONT_DIR", new File(getFilesDir(), "fonts").getAbsolutePath());
         // The whole display, not the view's size at this point: the system bars are still visible now.
         DisplayMetrics dm = new DisplayMetrics();
