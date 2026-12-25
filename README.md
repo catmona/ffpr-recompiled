@@ -67,8 +67,9 @@ zero, unless you sign in to Steam. Uninstalling the app deletes them, and **Copy
 Steam app or with your name, password and Steam Guard. From then on:
 
 - What you earn by playing goes to Steam. What you had before, or comes with a save that you load, waits for your answer in the list of
-  games: *Send N achievements to Steam?* The answer is for those, and another save asks again. The app only adds; it takes nothing
-  away, and it sends nothing for a game that the account does not have.
+  games: *Send N achievements to Steam?* The answer is for those, and another save asks again. If you say no, you can still earn them:
+  a new game that gets there sends them. The app only adds; it takes nothing away, and it sends nothing for a game that the account
+  does not have.
 - While a game is in front, Steam counts your hours. If your account is playing on another device, the app leaves it alone.
 - The monsters, and in I to III the gil, go on from the number that Steam has.
 - Without a connection you play as always, and what you earn waits on the device.

@@ -13,6 +13,8 @@ Each one loads five modules: the `.exe` (0x140000000), `UnityPlayer.dll` (0x1800
 - Texts of the app go in `res/values/strings.xml` (English) and `res/values-es/strings.xml` (Spanish).
 - Steam (`Steam*.java`): without a sign-in, no connection. Only add: read what Steam has, OR the bits, raise the counts, read again.
   What a load brings needs the player's yes; only what comes after its baseline was earned by playing (`achievements.c`, `how_t`).
+  Each load or new game is a run of its own (`start_run`): what it earns is sent, also when another save had it and the answer was no.
+  The list on the device is of all runs, and without a sign-in it has to stay as it was before there was a sign-in.
   Nothing waits for it on the thread of the game or of the screen. No name of an account, token or password in a log or an exception.
   **Never sign in to a real account to test**: Steam does not take an achievement back. A game that the orders of a test have played
   (`W64_INPUT`, `W64_CTL`) has the line `test 1` in its `achievements.txt`, and the app sends nothing of it, ever. There is no

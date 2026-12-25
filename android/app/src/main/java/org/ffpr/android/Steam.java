@@ -40,8 +40,9 @@ final class Steam implements SteamSync.Host {
     private static SteamSync sync;
     private static final List<Runnable> WATCHERS = new ArrayList<>();       // (main thread)
     private static final Handler UI = new Handler(Looper.getMainLooper());
-    /** What the last question was about: the answer takes a moment to arrive, and until then it must not come up again. */
-    private static Object asked;
+    /** What was last answered: the answer takes a moment to arrive, and until then the question must not come up again. One that was
+     *  only shown does come back, if Android rebuilds the list under it. */
+    private static List<Object> answered;
 
     private final Context ctx;
     private Steam(Context c) { ctx = c; }
@@ -77,7 +78,10 @@ final class Steam implements SteamSync.Host {
     /** The question about the first game with something new to ask, as a dialog; null without one. */
     static AlertDialog askNext(Activity a) {
         if (a.isFinishing() || a.isDestroyed()) return null;
-        for (SteamSync.Line l : view().games) if (l.ask && !about(l).equals(asked)) return ask(a, l);
+        for (SteamSync.Line l : view().games) {
+            if (answered != null && !l.ask && answered.get(0).equals(l.app)) answered = null;       // (it has arrived)
+            if (l.ask && !about(l).equals(answered)) return ask(a, l);
+        }
         return null;
     }
 
@@ -87,14 +91,13 @@ final class Steam implements SteamSync.Host {
      *  focus starts on "Not now", and the other two do nothing in the first second. The answer is for what is listed now. */
     static AlertDialog ask(Activity a, SteamSync.Line l) {
         int n = l.held();
-        asked = about(l);
         AlertDialog d = new AlertDialog.Builder(a, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle(n > 0 ? a.getResources().getQuantityString(R.plurals.steam_ask, n, n, name(l.app)) : a.getString(R.string.steam_ask_counts, name(l.app)))
                 .setMessage(a.getString(R.string.steam_ask_text) + (n > 0 && n < l.items.size() ? " " + a.getString(R.string.steam_ask_too) : ""))
-                .setPositiveButton(R.string.steam_send, (x, w) -> make(a).answer(l.app, l.items, true))
-                .setNegativeButton(R.string.steam_dont_send, (x, w) -> make(a).answer(l.app, l.items, false))
-                .setNeutralButton(R.string.steam_later, (x, w) -> make(a).later(l.app, l.items))
-                .setOnCancelListener(x -> make(a).later(l.app, l.items))
+                .setPositiveButton(R.string.steam_send, (x, w) -> { answered = about(l); make(a).answer(l.app, l.items, true); })
+                .setNegativeButton(R.string.steam_dont_send, (x, w) -> { answered = about(l); make(a).answer(l.app, l.items, false); })
+                .setNeutralButton(R.string.steam_later, (x, w) -> { answered = about(l); make(a).later(l.app, l.items); })
+                .setOnCancelListener(x -> { answered = about(l); make(a).later(l.app, l.items); })
                 .create();
         d.setCanceledOnTouchOutside(false);
         d.show();
