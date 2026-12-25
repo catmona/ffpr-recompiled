@@ -1,6 +1,6 @@
 /* The guide of the second screen: how far the player has got, for Guide.java, which knows what can still be missed.
  * A few times a second, from the game's own main thread: the flags of the story and of the chests (two arrays of bits), the
- * map, the enemies beaten, the words and abilities learned, and the flags that any save of this player has ever had. The
+ * map, the enemies beaten, the words and abilities learned, a few things in the bag, and the flags that any save of this player has ever had. The
  * answer is left as one JSON, only when something has changed. Nothing is done until the panel asks. */
 #define _GNU_SOURCE
 #include "managed.h"
@@ -14,7 +14,8 @@ static pthread_mutex_t g_mu = PTHREAD_MUTEX_INITIALIZER;
 static text_t g_out;
 #define ASK_MAX 4096
 #define KNOWN 256                                            /* names at a time; there are fewer places and lost chests than that */
-/* What to name: "16:79" a place, area:number of its text; "c97:MSG_ITEM_NAME_12" what was in a chest that is lost, flag:text. */
+/* What to name: "16:79" a place, area:number of its text ("a80:MSG_..." one with a text of another kind); "c97:MSG_ITEM_NAME_12" what was
+ * in a chest that is lost, flag:text. And "i246": whether that thing is in the bag. */
 static char g_ask[ASK_MAX]; static int g_asked;
 static volatile int g_want;
 
@@ -122,6 +123,25 @@ static void beaten(uint64_t saved)                            /* a Dictionary<in
     for (int i = 0; i < n && i < 1024; i++) if ((int)rd32(e + 32 + 16 * (uint64_t)i) >= 0) put("%s%d", k++ ? "," : "", (int)rd32(e + 40 + 16 * (uint64_t)i));
     put("]");
 }
+/* The things in the bag that are asked for; what somebody wears is in there too. Without it the guide only knows less. */
+static void owned(uint64_t user, const char *want)
+{
+    static uint64_t m; static int none;
+    int k = 0;
+    put(",\"i\":[");
+    for (const char *p = want; p && !none; p = strchr(p, ' ')) {
+        if (*p == ' ') p++;
+        if (*p != 'i') continue;
+        int id = atoi(p + 1);
+        void *a[1] = { &id };
+        if (!m && !(m = method_of(C, class_of(C, "Assembly-CSharp", "Last.Management", "UserDataManager"), "SearchOwnedItem", 1))) {
+            none = 1;
+            w64_log("[guide] this game does not say what is in the bag");
+        }
+        if (m && invoke(C, m, user, a, NULL)) put("%s%d", k++ ? "," : "", id);
+    }
+    put("]");
+}
 static void learned(uint64_t user, uint64_t saved)
 {
     uint64_t l = ask(KEYWORDS, user, NULL), it = fld(l, ITEMS); uint32_t w[WORDS] = { 0 };
@@ -164,7 +184,9 @@ static int names(const char *want)
     for (const char *p = want; *p; p += used) {
         char key[48]; int id, text, i = 0, chest = 0;
         used = 0;
+        if (sscanf(p, " i%d%n", &id, &used) == 1 && used) continue;                             /* (that is for owned) */
         if (sscanf(p, " c%d:%47[A-Z0-9_]%n", &id, key, &used) == 2 && used) chest = 1;
+        else if (sscanf(p, " a%d:%47[A-Z0-9_]%n", &id, key, &used) == 2 && used) ;
         else if (sscanf(p, " %d:%d%n", &id, &text, &used) == 2 && used) snprintf(key, sizeof key, "MSG_MAP_NAME_%02d", text);
         else break;                                          /* (not understood: what comes after it neither) */
         while (i < g_nknown && g_known[i] != id * 2 + chest) i++;
@@ -219,16 +241,17 @@ void w64_guide_poll(CPU *c)
     int in = state >= GS_READY && state != GS_TITLE;
     uint64_t store = in ? ask(STORE, 0, NULL) : 0, user = in ? ask(USER, 0, NULL) : 0;
     if (store && user && !g_off) {
-        int fresh = !loaded;
+        int fresh = !loaded, other;
         if (fresh || last == GS_MENU) { g_names.n = g_items.n = 0; g_nknown = 0; more = 1; }              /* (the language may be another one) */
         pthread_mutex_lock(&g_mu);
-        if (strcmp(want, g_ask)) { strcpy(want, g_ask); more = 1; }
+        if ((other = strcmp(want, g_ask) != 0)) { strcpy(want, g_ask); more = 1; }
         pthread_mutex_unlock(&g_mu);
-        if (fresh || (state != GS_BATTLE && (state != last || ++turn % 20 == 0))) {      /* what changes slowly */
+        if (fresh || (state != GS_BATTLE && (state != last || other || ++turn % 20 == 0))) {      /* what changes slowly */
             uint64_t saved = ask(SAVED, ask(RECORD, 0, NULL), NULL);
             if (fresh || last == GS_BATTLE) { O = &g_beaten; O->n = 0; beaten(saved); }
             O = &g_slow; O->n = 0;
             learned(user, saved);
+            owned(user, want);
         }
         if (more && state != GS_BATTLE) more = names(want);
         O = &g_now; O->n = 0;

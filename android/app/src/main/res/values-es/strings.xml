@@ -148,6 +148,23 @@
     <string name="guide_found">%1$d de %2$d abiertos</string>
     <string name="guide_of">%1$d de %2$d</string>
     <string name="guide_of_chests">%1$d de %2$d cofres</string>
+    <plurals name="guide_hidden">
+        <item quantity="one">%d objeto oculto</item>
+        <item quantity="other">%d objetos ocultos</item>
+    </plurals>
+    <plurals name="guide_hidden_left_here">
+        <item quantity="one">Queda %d objeto oculto aquí</item>
+        <item quantity="other">Quedan %d objetos ocultos aquí</item>
+    </plurals>
+    <string name="guide_of_hidden">%1$d de %2$d objetos ocultos</string>
+    <plurals name="guide_hidden_later">
+        <item quantity="one">%d objeto oculto más se consigue más adelante en la historia.</item>
+        <item quantity="other">%d objetos ocultos más se consiguen más adelante en la historia.</item>
+    </plurals>
+    <plurals name="guide_places">
+        <item quantity="one">%d lugar por visitar</item>
+        <item quantity="other">%d lugares por visitar</item>
+    </plurals>
     <string name="guide_where">Mostrar dónde</string>
     <string name="guide_where_help">Dice si está en este piso</string>
     <string name="guide_mark">Ver en el mapa</string>

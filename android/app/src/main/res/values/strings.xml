@@ -149,6 +149,23 @@
     <string name="guide_found">%1$d of %2$d found</string>
     <string name="guide_of">%1$d of %2$d</string>
     <string name="guide_of_chests">%1$d of %2$d chests</string>
+    <plurals name="guide_hidden">
+        <item quantity="one">%d hidden item</item>
+        <item quantity="other">%d hidden items</item>
+    </plurals>
+    <plurals name="guide_hidden_left_here">
+        <item quantity="one">%d hidden item left here</item>
+        <item quantity="other">%d hidden items left here</item>
+    </plurals>
+    <string name="guide_of_hidden">%1$d of %2$d hidden items</string>
+    <plurals name="guide_hidden_later">
+        <item quantity="one">%d more hidden item can be had later in the story.</item>
+        <item quantity="other">%d more hidden items can be had later in the story.</item>
+    </plurals>
+    <plurals name="guide_places">
+        <item quantity="one">%d place to visit</item>
+        <item quantity="other">%d places to visit</item>
+    </plurals>
     <string name="guide_where">Show where</string>
     <string name="guide_where_help">Says if it is on this floor</string>
     <string name="guide_mark">Show on map</string>
