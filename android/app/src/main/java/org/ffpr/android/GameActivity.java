@@ -128,9 +128,10 @@ public class GameActivity extends SDLActivity {
 
     private EarnedNotice earned;
 
-    /** Called by android_main.c when the game gives an achievement, or several at once (a save brought from a PC): the first is named. */
+    /** Called by android_main.c when the game gives an achievement, or several at once (a save brought from a PC): the first is named.
+     *  count 0: only some that the list had, earned again. There is nothing to show, but Steam may not have them. */
     void achievementEarned(String name, int goal, int count) {
-        runOnUiThread(() -> {
+        if (count > 0) runOnUiThread(() -> {
             if (running == null || mLayout == null || isDestroyed()) return;
             String text = null;
             if (count == 1) {

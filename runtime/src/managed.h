@@ -31,7 +31,8 @@ MG uint64_t method_of(CPU *c, uint64_t klass, const char *name, int n)
 MG uint64_t class_of_object(CPU *c, uint64_t o) { API(object_get_class); return o ? w64_call(c, f_object_get_class, 1, o) : 0; }
 MG const char *class_name(CPU *c, uint64_t k) { API(class_get_name); return k ? (const char *)(uintptr_t)w64_call(c, f_class_get_name, 1, k) : ""; }
 
-/* obj.method(args): each argument is the object itself or the address of the value. *failed: no such method, or an exception. */
+/* obj.method(args): each argument is the object itself or the address of the value. *failed: no such method, or an exception. The same
+ * method failing again and again is one line in the log. */
 MG uint64_t invoke(CPU *c, uint64_t method, uint64_t obj, void **args, int *failed)
 {
     API(runtime_invoke);
@@ -40,7 +41,9 @@ MG uint64_t invoke(CPU *c, uint64_t method, uint64_t obj, void **args, int *fail
     if (!method) return 0;
     uint64_t r = w64_call(c, f_runtime_invoke, 4, method, obj, PTR(args), PTR(&exc));
     if (exc) {
-        w64_log("[managed] exception %s", class_name(c, class_of_object(c, exc)));
+        static uint64_t last;
+        if (method != last) w64_log("[managed] exception %s", class_name(c, class_of_object(c, exc)));
+        last = method;
         return 0;
     }
     if (failed) *failed = 0;

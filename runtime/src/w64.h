@@ -138,7 +138,7 @@ void w64_stat_set(const char *name, int value);
 int  w64_achievement_get(const char *name);
 void w64_achievement_set(const char *name);
 uint32_t w64_steam_app(void);                                 /* the number of the game on Steam (steam.c) */
-extern void (*w64_achievement_earned)(const char *name, int goal, int count);  /* count = how many at once; the first one is named */
+extern void (*w64_achievement_earned)(const char *name, int goal, int count);  /* count = how many at once; the first one is named. 0: only some that the list had, earned again */
 
 /* ---- strings ---- */
 size_t w16len(const uint16_t *s);
