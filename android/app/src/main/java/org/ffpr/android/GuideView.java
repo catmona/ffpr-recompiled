@@ -108,6 +108,8 @@ final class GuideView {
     /** Whether it needs the whole page: when there is nothing to miss, or one thing that has time, a note under the map is enough. */
     boolean whole() { return page != HOME || now.last || now.lines.size() > 1 || now.left + now.hiddenLeft > 0; }
     void home() { go(HOME); }
+    /** Whether nothing at all can be missed here. */
+    boolean sure() { return now.lines.isEmpty() && now.left + now.hiddenLeft == 0; }
 
     private void go(int to) {
         if (!there(to)) to = HOME;
@@ -526,8 +528,18 @@ final class GuideView {
             boolean asks = level > COUNTS, alone = l.isEmpty();
             float end = alone ? foot - EDGE : l.size() > 1 ? 438 : 454, t = asks ? end - LOW : end, top = 176, room = t - top - (alone ? 48 : 24);
             int[] g = grid(all, in, room, alone ? 10 : 7, 1);
+            boolean stands = GuideIdeas.idea == GuideIdeas.PLACE && alone && asks;
+            if (stands && all * 17 * 5 <= in + 5) g = new int[] { Math.min(10, (int) (in / (all * 17 - 1))), all };       // (side by side on the floor, not piled up)
+            if (stands) {
+                path.reset();
+                path.addRoundRect(0, 0, w, h, 11, 11, Path.Direction.CW);
+                c.save();
+                c.clipPath(path);
+                GuideIdeas.scene(c, looks.getOrDefault(now.area, 0), w, h, t - 32);
+                c.restore();
+            }
             headline(leftHere(one), found(one));
-            things(one.kind, one.found, one.left, 0, SIDE, top + (t - top - deep(all, g, 1)) / 2, g, 1);
+            things(one.kind, one.found, one.left, 0, SIDE, stands ? t - 26 - deep(all, g, 1) : top + (t - top - deep(all, g, 1)) / 2, g, 1);
             if (asks) {
                 List<String> beside = floors(heaps);
                 if (beside.size() < 2) beside.add(say(exact() ? R.string.guide_mark_help : R.string.guide_where_help));
@@ -771,18 +783,25 @@ final class GuideView {
         boolean any = false;
         for (Row r : l) {
             float is = GuideArt.width(r.art) * 3 + 18 + wide(r.text, S, false);
-            if (x + is > w - SIDE) continue;                // only what fits: the page before has them all
+            if (GuideIdeas.idea == GuideIdeas.OWL || x + is > w - SIDE) continue;                // only what fits: the page before has them all
             artAt(r.art, 3, x + GuideArt.width(r.art) * 1.5f, y, 1);
             text(r.text, x + is - wide(r.text, S, false), y - high(S) / 2, S, INK, false, -1, w);
             x += is + 62;
             any = true;
         }
-        float top = any ? 112 : 36, end = foot - EDGE, left = SIDE + 34, in = w - SIDE - 34 - left, cut = end - 196;
+        boolean owl = GuideIdeas.idea == GuideIdeas.OWL;
+        float top = any && !owl ? 112 : 36, end = foot - EDGE, left = SIDE + (owl ? 262 : 34), in = w - SIDE - 34 - left, cut = end - (owl ? 184 : 196);
         plate(SIDE, top, w - SIDE, end, DEEP);
+        if (owl) {
+            float k = 9, post = end - 4 - k * GuideArt.height(GuideIdeas.POST), at = SIDE + 30;
+            art(GuideIdeas.POST, k, at, post);
+            art(GuideIdeas.AWAKE, k, at + 4 * k, post - 19 * k);
+            art(GuideIdeas.LANTERN, 7, at + 15 * k, post + 17 * k - 5);
+        }
         text(say(R.string.guide_first), left, top + 26, S, GOLD, true, -1, in);
         float t = top + 30 + high(S);
         int size = fit(now.hint.first, XL, true, in, cut - 16 - t), as = M;
-        x = left + 96 + 34;
+        x = owl ? left : left + 96 + 34;
         if (told) {                                         // (the answer takes what the first step leaves, and both get smaller together)
             float need;
             while ((need = 35 + high(S) + tall(now.hint.answer, as, true, w - SIDE - 34 - x)) > end - t - 16 - tall(now.hint.first, size, true, in) && as < LEAST) if (size < as) size++; else as++;
@@ -791,7 +810,7 @@ final class GuideView {
         block(now.hint.first, left, t, size, INK, true, -1, in);
         rule(left, cut, in);
         float mid = (cut + 3 + end) / 2;
-        artAt(GuideArt.SIGN, 6, left + 48, mid, 1);
+        if (!owl) artAt(GuideArt.SIGN, 6, left + 48, mid, 1);
         if (told) {
             float is = high(S) + tall(now.hint.answer, as, true, w - SIDE - 34 - x);
             text(say(R.string.guide_second), x, mid - is / 2, S, GOLD, true, -1, w - SIDE - 34 - x);

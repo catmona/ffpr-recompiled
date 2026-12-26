@@ -177,7 +177,7 @@ final class DeckView extends View {
         page.set(gap, head.bottom + gap, w - gap, bar.top - gap);
         note.set(body);
         RectF[] all = { head, party, body, bar, page, note };
-        for (int i = 0; i < all.length; i++) paints[i] = new LinearGradient(0, all[i].top, 0, all[i].bottom, TOP, BOTTOM, Shader.TileMode.CLAMP);
+        for (int i = 0; i < all.length; i++) paints[i] = new LinearGradient(0, all[i].top, 0, all[i].bottom, GuideIdeas.top(TOP), GuideIdeas.bottom(BOTTOM), Shader.TileMode.CLAMP);
         line.setStrokeWidth(Math.max(2, 0.35f * u));
         arrow.reset();
         arrow.moveTo(0, -2.1f * u);
@@ -276,6 +276,7 @@ final class DeckView extends View {
         if (tab == GUIDE && guide.whole()) {
             box(c, page, 4, false, guide.last());
             guide.draw(c, page, guideScale());
+            if (GuideIdeas.idea == GuideIdeas.GAME) GuideIdeas.crest(c, page.left, page.top, page.right, page.bottom, guide.last() ? GOLD : EDGE, guideScale());
             drawBar(c);
             return;
         }
@@ -296,6 +297,11 @@ final class DeckView extends View {
         if (tab == GUIDE) {
             box(c, note, 5);
             guide.note(c, note, guideScale());
+            if (GuideIdeas.idea == GuideIdeas.OWL && guide.sure()) {
+                float k = Math.round(5 * guideScale()), x = note.right - 22 * k;
+                GuideArt.draw(c, GuideIdeas.ASLEEP, k, x, note.top - 17 * k, 1);
+                GuideArt.draw(c, GuideIdeas.DREAM, Math.round(3 * guideScale()), x + 12 * k, note.top - 24 * k, 0.8f);
+            }
         }
         drawBar(c);
     }
