@@ -109,7 +109,7 @@ final class Deck implements DisplayManager.DisplayListener {
         for (Display.Mode m : d.getSupportedModes())
             if (m.getPhysicalWidth() == d.getMode().getPhysicalWidth() && Math.abs(m.getRefreshRate() - 60) < 1) at.preferredDisplayModeId = m.getModeId();
         w.setAttributes(at);
-        DeckView v = new DeckView(p.getContext(), new DeckView.Listener() {
+        DeckView v = new DeckView(DeckView.speaking(p.getContext(), activity), new DeckView.Listener() {
             @Override public void onOrder(String order) { nativeDo(order); }
             @Override public void onWant(boolean items) { if (window != null) want(items); }
             @Override public void onHide() { hide(); }
@@ -183,7 +183,7 @@ final class Deck implements DisplayManager.DisplayListener {
         }
         private void openGuide() {
             try {
-                String language = app.getResources().getConfiguration().getLocales().get(0).getLanguage();
+                String language = view.getContext().getResources().getConfiguration().getLocales().get(0).getLanguage();
                 guide = new Guide(text(app.getAssets().open("guide/ff" + (Games.order(GameActivity.running) + 1) + ".json")), language);
                 java.util.Map<Integer, Integer> looks = guide.looks();
                 view.post(() -> view.guideLooks(looks));
@@ -204,7 +204,7 @@ final class Deck implements DisplayManager.DisplayListener {
                 if (at != keptAt) {
                     try {
                         String all = text(new FileInputStream(kept));
-                        guide.goals(all, Achievements.words(app, all));
+                        guide.goals(all, Achievements.words(view.getContext(), all));
                     } catch (IOException | NumberFormatException e) {
                         Log.w(TAG, "goals not read", e);
                     }

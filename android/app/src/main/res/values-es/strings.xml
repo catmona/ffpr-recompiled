@@ -109,20 +109,30 @@
     </plurals>
     <string name="ach_hidden_items">Encuentra todos los objetos ocultos</string>
     <string name="ach_sealed">Consigue todas las armas selladas</string>
+    <string name="ach_sealed_unmet">Consigue todas las armas de un conjunto raro</string>
     <string name="ach_summons">Aprende todas las invocaciones que no son secretas</string>
     <string name="ach_all_summons">Aprende todas las invocaciones</string>
     <string name="ach_secret_summons">Aprende todas las invocaciones secretas</string>
     <string name="ach_secret_job">Consigue el oficio secreto</string>
     <string name="ach_defeat">Derrota a %1$s</string>
+    <string name="ach_defeat_unmet">Derrota a un jefe secreto</string>
+    <string name="ach_defeat_other_unmet">Derrota a otro jefe secreto</string>
     <string name="ach_blue_magic">Aprende %1$s técnicas de los enemigos</string>
     <string name="ach_piano">Domina el piano</string>
     <string name="ach_coliseum">Gana 10 combates en el coliseo</string>
+    <string name="ach_coliseum_unmet">Gana 10 combates en una arena</string>
     <string name="ach_tools">Consigue todas las herramientas del mecánico</string>
+    <string name="ach_tools_unmet">Consigue todas las herramientas que usa alguien del grupo</string>
     <string name="ach_magicite">Consigue %1$s magicitas</string>
+    <string name="ach_magicite_unmet">Reúne %1$s piezas de un tesoro raro</string>
     <string name="ach_blitz">Aprende todas las técnicas de Blitz</string>
+    <string name="ach_blitz_unmet">Aprende todas las técnicas de un luchador</string>
     <string name="ach_bushido">Aprende todas las técnicas de Bushido</string>
+    <string name="ach_bushido_unmet">Aprende todas las técnicas de otro luchador</string>
     <string name="ach_leap">Aprende %1$s técnicas con Leap</string>
+    <string name="ach_leap_unmet">Aprende a luchar como %1$s enemigos distintos</string>
     <string name="ach_slot">Consigue Joker\'s Death con Slot</string>
+    <string name="ach_slot_unmet">Consigue el resultado más raro de un juego de azar</string>
     <string name="ach_auction">Gana algo en la subasta</string>
     <string name="deck_guide">Guía</string>
     <string name="guide_before">Antes de seguir</string>
@@ -163,8 +173,12 @@
     <string name="guide_of_hidden">%1$d de %2$d ocultas</string>
     <string name="guide_of_hidden_things">%1$d de %2$d cosas ocultas</string>
     <plurals name="guide_hidden_later">
-        <item quantity="one">%d cosa oculta más llega más adelante en la historia.</item>
-        <item quantity="other">%d cosas ocultas más llegan más adelante en la historia.</item>
+        <item quantity="one">%d cosa oculta de aquí llega más adelante en la historia.</item>
+        <item quantity="other">%d cosas ocultas de aquí llegan más adelante en la historia.</item>
+    </plurals>
+    <plurals name="guide_hidden_later_there">
+        <item quantity="one">%d cosa oculta llega más adelante en la historia.</item>
+        <item quantity="other">%d cosas ocultas llegan más adelante en la historia.</item>
     </plurals>
     <string name="guide_later_both">%1$s y %2$s llegan más adelante en la historia.</string>
     <plurals name="guide_hidden_still">
@@ -182,7 +196,6 @@
     <string name="guide_marks_more">aquí, y más en otros pisos</string>
     <string name="guide_rest_elsewhere">el resto en otros pisos</string>
     <string name="guide_all_elsewhere">Todo en otros pisos</string>
-    <string name="guide_secret_goal">Meta secreta</string>
     <string name="guide_where">Mostrar dónde</string>
     <string name="guide_where_help">Dice si está en este piso</string>
     <string name="guide_mark">Ver en el mapa</string>
@@ -222,8 +235,12 @@
     <string name="guide_missed_chest">El cofre ya no está, pero otros guardan lo mismo.</string>
     <string name="guide_missed_some">Parte de esto también está en otros cofres.</string>
     <plurals name="guide_later">
-        <item quantity="one">%d más se abre más adelante en la historia.</item>
-        <item quantity="other">%d más se abren más adelante en la historia.</item>
+        <item quantity="one">%d cofre de aquí se abre más adelante en la historia.</item>
+        <item quantity="other">%d cofres de aquí se abren más adelante en la historia.</item>
+    </plurals>
+    <plurals name="guide_later_there">
+        <item quantity="one">%d cofre se abre más adelante en la historia.</item>
+        <item quantity="other">%d cofres se abren más adelante en la historia.</item>
     </plurals>
     <plurals name="guide_older">
         <item quantity="one">Sigue en una partida guardada antes de irte.</item>
@@ -238,10 +255,12 @@
     <string name="guide_can_meet">Aún puedes verlos.</string>
     <string name="guide_goals">Metas</string>
     <string name="guide_so_far">por ahora</string>
+    <string name="guide_goal_app">en esta app</string>
     <string name="guide_goal_found">encontrados</string>
     <string name="guide_goal_filled">completadas</string>
     <string name="guide_goal_now">ahora</string>
     <string name="guide_goal_of">de %1$s</string>
+    <string name="guide_goal_of_app">de %1$s en esta app</string>
     <string name="guide_earned">Conseguido</string>
     <string name="guide_not_yet">Todavía no</string>
     <string name="guide_settings">Ajustes de la guía</string>

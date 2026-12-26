@@ -40,15 +40,13 @@ final class Guide {
     }
     static final class Place extends Finds { int area; String name; boolean here; final Finds hidden = new Finds(); }
     static final class Hint { String first, answer; }
-    /** What the number of a goal is: so many up to now, as far as it is at this moment, chests found, entries filled in. */
-    static final int SO_FAR = 0, LEVEL = 1, CHESTS = 2, BESTIARY = 3;
-    /** goal = 0: the total stays hidden. kind: SO_FAR and so on. secret: the text names something that the player may not have met. */
-    static final class Goal { String text; int kind, now, goal; boolean story, earned, secret; }
+    /** What the number of a goal is: so many up to now, as far as it is at this moment, chests found, entries filled in; HERE: only since
+     *  the player plays in this app, because the game keeps this number on Steam and not in its saves. */
+    static final int SO_FAR = 0, LEVEL = 1, CHESTS = 2, BESTIARY = 3, HERE = 4;
+    /** goal = 0: there is nothing to count, or the total stays hidden. kind: SO_FAR and so on. */
+    static final class Goal { String text; int kind, now, goal; boolean story, earned; }
     /** What the app has to say of the goals that our data has no words for: null if it does not know one either. */
-    interface Words {
-        String of(String name, int type, int goal);
-        boolean secret(String name);
-    }
+    interface Words { String of(String name, int type, int goal, boolean earned); }
 
     static final class Screen {
         /** false: no save is loaded, or the game has no guide yet. */
@@ -85,7 +83,7 @@ final class Guide {
     /** When to say over the game that a last chance has begun: once for each, and not before the map has been seen for a while. */
     static final class Call {
         private static final long CALM_MS = 3000;
-        private static final int WALKING = 3;                   // DeckState.state: on the map, with nothing going on
+        private static final int WALKING = 3, RIDING = 4;       // DeckState.state: on the map, with nothing going on
         private final Set<String> said = new HashSet<>();
         private long since = -1;
 
@@ -93,7 +91,7 @@ final class Guide {
         synchronized boolean due(Screen s, int state, long now) {
             if (s == null) return false;
             if (!s.ready) said.clear();                         // (the next one is another save, or the same from the start)
-            if (!s.ready || state != WALKING) { since = -1; return false; }
+            if (!s.ready || state != WALKING && state != RIDING) { since = -1; return false; }
             if (since < 0) since = now;
             if (now - since < CALM_MS) return false;
             boolean fresh = false;
@@ -381,8 +379,7 @@ final class Guide {
             if (w.length != 6 || !w[0].equals("goal")) continue;
             long[] n = { Long.parseLong(w[3]), Long.parseLong(w[4]), Long.parseLong(w[5]), Long.parseLong(w[2]) };
             if (!w[1].startsWith("scenario_")) { all.computeIfAbsent(w[1], k -> new ArrayList<>()).add(n); continue; }
-            part++;
-            if (n[2] == 0) hidden = true; else to.add(goal(count(say.getString("story"), part), 0, 0, true, true));
+            if (n[2] == 0) hidden = true; else to.add(goal(count(say.getString("story"), ++part), 0, 0, true, true));      // (a gap would tell what is missing)
         }
         if (hidden) to.add(goal(say.getString("hidden"), 0, 0, true, false));      // only one: how many are left would tell how long the story is
         List<Goal> counted = new ArrayList<>();
@@ -393,13 +390,12 @@ final class Guide {
             long[] top = l.get(l.size() - 1), next = top;
             if (!total) for (int i = l.size() - 1; i >= 0; i--) if (l.get(i)[2] == 0) next = l.get(i);
             JSONArray oneMany = texts.optJSONArray(e.getKey());
-            String text = oneMany != null ? count(oneMany, (int) next[0]) : texts.has(e.getKey()) ? count(texts.getString(e.getKey()), (int) next[0]) : words == null ? null : words.of(e.getKey(), (int) next[3], (int) next[0]);
+            String text = oneMany != null ? count(oneMany, (int) next[0]) : texts.has(e.getKey()) ? count(texts.getString(e.getKey()), (int) next[0]) : words == null ? null : words.of(e.getKey(), (int) next[3], (int) next[0], next[2] != 0);
             if (text == null) continue;
             Goal g = goal(text, (int) Math.max(0, next[1]), next[0] > 1 ? (int) next[0] : 0, false, next[2] != 0);
             if (g.goal == 0) g.now = 0;
             g.kind = e.getKey().equals("treasure_box") ? CHESTS : e.getKey().equals("picture_book") ? BESTIARY
-                    : e.getKey().startsWith("level_") || e.getKey().endsWith("_skill_master") ? LEVEL : SO_FAR;
-            g.secret = !texts.has(e.getKey()) && words.secret(e.getKey());
+                    : e.getKey().startsWith("level_") || e.getKey().endsWith("_skill_master") ? LEVEL : next[3] == 2 || next[3] == 3 ? HERE : SO_FAR;
             counted.add(g);
         }
         counted.addAll(to);
@@ -457,7 +453,6 @@ final class Guide {
         for (Goal g : goals) {
             Goal shown = goal(g.text, g.now, level < EVERYTHING && (g.kind == CHESTS || g.kind == BESTIARY) ? 0 : g.goal, g.story, g.earned);
             shown.kind = g.kind;
-            shown.secret = g.secret;
             s.goals.add(shown);
         }
         if (s.last) s.lastOf = lastOf(last);

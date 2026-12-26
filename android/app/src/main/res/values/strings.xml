@@ -110,20 +110,30 @@
     </plurals>
     <string name="ach_hidden_items">Find all the hidden items</string>
     <string name="ach_sealed">Get all the sealed weapons</string>
+    <string name="ach_sealed_unmet">Get all the weapons of a rare set</string>
     <string name="ach_summons">Learn all the summons that are not secret</string>
     <string name="ach_all_summons">Learn all the summons</string>
     <string name="ach_secret_summons">Learn all the secret summons</string>
     <string name="ach_secret_job">Get the secret job</string>
     <string name="ach_defeat">Defeat %1$s</string>
+    <string name="ach_defeat_unmet">Defeat a secret boss</string>
+    <string name="ach_defeat_other_unmet">Defeat another secret boss</string>
     <string name="ach_blue_magic">Learn %1$s techniques from the enemies</string>
     <string name="ach_piano">Master the piano</string>
     <string name="ach_coliseum">Win 10 battles in the coliseum</string>
+    <string name="ach_coliseum_unmet">Win 10 battles in an arena</string>
     <string name="ach_tools">Get all the tools of the machinist</string>
+    <string name="ach_tools_unmet">Get every tool that somebody in your party can use</string>
     <string name="ach_magicite">Get %1$s pieces of magicite</string>
+    <string name="ach_magicite_unmet">Collect %1$s pieces of a rare treasure</string>
     <string name="ach_blitz">Learn all the Blitz techniques</string>
+    <string name="ach_blitz_unmet">Learn all the techniques of one fighter</string>
     <string name="ach_bushido">Learn all the Bushido techniques</string>
+    <string name="ach_bushido_unmet">Learn all the techniques of another fighter</string>
     <string name="ach_leap">Learn %1$s techniques with Leap</string>
+    <string name="ach_leap_unmet">Learn to fight like %1$s different enemies</string>
     <string name="ach_slot">Get Joker\'s Death with Slot</string>
+    <string name="ach_slot_unmet">Get the rarest result in a game of chance</string>
     <string name="ach_auction">Win something at the auction</string>
     <string name="deck_guide">Guide</string>
     <string name="guide_before">Before you move on</string>
@@ -164,8 +174,12 @@
     <string name="guide_of_hidden">%1$d of %2$d hidden</string>
     <string name="guide_of_hidden_things">%1$d of %2$d hidden things</string>
     <plurals name="guide_hidden_later">
-        <item quantity="one">%d more hidden thing comes later in the story.</item>
-        <item quantity="other">%d more hidden things come later in the story.</item>
+        <item quantity="one">%d hidden thing here comes later in the story.</item>
+        <item quantity="other">%d hidden things here come later in the story.</item>
+    </plurals>
+    <plurals name="guide_hidden_later_there">
+        <item quantity="one">%d hidden thing comes later in the story.</item>
+        <item quantity="other">%d hidden things come later in the story.</item>
     </plurals>
     <string name="guide_later_both">%1$s and %2$s come later in the story.</string>
     <plurals name="guide_hidden_still">
@@ -183,7 +197,6 @@
     <string name="guide_marks_more">here, more elsewhere</string>
     <string name="guide_rest_elsewhere">the rest elsewhere</string>
     <string name="guide_all_elsewhere">All on other floors</string>
-    <string name="guide_secret_goal">Hidden goal</string>
     <string name="guide_where">Show where</string>
     <string name="guide_where_help">Says if it is on this floor</string>
     <string name="guide_mark">Show on map</string>
@@ -223,8 +236,12 @@
     <string name="guide_missed_chest">The chest is gone, but other chests hold the same.</string>
     <string name="guide_missed_some">Some of this is in other chests too.</string>
     <plurals name="guide_later">
-        <item quantity="one">%d more opens later in the story.</item>
-        <item quantity="other">%d more open later in the story.</item>
+        <item quantity="one">%d chest here opens later in the story.</item>
+        <item quantity="other">%d chests here open later in the story.</item>
+    </plurals>
+    <plurals name="guide_later_there">
+        <item quantity="one">%d chest opens later in the story.</item>
+        <item quantity="other">%d chests open later in the story.</item>
     </plurals>
     <plurals name="guide_older">
         <item quantity="one">An older save from before you left still has it.</item>
@@ -239,10 +256,12 @@
     <string name="guide_can_meet">You can still meet them.</string>
     <string name="guide_goals">Goals</string>
     <string name="guide_so_far">so far</string>
+    <string name="guide_goal_app">in this app</string>
     <string name="guide_goal_found">found</string>
     <string name="guide_goal_filled">filled in</string>
     <string name="guide_goal_now">now</string>
     <string name="guide_goal_of">of %1$s</string>
+    <string name="guide_goal_of_app">of %1$s in this app</string>
     <string name="guide_earned">Earned</string>
     <string name="guide_not_yet">Not yet</string>
     <string name="guide_settings">Guide settings</string>
