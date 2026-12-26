@@ -366,6 +366,8 @@ final class Guide {
         return to;
     }
 
+    /** Whether the counts that only Steam keeps are those of the player's account, and not only of this app. */
+    boolean account;
     /** The progress of the achievements, as runtime/src/achievements.c keeps it (achievements.txt). */
     void goals(String kept) throws JSONException { goals(kept, null); }
     void goals(String kept, Words words) throws JSONException {
@@ -395,7 +397,7 @@ final class Guide {
             Goal g = goal(text, (int) Math.max(0, next[1]), next[0] > 1 ? (int) next[0] : 0, false, next[2] != 0);
             if (g.goal == 0) g.now = 0;
             g.kind = e.getKey().equals("treasure_box") ? CHESTS : e.getKey().equals("picture_book") ? BESTIARY
-                    : e.getKey().startsWith("level_") || e.getKey().endsWith("_skill_master") ? LEVEL : next[3] == 2 || next[3] == 3 ? HERE : SO_FAR;
+                    : e.getKey().startsWith("level_") || e.getKey().endsWith("_skill_master") ? LEVEL : (next[3] == 2 || next[3] == 3) && !account ? HERE : SO_FAR;
             counted.add(g);
         }
         counted.addAll(to);

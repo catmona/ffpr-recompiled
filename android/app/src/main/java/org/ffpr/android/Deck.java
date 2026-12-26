@@ -18,7 +18,6 @@ import org.json.JSONException;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
-import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
@@ -159,9 +158,11 @@ final class Deck implements DisplayManager.DisplayListener {
         private final Guide.Call call;
         private final java.lang.ref.WeakReference<Activity> game;
         private final File kept;
+        private final String played;
         private String guideNow, guideAreas;
         private int guideLevel;
         private long keptAt;
+        private SteamSync.State keptSteam;
 
         Reader(Activity a, DeckView v, Handler h, boolean g, Guide.Call c) {
             guided = g;
@@ -170,7 +171,8 @@ final class Deck implements DisplayManager.DisplayListener {
             app = a.getApplicationContext();
             view = v;
             handler = h;
-            kept = new File(Games.userDir(a, String.valueOf(GameActivity.running)), "achievements.txt");
+            played = String.valueOf(GameActivity.running);
+            kept = new File(Games.userDir(a, played), "achievements.txt");
         }
 
         private static String text(InputStream from) throws IOException {
@@ -199,18 +201,22 @@ final class Deck implements DisplayManager.DisplayListener {
             byte[] b = nativeRead(2, again);
             int level = app.getSharedPreferences(Launcher.PREFS, Context.MODE_PRIVATE).getInt(DeckView.PREF_LEVEL, Guide.HINTS);
             long at = kept.lastModified();
+            SteamSync.State steam = Steam.view();       // (another one each time that something of it changes)
             if (b != null) guideNow = new String(b, StandardCharsets.UTF_8);
-            if (guideNow != null && (b != null || level != guideLevel || at != keptAt)) {
-                if (at != keptAt) {
+            if (guideNow != null && (b != null || level != guideLevel || at != keptAt || steam != keptSteam)) {
+                if (at != keptAt || steam != keptSteam) {
                     try {
-                        String all = text(new FileInputStream(kept));
+                        SteamSync.Line account = steam.game(Steam.app(played));
+                        String all = Achievements.lines(Achievements.of(app, played));
+                        guide.account = account != null && account.onSteam >= 0;
                         guide.goals(all, Achievements.words(view.getContext(), all));
-                    } catch (IOException | NumberFormatException e) {
+                    } catch (NumberFormatException e) {
                         Log.w(TAG, "goals not read", e);
                     }
                 }
                 guideLevel = level;
                 keptAt = at;
+                keptSteam = steam;
                 Guide.Screen s = screen = guide.look(guideNow, level);
                 view.post(() -> view.showGuide(s));
             }

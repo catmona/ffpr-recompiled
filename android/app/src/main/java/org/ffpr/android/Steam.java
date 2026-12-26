@@ -65,7 +65,20 @@ final class Steam implements SteamSync.Host {
     static int app(String game) { int i = Games.order(String.valueOf(game)); return i < SteamSync.APPS.length ? SteamSync.APPS[i] : 0; }
     static String name(int app) { return Games.KNOWN[(app - SteamSync.APPS[0]) / 10]; }
 
-    static synchronized SteamSync.State view() { return sync != null ? sync.view() : new SteamSync.State(); }
+    static synchronized SteamSync.State view() { return sync != null ? sync.view() : OUT; }
+    private static final SteamSync.State OUT = new SteamSync.State();
+    /** What the account has of a count, with what was counted here since then (own: all that was counted here), as achievements.c works it
+     *  out for the game; 0: not known. */
+    static int count(Context c, String game, String name, int own) {
+        File f = counts(c, app(game));
+        if (f.isFile()) try {
+            for (String l : Files.readAllLines(f.toPath(), StandardCharsets.UTF_8)) {
+                String[] w = l.split(" ");
+                if (w.length == 4 && w[0].equals("stat") && w[1].equals(name)) return Integer.parseInt(w[2]) + Math.max(0, own - Integer.parseInt(w[3]));
+            }
+        } catch (IOException | NumberFormatException e) { Log.w("ffpr", "steam: counts of " + game, e); }
+        return 0;
+    }
     /** The game in front, null: none. */
     static void front(Context c, String game) { SteamSync s = get(c); if (s != null) s.front(game != null ? app(game) : 0); }
     static void earned(Context c, String game) { SteamSync s = get(c); if (s != null && app(game) != 0) s.earned(app(game)); }

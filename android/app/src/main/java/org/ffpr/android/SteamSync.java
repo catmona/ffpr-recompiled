@@ -11,6 +11,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
@@ -19,6 +20,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.concurrent.Future;
 import java.util.concurrent.ScheduledThreadPoolExecutor;
 import java.util.concurrent.ThreadPoolExecutor;
@@ -61,6 +63,10 @@ final class SteamSync implements SteamLink.Owner, SteamLogin.Owner {
         /** Something of it is new since the last time that the player was asked. */
         boolean ask;
         boolean notOwned, test;
+        /** The achievements that the account had when Steam was last asked, by Steam's names. */
+        Set<String> there = Collections.emptySet();
+        /** Whether it had a goal of the game ("name goal"). */
+        boolean has(String goal) { return nameOf(goal, there) != null; }
         /** How many achievements are in items; the rest are counts. */
         int held() { int n = 0; for (String s : items) if (!s.startsWith("#")) n++; return n; }
     }
@@ -158,6 +164,8 @@ final class SteamSync implements SteamLink.Owner, SteamLogin.Owner {
         /** Steam has been asked about all that is held. */
         boolean checked;
         int onSteam, total;
+        /** Which those on Steam are. Never changed, only replaced: the thread of the screen reads it. */
+        Set<String> there;
         Schema schema; Map<Integer, Integer> values = new HashMap<>(); long crc;
         /** Whether the account has the game, by its ticket. Null: Steam has not said yet. */
         Boolean owned;
@@ -173,6 +181,7 @@ final class SteamSync implements SteamLink.Owner, SteamLogin.Owner {
             played = store.numbers(id + ".played");
             aim = store.numbers(id + ".aim"); then = store.numbers(id + ".then");
             checked = store.get(id + ".checked") != null;
+            there = Collections.unmodifiableSet(store.set(id + ".there"));
             String[] n = String.valueOf(store.get(id + ".steam")).split("/");
             try { onSteam = Integer.parseInt(n[0]); total = Integer.parseInt(n[1]); } catch (RuntimeException e) { onSteam = -1; }
         }
@@ -183,6 +192,7 @@ final class SteamSync implements SteamLink.Owner, SteamLogin.Owner {
             store.numbers(id + ".played", played);
             store.numbers(id + ".aim", aim); store.numbers(id + ".then", then);
             store.set(id + ".checked", checked ? "1" : null);
+            store.set(id + ".there", there);
             store.set(id + ".steam", onSteam < 0 ? null : onSteam + "/" + total);
             store.save();
         }
@@ -309,8 +319,10 @@ final class SteamSync implements SteamLink.Owner, SteamLogin.Owner {
             values = new HashMap<>();
             for (In v : b.all(5)) values.put((int) v.num(1, 0), (int) v.num(2, 0));
             total = schema.achievements.size();
-            onSteam = 0;
-            for (int[] at : schema.achievements.values()) onSteam += values.getOrDefault(at[0], 0) >>> at[1] & 1;
+            Set<String> now = new TreeSet<>();
+            for (Map.Entry<String, int[]> a : schema.achievements.entrySet()) if (on(a.getValue())) now.add(a.getKey());
+            there = Collections.unmodifiableSet(now);
+            onSteam = now.size();
             look();
             for (String n : countsOf(id)) if (schema.counts.containsKey(n) && aim.containsKey(n)) {
                 if (steams(n) >= aim.get(n)) mark.put(n, then.getOrDefault(n, 0));
@@ -377,6 +389,7 @@ final class SteamSync implements SteamLink.Owner, SteamLogin.Owner {
             l.app = id; l.onSteam = onSteam; l.total = total; l.here = p.earned.size(); l.waiting = queue.size();
             l.notOwned = Boolean.FALSE.equals(owned);
             l.test = p.test;
+            if (!l.notOwned) l.there = there;
             if (l.test || l.notOwned || !checked) return l;
             Set<String> all = new LinkedHashSet<>(held);
             oldCounts().forEach((n, v) -> all.add("#" + n + " " + v));

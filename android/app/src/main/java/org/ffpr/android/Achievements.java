@@ -20,7 +20,9 @@ import java.text.DateFormat;
 import java.text.NumberFormat;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * The achievements of a game, as runtime/src/achievements.c leaves them in files/user/&lt;name&gt;/achievements.txt. The goals and the
@@ -32,7 +34,9 @@ final class Achievements {
         int type, goal, now;
         /** When it was earned, in seconds since 1970; 0 = not yet. */
         long when;
-        boolean earned() { return when != 0; }
+        /** The account that is signed in has it, whether or not it was earned here. */
+        boolean onSteam;
+        boolean earned() { return when != 0 || onSteam; }
     }
 
     private Achievements() { }
@@ -42,11 +46,15 @@ final class Achievements {
         List<Goal> out = new ArrayList<>();
         File f = new File(Games.userDir(c, game), "achievements.txt");
         if (!f.isFile()) return out;
+        SteamSync.State steam = Steam.view();
+        SteamSync.Line account = steam.game(Steam.app(game));
+        Map<String, Integer> own = new HashMap<>();       // (what was counted here: those lines come first)
         try (BufferedReader r = new BufferedReader(new InputStreamReader(new FileInputStream(f), StandardCharsets.UTF_8))) {
             // a real one is a few KB (achievements.c keeps 128 of each): a much bigger one could run the app out of memory
             if (f.length() > 64 * 1024) throw new IOException("too big: " + f.length() + " bytes");
             for (String l; (l = r.readLine()) != null; ) {
                 String[] w = l.split(" ");
+                if (w.length == 3 && w[0].equals("stat") && w[2].matches("\\d{1,9}")) own.put(w[1], Integer.parseInt(w[2]));
                 if (w.length < 6 || w.length > 8 || !w[0].equals("goal")) continue;
                 Goal g = new Goal();
                 g.name = w[1];
@@ -56,6 +64,10 @@ final class Achievements {
                     g.now = Integer.parseInt(w[4]);
                     g.when = Long.parseLong(w[5]);
                     if (w.length > 6 && w[6].equals("c") && !Steam.view().signedIn()) g.when = 0;     // (earned by the account, and it is gone)
+                    if (account != null) {
+                        g.onSteam = account.has(g.name + " " + g.goal);
+                        if (SteamSync.countsOf(account.app).contains(g.name)) g.now = Math.max(g.now, Steam.count(c, game, g.name, own.getOrDefault(g.name, 0)));
+                    }
                     out.add(g);
                 } catch (NumberFormatException e) {     // only this line is lost, as in achievements.c
                     android.util.Log.w("ffpr", "achievements of " + game, e);
@@ -65,6 +77,13 @@ final class Achievements {
             android.util.Log.w("ffpr", "achievements of " + game, e);
         }
         return out;
+    }
+
+    /** The same list for the guide, in the lines that it reads: both say the same of each goal, also of what only Steam has. */
+    static String lines(List<Goal> all) {
+        StringBuilder s = new StringBuilder();
+        for (Goal g : all) s.append("goal ").append(g.name).append(' ').append(g.type).append(' ').append(g.goal).append(' ').append(g.now).append(' ').append(g.earned() ? Math.max(1, g.when) : 0).append('\n');
+        return s.toString();
     }
 
     static int earned(List<Goal> all) {
@@ -151,7 +170,7 @@ final class Achievements {
         NumberFormat n = NumberFormat.getIntegerInstance();
         for (Goal g : all) {
             String s = text(a, all, g);
-            if (g.earned()) s = "✓ " + s + "  ·  " + day.format(new Date(g.when * 1000));
+            if (g.earned()) s = "✓ " + s + "  ·  " + (g.when != 0 ? day.format(new Date(g.when * 1000)) : a.getString(R.string.steam_has_it));
             else if (g.goal > 1 && !story(g)) s += "  ·  " + n.format(Math.max(0, g.now)) + " / " + n.format(g.goal);
             TextView t = new TextView(a);
             t.setText(s);

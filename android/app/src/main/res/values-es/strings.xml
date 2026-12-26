@@ -161,6 +161,7 @@
     <string name="steam_wrong_code">Ese código no era correcto.</string>
     <string name="steam_code">Código</string>
     <string name="steam_send_code">Enviar el código</string>
+    <string name="steam_has_it">en Steam</string>
     <string name="steam_check">Comprobar ahora</string>
     <string name="steam_out">Cerrar sesión</string>
     <string name="steam_line">%1$d de %2$d en Steam · %3$d conseguidos aquí · %4$d por enviar</string>

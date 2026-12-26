@@ -162,6 +162,7 @@
     <string name="steam_wrong_code">That code was not right.</string>
     <string name="steam_code">Code</string>
     <string name="steam_send_code">Send the code</string>
+    <string name="steam_has_it">on Steam</string>
     <string name="steam_check">Check now</string>
     <string name="steam_out">Sign out</string>
     <string name="steam_line">%1$d of %2$d on Steam · %3$d earned here · %4$d waiting to be sent</string>
