@@ -108,9 +108,10 @@
         <item quantity="one">Master %d job</item>
         <item quantity="other">Master %d jobs</item>
     </plurals>
-    <string name="ach_hidden_items">Find all the hidden items</string>
+    <string name="ach_hidden_items">Find all the hidden items, gifts and rewards included</string>
     <string name="ach_sealed">Get all the sealed weapons</string>
     <string name="ach_sealed_unmet">Get all the weapons of a rare set</string>
+    <string name="ach_guarded">Get all six guarded treasures of the last dungeon</string>
     <string name="ach_summons">Learn all the summons that are not secret</string>
     <string name="ach_all_summons">Learn all the summons</string>
     <string name="ach_secret_summons">Learn all the secret summons</string>

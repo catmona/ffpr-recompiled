@@ -107,9 +107,10 @@
         <item quantity="one">Domina %d oficio</item>
         <item quantity="other">Domina %d oficios</item>
     </plurals>
-    <string name="ach_hidden_items">Encuentra todos los objetos ocultos</string>
+    <string name="ach_hidden_items">Encuentra todos los objetos ocultos, también los regalos y las recompensas</string>
     <string name="ach_sealed">Consigue todas las armas selladas</string>
     <string name="ach_sealed_unmet">Consigue todas las armas de un conjunto raro</string>
+    <string name="ach_guarded">Consigue los seis tesoros vigilados de la última mazmorra</string>
     <string name="ach_summons">Aprende todas las invocaciones que no son secretas</string>
     <string name="ach_all_summons">Aprende todas las invocaciones</string>
     <string name="ach_secret_summons">Aprende todas las invocaciones secretas</string>
