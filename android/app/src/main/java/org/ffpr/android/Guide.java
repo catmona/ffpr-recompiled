@@ -24,8 +24,8 @@ final class Guide {
     static final int COUNTS = 0, HINTS = 1, EVERYTHING = 2;
     private static final int LINES = 3;
 
-    /** text: the short sentence; more: the quiet second line, may be null; all = 0 if unknown; of: how many are left of each kind; id: the same for as long as it is the same warning. */
-    static final class Line { String id; int kind; String text, more; int left, all; final int[] of = new int[MIXED]; boolean last; }
+    /** text: the short sentence; more: the quiet second line, may be null; all = 0 if unknown; of: how many are left of each kind; id: the same for as long as it is the same warning; keep: it says more than its number. */
+    static final class Line { String id; int kind; String text, more; int left, all; final int[] of = new int[MIXED]; boolean last, keep; }
     /** Of a chest that is left: the middle of it, in pixels of the game's map from its upper left corner. */
     static final class Spot { int flag, map; float x, y; }
     /**
@@ -115,6 +115,7 @@ final class Guide {
         String id, text, one, more, within;
         int priority;
         int[] from, late, hide, done, by, last, areas, maps;
+        boolean keep;
         final List<Part> parts = new ArrayList<>();
         List<Need> needs;
     }
@@ -244,6 +245,7 @@ final class Guide {
         w.maps = numbers(o, "maps");
         w.within = o.has("within") ? o.getString("within") : null;
         w.needs = needs(o, "needs");
+        w.keep = o.optBoolean("keep");
         w.parts.add(part(o, new int[0]));
         JSONArray a = o.optJSONArray("also");
         for (int i = 0; a != null && i < a.length(); i++) w.parts.add(part(a.getJSONObject(i), numbers(a.getJSONObject(i), "late")));
@@ -517,6 +519,7 @@ final class Guide {
         Line l = new Line();
         int kinds = 0, urgent = 0;
         l.id = w.id;
+        l.keep = w.keep;
         l.kind = TODO;
         for (int k = 0; k < MIXED; k++) {
             l.of[k] = m.of.get(k).size();

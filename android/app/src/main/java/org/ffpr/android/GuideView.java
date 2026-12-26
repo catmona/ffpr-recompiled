@@ -369,7 +369,7 @@ final class GuideView {
         boolean[] said = new boolean[Guide.MIXED + 1];
         for (Guide.Line l : now.lines) {
             int foes = l.of[Guide.ENEMY], swimmers = l.of[Guide.SEA], others = l.left - l.of[Guide.CHEST] - l.of[Guide.HIDDEN];
-            if (said[l.kind] || !here(now, l) || others != foes && others != swimmers) { to.add(l); continue; }
+            if (l.keep || said[l.kind] || !here(now, l) || others != foes && others != swimmers) { to.add(l); continue; }
             said[l.kind] = true;
             if (others == 0) continue;
             Guide.Line foe = new Guide.Line();              // (of finds and enemies in one sentence, the enemies)
