@@ -106,6 +106,7 @@ public class Launcher extends Activity {
     @Override protected void onResume() {
         super.onResume();
         if (home == null || isFinishing()) return;
+        shown = this;           // (one that lay over this one has gone)
         refresh();
         if (Copying.now != null) return;
         sayFailure();
@@ -356,7 +357,7 @@ public class Launcher extends Activity {
                 });
                 return;
             }
-            GameImporter.Result r = imp.importTree(tree, allowOld);
+            GameImporter.Result r = now.stopping() ? new GameImporter.Result(false, "") : imp.importTree(tree, allowOld);
             ui.post(() -> {
                 Copying.now = null;
                 if (shown != null) shown.copied(imp.gameName(), tree, r, now.stopping());

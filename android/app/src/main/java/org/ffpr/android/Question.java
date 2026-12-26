@@ -8,6 +8,8 @@ import android.graphics.Rect;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.WindowManager;
@@ -65,6 +67,8 @@ final class Question extends AlertDialog {
     private final String[] labels = new String[3];
     private final List<Choice> rows = new ArrayList<>();
     private boolean outside = true, here;
+    /** The caller has said where the pad begins, right after show(); what the player does later does not change it. */
+    private boolean asked;
     private final Sheet sheet;
 
     private Question(Context c, boolean there) {
@@ -82,8 +86,8 @@ final class Question extends AlertDialog {
             if (l != null) l.onClick(this, which);
             dismiss();
         });
-        s.wanted = () -> sheet.first = "choice" + which;
-        if (which == BUTTON_NEUTRAL || which == BUTTON_POSITIVE && choices[2] == null || sheet.first == null) sheet.first = "choice" + which;
+        s.wanted = () -> { if (!asked) sheet.first = "choice" + which; };
+        if (which == BUTTON_POSITIVE || sheet.first == null) sheet.first = "choice" + which;
     }
     Question row(String art, String label, Runnable does) {
         Choice r = new Choice();
@@ -122,9 +126,9 @@ final class Question extends AlertDialog {
     @Override public Button getButton(int which) { return choices[-which - 1]; }
     @Override public void setCanceledOnTouchOutside(boolean on) { outside = on; super.setCanceledOnTouchOutside(on); }
     @Override public void show() {
-        if (host == null) { super.show(); return; }
-        here = true;
-        host.asks(this);
+        if (host == null) super.show();
+        else { here = true; host.asks(this); }
+        new Handler(Looper.getMainLooper()).post(() -> asked = true);
     }
     @Override public boolean isShowing() { return here || super.isShowing(); }
     @Override public void dismiss() {

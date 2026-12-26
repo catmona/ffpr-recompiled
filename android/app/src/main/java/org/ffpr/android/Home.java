@@ -97,12 +97,14 @@ final class Home extends Page {
         }
         q.show();
     }
-    private void others() {
+    private void others(int from) {
         Question q = Question.menu(getContext(), null, say(R.string.page_others_title));
-        for (Games.Game g : lib.others.subList(0, Math.min(6, lib.others.size()))) {
+        int left = lib.others.size() - from, to = from + (left > 6 ? 5 : left);
+        for (Games.Game g : lib.others.subList(from, to)) {
             int n = Games.order(g.name) + 1;
             q.row(PageArt.FOLDER, g.name, () -> menu(n <= 6 ? lib.of(n) : null, g));
         }
+        if (left > 6) q.row(PageArt.GO, say(R.string.page_more), () -> others(to));
         q.show();
     }
     @Override void more(String key) {
@@ -208,7 +210,7 @@ final class Home extends Page {
         }
         if (!lib.others.isEmpty()) {
             Words t = word(say(R.string.page_others, lib.others.size()), S, false, 230);
-            spot("others", say(R.string.page_others, lib.others.size()), w - 294, 150, 270, 96, (c, s) -> { window(c, 0, 0, s.w, s.h, s.on() ? CHOSEN : PLAIN); t.draw(c, s.w / 2, (s.h - t.high()) / 2, INK, MIDDLE); }, this::others);
+            spot("others", say(R.string.page_others, lib.others.size()), w - 294, 150, 270, 96, (c, s) -> { window(c, 0, 0, s.w, s.h, s.on() ? CHOSEN : PLAIN); t.draw(c, s.w / 2, (s.h - t.high()) / 2, INK, MIDDLE); }, () -> others(0));
             way("others", FOCUS_DOWN, "game6");
             way("others", FOCUS_LEFT, "game5");
         }
