@@ -169,7 +169,21 @@ final class GuideView {
         targets.add(new RectF(ox + l * s, oy + t * s, ox + r * s, oy + b * s));
         acts.add(act);
     }
-    private String say(int id, Object... with) { return context.getString(id, with); }
+    /** In a town nothing lies on floors: the words for its parts. */
+    private static final java.util.Map<Integer, Integer> IN_TOWN = new java.util.HashMap<>();
+    static {
+        int[][] all = {
+                { R.string.guide_where_help, R.string.guide_where_town }, { R.string.guide_mark_far_any, R.string.guide_mark_far_any_town },
+                { R.string.guide_all_elsewhere, R.string.guide_all_elsewhere_town }, { R.string.guide_mark_far, R.string.guide_mark_far_town },
+                { R.string.guide_this_floor, R.string.guide_this_floor_town }, { R.string.guide_other_floor, R.string.guide_other_floor_town },
+                { R.string.guide_other_floors, R.string.guide_other_floors_town }, { R.string.guide_on_floors, R.string.guide_on_floors_town },
+                { R.string.guide_on_this_floor, R.string.guide_on_this_floor_town }, { R.string.guide_on_other_floor, R.string.guide_on_other_floor_town },
+                { R.string.guide_on_other_floors, R.string.guide_on_other_floors_town }, { R.string.guide_mark_rest, R.string.guide_mark_rest_town },
+                { R.string.guide_marks_more, R.string.guide_marks_more_town }, { R.string.guide_rest_elsewhere, R.string.guide_rest_elsewhere_town },
+        };
+        for (int[] i : all) IN_TOWN.put(i[0], i[1]);
+    }
+    private String say(int id, Object... with) { return context.getString(looks.getOrDefault(now.area, 0) == GuideScene.TOWN ? IN_TOWN.getOrDefault(id, id) : id, with); }
     private String many(int id, int n) { return context.getResources().getQuantityString(id, n, n); }
 
     private float size(int size) { return SIZE[large ? 1 : 0][size]; }
@@ -578,8 +592,6 @@ final class GuideView {
         c.restore();
         return all ? 2 : 1;
     }
-    /** What the answer to "where" gives away: in a town nothing lies on floors. */
-    private int whereHelp() { return looks.getOrDefault(now.area, 0) == GuideScene.TOWN ? R.string.guide_where_town : R.string.guide_where_help; }
     private void calm() {
         float in = w - 2 * SIDE;
         List<Row> l = others(null);
@@ -602,7 +614,7 @@ final class GuideView {
             things(one.kind, one.found, one.left, 0, SIDE, ground + 6 - tall, g, air);
             if (asks) {
                 List<String> help = floors(heaps);
-                if (help.size() < 2) help.add(say(exact() ? R.string.guide_mark_help : whereHelp()));
+                if (help.size() < 2) help.add(say(exact() ? R.string.guide_mark_help : R.string.guide_where_help));
                 askBar(exact() ? R.string.guide_mark : R.string.guide_where, help, t, false, () -> { if (exact()) mark(true); else go(WHERE); });
             }
             if (!alone) rows(l, SIDE, end + 10, in, foot - end - 14, 0, true);
@@ -765,7 +777,7 @@ final class GuideView {
         boolean slim = low == LOW;
         plate(SIDE, t, w - SIDE, end, DEEP);
         if (one != null && level > COUNTS)
-            r = exact() ? ask(R.string.guide_mark, slim ? 0 : R.string.guide_mark_help, r, t + (slim ? 20 : 12), () -> mark(true)) - 20 : ask(R.string.guide_where, slim ? 0 : whereHelp(), r, t + (slim ? 20 : 12), () -> go(WHERE)) - 20;
+            r = exact() ? ask(R.string.guide_mark, slim ? 0 : R.string.guide_mark_help, r, t + (slim ? 20 : 12), () -> mark(true)) - 20 : ask(R.string.guide_where, slim ? 0 : R.string.guide_where_help, r, t + (slim ? 20 : 12), () -> go(WHERE)) - 20;
         String look = say(R.string.guide_save_then);
         float room = r - SIDE - 34;
         List<String> floors = floors(heaps);
