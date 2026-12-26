@@ -9,7 +9,7 @@ import android.graphics.RectF;
 import java.util.HashMap;
 import java.util.Map;
 
-/** The little drawings of the guide, one letter for each square. All of them are our own. */
+/** The little drawings of the second screen, one letter for each square. All of them are our own. */
 final class GuideArt {
     private static final String INKS = "nkmdAusSgWRGLqBbwtM";
     private static final int[] COLORS = { 0x0a0e44, 0x060930, 0x26357e, 0x4a5fbc, 0x6fdc7e, 0x70acff, 0x7489d8, 0xaebbec, 0xb9812c,
@@ -510,10 +510,322 @@ final class GuideArt {
             .....kLk...kLwLk
             .....kLk....kLk.
             .....kkk.....k..""";
-    static final String TAKEN = GLINT.replace('k', 't').replace('G', 'M').replace('L', 'M').replace('w', 'M');
-    static final String GONE = GLINT.replace('k', 'S').replace('G', 'n').replace('L', 'n').replace('w', 'n');
+    private static final String SMALL_TICK = """
+            ......kk.
+            .....kAAk
+            kk..kAAk.
+            kAkkAAk..
+            kAAAAk...
+            .kAAk....
+            ..kk.....""";
+    private static final String SMALL_CROSS = """
+            kk...kk
+            kSk.kSk
+            .kSkSk.
+            ..kSk..
+            .kSkSk.
+            kSk.kSk
+            kk...kk""";
+    /** One that was found has a tick, one that is gone a cross: not only another colour. */
+    static final String TAKEN = over(GLINT.replace('k', 't').replace('G', 'M').replace('L', 'M').replace('w', 'M'), SMALL_TICK, 7, 6),
+            GONE = over(GLINT.replace('k', 'S').replace('G', 'n').replace('L', 'n').replace('w', 'n'), SMALL_CROSS, 8, 6);
+    static final String PERSON = """
+            ....kkkk....
+            ...kWWWWk...
+            ..kWWWWWSk..
+            ..kWWWWWSk..
+            ..kWWWWSSk..
+            ...kWSSSk...
+            ..kkkSSkkk..
+            .kWWWWWWSSk.
+            kWWWWWWWSSSk
+            kWWWWWWWSSSk
+            kWWWWWWWSSSk
+            kkkkkkkkkkkk""";
     /** A chest that was not opened in time: the closed one without its colours. */
     static final String MISSED = CHEST.replace('G', 'S').replace('q', 't').replace('L', 'w').replace('B', 'n').replace('b', 'n');
+    // the signs on the map of the game, 12 squares each: they stand on a dark disc, so they need no edge of their own
+    /** The friend of the guide: awake on the signpost of the nudge, asleep when nothing can be missed. */
+    static final String AWAKE = """
+            ..kk........kk..
+            .kSsk......ksSk.
+            .kSSskkkkkksSSk.
+            .kSSSsssssSSSSk.
+            kSSWWSSSSSWWSSsk
+            kSWWWWWSWWWWWSsk
+            kSWWGGGWGGGWWSsk
+            kSWGGwkWwkGGWSsk
+            kSWGGkkqkkGGWSsk
+            kSWWGGqqqGGWWSsk
+            kSSWWWWqWWWWSSsk
+            .kSSSWWWWWSSSsk.
+            kdsSSSSSSSSSssdk
+            kdsSdSSdSSdSssdk
+            kddsSSdSSdSSsddk
+            kddsSdSSdSSdsddk
+            kdddsSSdSSdsdddk
+            .kddssSSSSssddk.
+            ..kkdkqkkqkdkk..
+            ....kqqkkqqk....""";
+    static final String ASLEEP = """
+            ................
+            ..kk........kk..
+            .kSsk......ksSk.
+            .kSSskkkkkksSSk.
+            .kSSSsssssSSSSk.
+            kSSWWSSSSSWWSSsk
+            kSWWWWWSWWWWWSsk
+            kSWWWWWWWWWWWSsk
+            kSWkWWkWkWWkWSsk
+            kSWWkkWqWkkWWSsk
+            kSSWWWqqqWWWSSsk
+            kdSSSWWqWWSSSsdk
+            kddsSSSSSSSSsddk
+            kddsSdSSdSSdsddk
+            kdddsSSdSSdsdddk
+            .kddssSSSSssddk.
+            ..kkdkqkkqkdkk..
+            ....kqqkkqqk....""";
+    static final String DREAM = """
+            WWWWW...
+            ...W....
+            ..W.....
+            .W...WWW
+            WWWWW.W.
+            .....W..
+            .....WWW""";
+    static final String LANTERN = """
+            ...kkkk...
+            ..kgkkgk..
+            ..kk..kk..
+            .kkkkkkkk.
+            kggggggggk
+            .kLLLLLLk.
+            .kLGGGGLk.
+            .kLGwwGLk.
+            .kLGwwGLk.
+            .kGGLLGGk.
+            .kqGGGGqk.
+            kggggggggk
+            .kkkkkkkk.""";
+    static final String POST = """
+            ...........kk...........
+            .....kkkkkkggkkkkkk.....
+            ....kLLLLLLLLLLLLLLk....
+            ..kkGGGGGGGGGGGGGGGk....
+            .kGGGGGGGGGGGGGGGGGk....
+            .kGGGqqqGqqqqGqqGGGk....
+            ..kkGGGGGGGGGGGGGGGk....
+            ....kqqqqqqqqqqqqqqk....
+            .....kkkkkkggkkkkkk.....
+            ..........kggk..........
+            .....kkkkkkggkkkkkk.....
+            ....kLLLLLLLLLLLLLLk....
+            ....kGGGGGGGGGGGGGGGkk..
+            ....kGGGGGGGGGGGGGGGGGk.
+            ....kGGGqqqqGqqGqqqGGGk.
+            ....kGGGGGGGGGGGGGGGkk..
+            ....kqqqqqqqqqqqqqqk....
+            .....kkkkkkggkkkkkk.....
+            ..........kggk..........
+            ..........kgqk..........
+            ..........kggk..........
+            ..........kggk..........
+            ..........kqgk..........
+            ..........kggk..........
+            ..........kggk..........
+            ..........kgqk..........
+            ..........kggk..........
+            ..........kggk..........
+            ...d......kggk..........
+            ...d.d....kqgk......d...
+            .d.dd..d..kggk..d..dd.d.
+            ..ddd.dd.kkggkk.dd.ddd..
+            .mdmdmdmdmmmmmmdmdmdmdm.""";
+    static final String STAIRS = """
+            .........www
+            .........wSS
+            .........wSS
+            ......wwwwSS
+            ......wSSSSS
+            ......wSSSSs
+            ...wwwwSSSSs
+            ...wSSSSSSss
+            ...wSSSSSSss
+            wwwwSSSSSsss
+            wSSSSSSSssss
+            wSSSSSSsssss""";
+    static final String DOOR = """
+            ...qqqqqq...
+            ..qLLLLLLq..
+            .qLGGGGGGGq.
+            .qLGqGGqGGq.
+            .qLGqGGqGGq.
+            .qLGqGGqGGq.
+            .qLGGGGGGGq.
+            .qLGGGGGnGq.
+            .qLGqGGqGGq.
+            .qLGqGGqGGq.
+            .qLGqGGqGGq.
+            .qGGGGGGGGq.""";
+    static final String WORLD = """
+            ....uuuu....
+            ..uuAAuuuu..
+            .uuAAAAuuuu.
+            .uAAAAuuAAu.
+            uuAAAAuAAAAu
+            uuuAAuuAAAAu
+            uuuuAuuuAAuu
+            uuuAAAuuAuuu
+            .uuAAAuuuuu.
+            .uuuAAuuuAu.
+            ..uuAuuuuu..
+            ....uuuu....""";
+    static final String BOTTLE = """
+            ....wwww....
+            ....wSSw....
+            .....ww.....
+            .....ww.....
+            ....wwww....
+            ...wuuuuw...
+            ..wuuuuuuw..
+            .wuWWuuuuuw.
+            .wuWuuuuuuw.
+            .wuuuuuuuuw.
+            ..wuuuuuuw..
+            ...wwwwww...""";
+    static final String SWORD = """
+            ..........ww
+            .........wSw
+            ........wSw.
+            .......wSw..
+            ......wSw...
+            .G...wSw....
+            .GG.wSw.....
+            ..GGSw......
+            ...GG.......
+            ..qGGG......
+            .qq..GG.....
+            qq..........""";
+    static final String SHIELD = """
+            wwwwwwwwwwww
+            wuuuuGGuuuuw
+            wuuuuGGuuuuw
+            wuuuuGGuuuuw
+            wGGGGGGGGGGw
+            wGGGGGGGGGGw
+            wuuuuGGuuuuw
+            .wuuuGGuuuw.
+            .wuuuGGuuuw.
+            ..wuuGGuuw..
+            ...wuGGuw...
+            ....wwww....""";
+    static final String HEART = """
+            .www....www.
+            wwwwwwwwwwww
+            wwSwwwwwwwww
+            wSwwwwwwwwww
+            wwwwwwwwwwww
+            wwwwwwwwwwww
+            .wwwwwwwwww.
+            .wwwwwwwwww.
+            ..wwwwwwww..
+            ...wwwwww...
+            ....wwww....
+            .....ww.....""";
+    static final String FLAME = """
+            .....R......
+            .....RR.....
+            ....RRR.....
+            ...RRRR.R...
+            ..RRRRRRR...
+            ..RRGGRRRR..
+            .RRGGGGRRR..
+            .RRGGLGGRRR.
+            .RRGLLLGGRR.
+            ..RRGLLLGR..
+            ..RRRGGGRR..
+            ....RRRR....""";
+    static final String BED = """
+            ............
+            ww..........
+            ww..........
+            ww.www......
+            wwwwwwuuuuu.
+            wwwwwwuuuuuu
+            wwSSSSuuuuuu
+            wwwwwwwwwwww
+            wwwwwwwwwwww
+            ww........ww
+            ww........ww
+            ............""";
+    static final String BELL = """
+            .....GG.....
+            ....GGGG....
+            ...GLGGGG...
+            ..GLGGGGqG..
+            ..GLGGGGqG..
+            ..GLGGGGqG..
+            ..GLGGGGqG..
+            .GGLGGGGqGG.
+            GGGGGGGGGGGG
+            GGGGGGGGGGGG
+            .....qq.....
+            .....qq.....""";
+    static final String MUG = """
+            .wwwwwww....
+            wwwwwwwww...
+            wwwwwwwww...
+            GGwGGGwGG...
+            GLGGGGGqGGG.
+            GLGGGGGqG.GG
+            GLGGGGGqG..G
+            GLGGGGGqG..G
+            GLGGGGGqG.GG
+            GLGGGGGqGGG.
+            GGGGGGGGG...
+            .qqqqqqq....""";
+    static final String RING = """
+            ....uWWu....
+            ...uWWuuu...
+            ....uuuu....
+            ....GuuG....
+            ..GGGGGGGG..
+            .GGG....GGG.
+            .GG......GG.
+            .GG......GG.
+            .GG......GG.
+            .GGG....GGG.
+            ..GGGGGGGG..
+            ....GGGG....""";
+    static final String FEATHER = """
+            ........GGG.
+            ......GGLGG.
+            .....GGLGGG.
+            ....GGLGGG..
+            ...GGLGGGG..
+            ...GLGGGG...
+            ..GGLGGG....
+            ..GLGGG.....
+            ..GLGG......
+            .qGG........
+            .q..........
+            q...........""";
+    static final String UNKNOWN = """
+            ...wwwwww...
+            ..wwwwwwww..
+            .www....www.
+            .ww.....www.
+            .......www..
+            ......www...
+            .....www....
+            .....ww.....
+            .....ww.....
+            ............
+            .....ww.....
+            .....ww.....""";
+    /** By the number that the game gives to each (MinimapIconType). */
+    private static final String[] SIGNS = { UNKNOWN, UNKNOWN, STAIRS, WORLD, DOOR, UNKNOWN, BOTTLE, SWORD, SHIELD, HEART, FLAME, BED, BELL, MUG, RING, FEATHER };
     /** How a place is drawn on the way back, by the number in the data. */
     private static final String[] PLACES = { PLAIN, TOWN, CASTLE, CAVE, TOWER, FALLS, SHRINE, SHIP, FOREST };
 
@@ -522,24 +834,26 @@ final class GuideArt {
     private static final Paint paint = new Paint();
     private static final RectF at = new RectF();
 
+    static String sign(int type) { return type > 0 && type < SIGNS.length ? SIGNS[type] : UNKNOWN; }
     static String place(int look) { return look > 0 && look < PLACES.length ? PLACES[look] : PLAIN; }
     static int width(String art) { return art.indexOf('\n'); }
     static int height(String art) { return (art.length() + 1) / (width(art) + 1); }
 
     /** Two things in one drawing, the second one in front, lower and to the right. */
     static String pair(String a, String b) {
-        return pairs.computeIfAbsent(a + '|' + b, k -> {
-            int right = 11, down = 8, w = Math.max(width(a), right + width(b)), h = Math.max(height(a), down + height(b));
-            StringBuilder to = new StringBuilder();
-            for (int y = 0; y < h; y++) {
-                if (y > 0) to.append('\n');
-                for (int x = 0; x < w; x++) {
-                    char front = ink(b, x - right, y - down);
-                    to.append(front != '.' ? front : ink(a, x, y));
-                }
+        return pairs.computeIfAbsent(a + '|' + b, k -> over(a, b, 11, 8));
+    }
+    private static String over(String a, String b, int right, int down) {
+        int w = Math.max(width(a), right + width(b)), h = Math.max(height(a), down + height(b));
+        StringBuilder to = new StringBuilder();
+        for (int y = 0; y < h; y++) {
+            if (y > 0) to.append('\n');
+            for (int x = 0; x < w; x++) {
+                char front = ink(b, x - right, y - down);
+                to.append(front != '.' ? front : ink(a, x, y));
             }
-            return to.toString();
-        });
+        }
+        return to.toString();
     }
     private static char ink(String art, int x, int y) { return x < 0 || y < 0 || x >= width(art) || y >= height(art) ? '.' : art.charAt(y * (width(art) + 1) + x); }
 
