@@ -108,9 +108,9 @@ final class Steam implements SteamSync.Host {
      *  focus starts on "Not now", and the other two do nothing in the first second. The answer is for what is listed now. */
     static AlertDialog ask(Activity a, SteamSync.Line l) {
         int n = l.held();
-        AlertDialog d = new AlertDialog.Builder(a, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        AlertDialog d = Question.on(a)
                 .setTitle(n > 0 ? a.getResources().getQuantityString(R.plurals.steam_ask, n, n, name(l.app)) : a.getString(R.string.steam_ask_counts, name(l.app)))
-                .setMessage(a.getString(R.string.steam_ask_text) + (n > 0 && n < l.items.size() ? " " + a.getString(R.string.steam_ask_too) : ""))
+                .setMessage(a.getString(R.string.steam_ask_text, name(l.app)) + (n > 0 && n < l.items.size() ? " " + a.getString(R.string.steam_ask_too) : ""))
                 .setPositiveButton(R.string.steam_send, (x, w) -> { answered = about(l); make(a).answer(l.app, l.items, true); })
                 .setNegativeButton(R.string.steam_dont_send, (x, w) -> { answered = about(l); make(a).answer(l.app, l.items, false); })
                 .setNeutralButton(R.string.steam_later, (x, w) -> { answered = about(l); make(a).later(l.app, l.items); })

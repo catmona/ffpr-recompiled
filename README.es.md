@@ -13,11 +13,11 @@ Final Fantasy Pixel Remaster a Android. **No es la app oficial**, y su autor no 
 - **Un aviso pequeño en una esquina** del juego para los logros y las últimas oportunidades, en lugar del mensaje de Android.
 
 Se instala junto a la original como **FFPR Recomp Steam**, con sus propios juegos y partidas. Para traer tus partidas, usa **Copiar
-partidas a una carpeta** en la original y **Traer partidas de PC** aquí, con esa carpeta. Hace falta tu propia copia de cada juego.
+partidas a una carpeta** en la original y **Partidas**, **Traer partidas** aquí, con esa carpeta. Hace falta tu propia copia de cada juego.
 
 ## Steam (opcional)
 
-**Steam: iniciar sesión**, junto a **Logros**, conecta la app con tu cuenta de Steam, con un código QR para la app de Steam o con tu
+**Steam**, junto a **Logros** en la pantalla de inicio, conecta la app con tu cuenta de Steam, con un código QR para la app de Steam o con tu
 nombre, tu contraseña y Steam Guard. Sin iniciar sesión, la app nunca se conecta a internet.
 
 - **No es el cliente de Valve.** Es una conexión pequeña, escrita para esta app. Las condiciones de Steam no la cubren y Valve no la ha
@@ -96,15 +96,15 @@ deberían abrirse, gastando más memoria.
 
 Una sola app lleva los seis juegos. Si solo tienes uno, añade solo ese.
 
-**Accesos directos.** **Crear acceso directo**, junto a cada juego, lo pone en la pantalla de inicio: de *FF1PR Recomp* a
+**Accesos directos.** **Más**, **Ponerlo en la pantalla de inicio** pone un juego en la pantalla de inicio: de *FF1PR Recomp* a
 *FF6PR Recomp*, cada uno con el dibujo que trae tu propia copia. Un lanzador de juegos también puede abrir uno directamente:
 
 ```sh
 am start -n org.ffpr.android.steam/org.ffpr.android.Launcher --es play "FINAL FANTASY IV"
 ```
 
-**Partidas.** **Traer partidas de PC** toma la carpeta `Documentos\My Games\FINAL FANTASY … PR` de tu PC y guarda en otra carpeta,
-al lado, las que hubiera en el aparato. **Copiar partidas a una carpeta** es el camino de vuelta. Hazlo antes de desinstalar la app:
+**Partidas.** **Traer partidas** toma la carpeta `Documentos\My Games\FINAL FANTASY … PR` de tu PC y guarda en otra carpeta,
+al lado, las que hubiera en el aparato. **Copiar partidas** es el camino de vuelta. Hazlo antes de desinstalar la app:
 Android borra con ella sus juegos y sus partidas.
 
 **Partidas en la nube.** Con [RecompLauncher](https://recomplauncher.com) en el mismo aparato y esta app en su biblioteca, sus partidas en la nube funcionan sin
@@ -114,13 +114,13 @@ firma) copiar las partidas de los seis juegos, y nada más, mientras no hay ning
 **Logros.** La app guarda en el aparato los logros de los seis juegos, avisa cuando consigues uno y los enseña con tu progreso en
 **Logros**. Las metas son las del propio juego. Con una partida traída de un PC, los que la partida demuestra llegan al
 cargarla o tras su siguiente escena. Lo que solo contaba Steam, los monstruos derrotados y (del I al III) los guiles, empieza de cero,
-salvo que inicies sesión en Steam. Desinstalar la app los borra, y **Copiar partidas a una carpeta** no se los lleva.
+salvo que inicies sesión en Steam. Desinstalar la app los borra, y **Copiar partidas** no se los lleva.
 
 **Controles.** Los mandos funcionan, y los juegos dibujan los botones del que uses. Sin mando aparece uno en la pantalla, y los
 menús se pueden tocar: el primer toque elige y el segundo acepta.
 
-**Modo de dos pantallas.** En un aparato con dos pantallas propias, como la AYN Thor, se activa con el interruptor que hay encima de la
-lista de juegos. La otra pantalla enseña entonces el mapa del sitio con sus puertas y
+**Dos pantallas.** En un aparato con dos pantallas propias, como la AYN Thor, se activa con el interruptor de la pantalla
+de inicio. La otra pantalla enseña entonces el mapa del sitio con sus puertas y
 tiendas, tu grupo, los objetos con lo que hacen, los enemigos con su vida durante un combate y las ayudas del juego, que se cambian
 con un toque. **Ocultar** la cierra hasta que vuelvas al juego. Viene apagado. Una tele o un monitor siguen copiando el
 juego.
@@ -152,4 +152,4 @@ GPL 3.0, y todo su código está en este repositorio. Sale de
 **[No, I'm not a Human for Android](https://github.com/zwaetschge/no-im-not-a-human-android)**, de zwaetschge.
 
 Para avisar de un problema, abre un [aviso aquí](https://github.com/catmona/ffpr-recompiled/issues), en español o en inglés: di qué
-aparato y qué juego, y adjunta lo que guarda **Exportar registro**.
+aparato y qué juego, y adjunta lo que guarda **Opciones**, **Guardar un registro del fallo**.

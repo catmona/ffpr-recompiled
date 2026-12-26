@@ -12,17 +12,17 @@ Pixel Remasters on Android. **This is not the official app**, and its author has
 - **A small notice in a corner** of the game for achievements and last chances, instead of Android's message.
 
 It installs next to the original as **FFPR Recomp Steam**, with games and saves of its own. To bring your saves over, use **Copy saves to
-a folder** in the original and **Bring saves from PC** here, with that folder. You need your own copy of each game.
+a folder** in the original and **Saves**, **Bring saves** here, with that folder. You need your own copy of each game.
 
 ## Steam (optional)
 
-**Steam: sign in**, next to **Achievements**, connects the app to your Steam account, with a QR code for the Steam app or with your name,
+**Steam**, next to **Achievements** on the start screen, connects the app to your Steam account, with a QR code for the Steam app or with your name,
 password and Steam Guard. Without a sign-in the app never connects to the internet.
 
 - **It is not Valve's client.** It is a small connection written for this app. Steam's terms do not cover it, and Valve has not approved
   it: using it is your choice and your risk.
 - **Your password is never kept.** It goes to Steam and nowhere else. The app keeps the name of the account and a token, encrypted with a
-  key of the device. They are not in backups, in **Copy saves**, in the exported log or in RecompLauncher's saves.
+  key of the device. They are not in backups, in **Copy saves**, in the saved log or in RecompLauncher's saves.
 - **To leave**: **Sign out** deletes both. To be sure, also remove the device in Steam, under
   [your authorised devices](https://store.steampowered.com/account/authorizeddevices). It is called *FFPR Recomp Steam* and the model of yours.
 - **What you earn by playing goes to Steam.** What you had before, or comes with a save that you load, waits for your answer in the list of
@@ -93,15 +93,15 @@ the games should now open, using more memory.
 
 One app holds the six games. If you only have one of them, add just that one.
 
-**Shortcuts.** **Create shortcut**, next to each game, puts it on your home screen: *FF1PR Recomp* to *FF6PR Recomp*, each with
+**Shortcuts.** **More**, **Put it on the home screen** puts a game on your home screen: *FF1PR Recomp* to *FF6PR Recomp*, each with
 the picture that your own copy carries. A front end can open a game directly too:
 
 ```sh
 am start -n org.ffpr.android.steam/org.ffpr.android.Launcher --es play "FINAL FANTASY IV"
 ```
 
-**Saves.** **Bring saves from PC** takes the `Documents\My Games\FINAL FANTASY … PR` folder of your PC, and keeps the saves that
-were on the device in a folder next to them. **Copy saves to a folder** is the way back. Do that before uninstalling the app:
+**Saves.** **Bring saves** takes the `Documents\My Games\FINAL FANTASY … PR` folder of your PC, and keeps the saves that
+were on the device in a folder next to them. **Copy saves** is the way back. Do that before uninstalling the app:
 Android deletes its games and saves with it.
 
 **Cloud saves.** With [RecompLauncher](https://recomplauncher.com) on the same device and this app in its Library, its cloud saves work:
@@ -111,12 +111,12 @@ six games, and nothing else, while no game is open.
 **Achievements.** The app keeps the achievements of the six games on the device, says when you earn one, and lists them with your
 progress in **Achievements**. The goals are the game's own. With a save brought from a PC, the ones that the save proves arrive
 when you load it or after its next scene. What only Steam counted, the defeated monsters and (in I to III) the gil, starts from
-zero, unless you sign in to Steam. Uninstalling the app deletes them, and **Copy saves to a folder** does not take them.
+zero, unless you sign in to Steam. Uninstalling the app deletes them, and **Copy saves** does not take them.
 
 **Controls.** Gamepads work, and the games draw the buttons of the one you use. Without a gamepad there is one on the screen, and
 the menus can be tapped: the first tap selects and the second one confirms.
 
-**Dual-screen mode.** On a device with two screens of its own, such as the AYN Thor, the switch above the list of games turns it on.
+**Second screen.** On a device with two screens of its own, such as the AYN Thor, the switch on the start screen turns it on.
 The other screen then shows the map of the place with its
 doors and shops, your party, the items with what they do, the enemies and their HP in a battle, and the boosts of the game, to
 change with a tap. **Hide** closes it until you come back to the game. It is off until you turn it on. A TV or a monitor keeps mirroring the game.
@@ -186,4 +186,4 @@ distributed under the GPL 3.0, and its full source is this repository.
 ## Problems and suggestions
 
 Open an [issue here](https://github.com/catmona/ffpr-recompiled/issues). Say which device and which game, and attach what
-**Export log** saves. Please don't report them to the authors of the projects above: this port is not theirs.
+**Options**, **Save a log to report a fault** saves. Please don't report them to the authors of the projects above: this port is not theirs.

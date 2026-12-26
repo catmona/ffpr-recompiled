@@ -12,9 +12,10 @@ guide as pull requests, and not the Steam sign-in: an app that works offline sho
 |---|---|---|
 | The corner notice | `EarnedNotice.java`, `ic_trophy.xml` | Yes, pull request 4 |
 | The guide | `Guide*.java`, `runtime/src/guide.c`, `assets/guide/`, `ic_hourglass.xml`, and its part of `Deck.java` and `DeckView.java` | Yes, one game at a time |
+| The start screen and its pages | `Page.java`, `Home.java`, `*Page.java`, `Question.java`, `Library.java`, `Copying.java`, `Scene.java`, `PageArt.java`, `res/values*/pages.xml`, and what they took out of `Launcher.java` | No |
 | The Steam sign-in | `Steam*.java`, `QrCode.java`, the permission INTERNET, most of what changed in `runtime/src/achievements.c` | No |
 | The colour behind the icon, so that the two apps look different side by side | `res/drawable/ic_launcher_background.xml` | No |
-| Name, version, About | `android/version.properties`, `res/values*/fork.xml`, `app_name`, `showAbout` in `Launcher.java`, `--rename-manifest-package` in `tools/build_apk_win.sh` | No |
+| Name, version, About | `android/version.properties`, `res/values*/fork.xml`, `app_name`, `about` in `Launcher.java`, `--rename-manifest-package` in `tools/build_apk_win.sh` | No |
 | `README.md`, `README.es.md` | Their first part is of the fork. Below the line it is the original's, with our package name and links | No |
 
 **The name that Android knows the app by is one line**: `applicationId` in `android/version.properties`. The authority of RecompLauncher's
