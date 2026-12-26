@@ -9,7 +9,7 @@ Pixel Remasters on Android. **This is not the official app**, and its author has
 
 - **Steam sign-in, if you want it**: what you earn, and your hours, count on your own Steam account.
 - **A guide on the second screen**, for the six games: what you can still find where you are, and a warning before it is lost for good.
-- **A small notice in a corner** of the game for achievements and last chances, instead of Android's message.
+- **More in the notice in the corner** of the game: also when a last chance begins, and when achievements wait for your answer for Steam.
 
 It installs next to the original as **FFPR Recomp Steam**, with games and saves of its own. To bring your saves over, use **Copy saves to
 a folder** in the original and **Bring saves from PC** here, with that folder. You need your own copy of each game.

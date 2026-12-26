@@ -127,6 +127,20 @@ public class GameActivity extends SDLActivity {
     }
 
     private EarnedNotice earned;
+    /** The game is on no screen: the notices wait. */
+    private boolean unseen;
+
+    @Override protected void onStart() {
+        super.onStart();
+        unseen = false;
+        if (earned != null) earned.hold(false);
+    }
+
+    @Override protected void onStop() {
+        unseen = true;
+        if (earned != null) earned.hold(true);
+        super.onStop();
+    }
 
     /** Called by android_main.c when the game gives an achievement, or several at once (a save brought from a PC): the first is named.
      *  count 0: only some that the list had, earned again. If they are new on Steam, SteamSync says so (Steam.won). */
@@ -154,7 +168,10 @@ public class GameActivity extends SDLActivity {
         });
     }
     private EarnedNotice notice() {
-        if (earned == null) earned = new EarnedNotice(this, mLayout, getSharedPreferences(Launcher.PREFS, MODE_PRIVATE).getBoolean(Launcher.PREF_NOTICE_TOP, false));
+        if (earned == null) {
+            earned = new EarnedNotice(this, mLayout, getSharedPreferences(Launcher.PREFS, MODE_PRIVATE).getBoolean(Launcher.PREF_NOTICE_TOP, false));
+            earned.hold(unseen);
+        }
         return earned;
     }
 
@@ -183,6 +200,7 @@ public class GameActivity extends SDLActivity {
         if (mLayout == null || want == (touchPad != null)) return;
         if (want) {
             touchPad = new PadView(this);
+            touchPad.onChange = () -> { if (earned != null) earned.padChanged(); };
             // Right above the game's surface, under the text panel.
             mLayout.addView(touchPad, mLayout.indexOfChild(mSurface) + 1,
                     new RelativeLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -191,6 +209,7 @@ public class GameActivity extends SDLActivity {
             mLayout.removeView(touchPad);
             touchPad = null;
         }
+        if (earned != null) earned.padChanged();
     }
 
     /** The games run at 60 frames per second. On a screen at 60 Hz each frame stays for the same time; with any other

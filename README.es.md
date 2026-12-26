@@ -10,7 +10,8 @@ Final Fantasy Pixel Remaster a Android. **No es la app oficial**, y su autor no 
 - **Inicio de sesión en Steam, si quieres**: lo que consigues, y tus horas, cuentan en tu propia cuenta de Steam.
 - **Una guía en la segunda pantalla**, para los seis juegos: qué te queda por encontrar donde estás, y un aviso antes de que se pierda
   para siempre.
-- **Un aviso pequeño en una esquina** del juego para los logros y las últimas oportunidades, en lugar del mensaje de Android.
+- **Más en el aviso de la esquina** del juego: también cuando empieza una última oportunidad y cuando hay logros que esperan tu respuesta
+  para Steam.
 
 Se instala junto a la original como **FFPR Recomp Steam**, con sus propios juegos y partidas. Para traer tus partidas, usa **Copiar
 partidas a una carpeta** en la original y **Traer partidas de PC** aquí, con esa carpeta. Hace falta tu propia copia de cada juego.

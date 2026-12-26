@@ -2,15 +2,15 @@
 
 For whoever changes, builds or releases the fork. `README.md` is for players; `AGENTS.md` explains the code.
 
-The original is [ElKiro1311/ffpr-recompiled](https://github.com/ElKiro1311/ffpr-recompiled). Its author takes the corner notice and the
-guide as pull requests, and not the Steam sign-in: an app that works offline should not ask for the internet and for Steam logins
-(pull request 3, 2026-12-25). So the sign-in lives here. The branch is `fork`.
+The original is [ElKiro1311/ffpr-recompiled](https://github.com/ElKiro1311/ffpr-recompiled). Its author took the corner notice
+(pull request 4, in 0.5.1-alpha) and takes the guide as pull requests, and not the Steam sign-in: an app that works offline should not
+ask for the internet and for Steam logins (pull request 3, 2026-12-25). So the sign-in lives here. The branch is `fork`.
 
 ## What differs
 
 | What | Where | Goes to the original? |
 |---|---|---|
-| The corner notice | `EarnedNotice.java`, `ic_trophy.xml` | Yes, pull request 4 |
+| Two more kinds of the corner notice: a last chance (an hourglass, larger), and what waits for an answer for Steam. The notice itself is the original's since 0.5.1-alpha | `Note`, `warn` and the second number of `size` in `EarnedNotice.java`; `notice()`, `lastChance`, `sayEarned` and `steamChanged` in `GameActivity.java` | The last chance with the guide, Steam's no |
 | The guide | `Guide*.java`, `runtime/src/guide.c`, `assets/guide/`, `ic_hourglass.xml`, and its part of `Deck.java` and `DeckView.java` | Yes, one game at a time |
 | The Steam sign-in | `Steam*.java`, `QrCode.java`, the permission INTERNET, most of what changed in `runtime/src/achievements.c` | No |
 | The colour behind the icon, so that the two apps look different side by side | `res/drawable/ic_launcher_background.xml` | No |
@@ -28,7 +28,8 @@ Where the guide and Steam meet, and neither branch has it alone:
   the account's. `Deck` hands that same list to the guide (`Achievements.lines`). `Guide.goals` alone does not understand the longer
   lines that `achievements.c` writes here.
 - `Guide.account`: the counts that only Steam keeps are then not "in this app".
-- Every notice goes through `GameActivity.notice()`: one box, one after the other.
+- Every notice goes through `GameActivity.notice()`: one box, one after the other, and all of them wait while the game is on no screen
+  (`unseen`).
 
 **RecompLauncher**: the door stays. The launcher asks `<package>.recompsaves` of each app in its Library, also of the ones that a player
 adds by hand (`find_doors` in its `src-tauri/src/android.rs`, read on 2026-12-25). Its own list only has the original.
@@ -43,8 +44,8 @@ git switch fork && git merge upstream/main
 1. `android/version.properties`: `versionName` is the original's and `-steam1`, then `-steam2`…; `versionCode` is the original's times 100
    and that number (8 gives 801), so it is always above. `applicationId` never changes: with another one Android sees another app, without
    the games and saves.
-2. When the original has taken the notice or a part of the guide, take its version of those files, then put back the three points of
-   "Where the guide and Steam meet".
+2. When the original has taken a part of the guide, or changed the notice, take its version of those files, then put back the three
+   points of "Where the guide and Steam meet" and, in `EarnedNotice.java`, our two kinds of notice.
 3. `runtime/src/achievements.c`: if the original changed it, read both sides line by line. What a save brought must never count as earned
    by playing: Steam does not take an achievement back.
 4. In the READMEs, below the line: our package name and our links.
