@@ -128,6 +128,7 @@ final class ExtrasPage extends Page {
             draw(c -> none.draw(c, x, 390, INK));
             return;
         }
+        way("packs", View.FOCUS_RIGHT, "game" + game);
         List<String> all = have.get(game - 1);
         String of = Games.KNOWN[game - 1];
         Set<String> on = Packs.on(prefs, of);
@@ -203,6 +204,7 @@ final class ExtrasPage extends Page {
             draw(c -> t.draw(c, x, y + 50 - t.high(), DIM));
             key(Speed.SAVE + i, say(name[i]), x, y + 58, 444, app.is(Speed.PREF_QUICK), "quick");
         }
+        way("quick", View.FOCUS_RIGHT, "button" + Speed.SAVE);
         Words t = words(say(R.string.extras_quick_how), S, false, wide, h - 48 - 590);
         draw(c -> t.draw(c, x, 590, SOFTER));
     }
