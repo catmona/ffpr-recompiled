@@ -182,11 +182,11 @@ public class GameActivity extends SDLActivity {
             if (running == null || mLayout == null || isDestroyed()) return;
             SharedPreferences p = getSharedPreferences(Launcher.PREFS, MODE_PRIVATE);
             String load = Speed.name(Speed.button(p, Speed.LOAD));
-            long when = new File(Games.userDir(this, running), "quick.sav").lastModified();
+            long when = new File(Games.userDir(this, running), what == 6 ? "quick.old" : "quick.sav").lastModified();
             String title = getString(R.string.extras_quick), text;
             switch (what) {
             case 0: text = getString(R.string.quick_saved, load); break;
-            case 1: text = getString(R.string.quick_again, load, android.text.format.DateUtils.formatDateTime(this, when, android.text.format.DateUtils.FORMAT_SHOW_TIME | android.text.format.DateUtils.FORMAT_SHOW_DATE | android.text.format.DateUtils.FORMAT_ABBREV_ALL)); break;
+            case 1: case 6: text = getString(R.string.quick_again, load, android.text.format.DateUtils.formatDateTime(this, when, android.text.format.DateUtils.FORMAT_SHOW_TIME | android.text.format.DateUtils.FORMAT_SHOW_DATE | android.text.format.DateUtils.FORMAT_ABBREV_ALL)); break;
             case 2: text = getString(R.string.quick_none); break;
             case 3: text = getString(R.string.quick_other); break;
             case 4: text = getString(R.string.quick_not_here); break;
@@ -311,6 +311,7 @@ public class GameActivity extends SDLActivity {
         nativeSetenv("NINAH_VK_DRIVER_LIB", vk.lib);
         nativeSetenv("NINAH_VK_DRIVER_NAME", vk.name);
         nativeSetenv("NINAH_VK_TEMP_DIR", VulkanDriverManager.tempDir(this).getAbsolutePath());
+        new File(Games.userDir(this, running), Packs.LACKS).delete();
         String speed = Speed.env(getSharedPreferences(Launcher.PREFS, MODE_PRIVATE));
         if (speed != null) nativeSetenv("W64_SPEED", speed);
         if (getSharedPreferences(Launcher.PREFS, MODE_PRIVATE).getBoolean(Launcher.PREF_LOGOS, false)) nativeSetenv("W64_SKIP_LOGOS", "1");

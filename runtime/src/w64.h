@@ -139,7 +139,8 @@ float w64_speed_shown(void);                                                  /*
 extern void (*w64_speed_tapped)(float times);                                 /* it goes on with a tap, the first time */
 
 /* ---- a save of its own (quick.c) ---- */
-enum { QUICK_SAVED, QUICK_AGAIN, QUICK_NONE, QUICK_OTHER, QUICK_NOT_HERE, QUICK_FAILED };
+enum { QUICK_SAVED, QUICK_AGAIN, QUICK_NONE, QUICK_OTHER, QUICK_NOT_HERE, QUICK_FAILED, QUICK_AGAIN_OLD };
+int w64_quick_shut(void);
 void w64_quick_pad(uint16_t *buttons, uint8_t *lt, uint8_t *rt);
 extern void (*w64_quick_said)(int what);
 

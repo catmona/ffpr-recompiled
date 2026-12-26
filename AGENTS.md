@@ -35,7 +35,7 @@ Each one loads five modules: the `.exe` (0x140000000), `UnityPlayer.dll` (0x1800
 | `runtime/src/achievements.c`, `Achievements.java` | The progress and the achievements that a Steam client would remember. The goals are read from the game |
 | `runtime/src/speed.c`, `Speed.java` | Fast-forward: the game's own clock and the buttons for it. Off, nothing of it runs. `ExtrasPage` is the page of this and the next two |
 | `runtime/src/logos.c` | Goes past the logos at the start, if the player asks for it (`W64_SKIP_LOGOS=1`) |
-| `runtime/src/quick.c` | A save of its own at the press of two buttons (`W64_QUICK="a0 60"`). The slots of the games are never touched |
+| `runtime/src/quick.c` | A save of its own at the press of two buttons (`W64_QUICK="a0 60"`). The slots of the games are never touched. An extra that a version of a game cannot do says so in `<user dir>/extras.txt`, and the Extras page shows it |
 | `runtime/src/packs.c`, `packs_rule.c`, `Packs.java` | Packs made for Magicite: how the game's assets are seen when they arrive, and which files of a pack are harmless enough to take their place. Never loosen the rule without `packs_rule.c`'s reasons: older files lack instructions that set flags of the story |
 | `runtime/src/run.c` | Runs on the map of the world, if the player asks for it (`W64_RUN=1`) |
 | `SteamSync.java` | What goes to Steam and when, for the six games; its thread does all the work. `SteamLink` is one connection, `SteamLogin` one attempt to sign in, `SteamWire` the messages, `SteamSocket` the WebSocket, `SteamNet` TLS, `SteamStore` what is remembered, `QrCode`. None of them uses Android, so a PC can run them against a server of its own |

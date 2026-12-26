@@ -20,7 +20,9 @@ void w64_logos_poll(CPU *c)
     if (++frame % 4 || !api("il2cpp_domain_get")) return;
     if (frame > 7200) { on = 0; w64_log("[logos] not found"); return; }                   /* two minutes */
     inside = 1;
-    uint64_t scene = find_object(c, class_of(c, "Assembly-CSharp", "", "SceneSplash"));
+    uint64_t splash = class_of(c, "Assembly-CSharp", "", "SceneSplash");
+    if (!splash) { on = 0; inside = 0; w64_log("[logos] this game has no such thing"); lacks("logos"); return; }
+    uint64_t scene = find_object(c, splash);
     uint64_t states = scene ? field(c, field(c, scene, "splashContent"), "stateMachine") : 0, k = class_of_object(c, states);
     uint64_t box = states ? invoke(c, method_of(c, k, "get_Current", 0), states, NULL, NULL) : 0;
     if (box) {
@@ -28,6 +30,7 @@ void w64_logos_poll(CPU *c)
         void *a[1] = { &to };
         if (at < TITLE) invoke(c, method_of(c, k, "Change", 1), states, a, &failed);
         w64_log("[logos] state %d: %s", at, at >= TITLE ? "over" : failed ? "they stay" : "skipped");
+        if (failed) lacks("logos");
         on = 0;
     }
     inside = 0;

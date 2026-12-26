@@ -30,31 +30,30 @@ static hotkey_t g_key[2]; static int g_nkey, g_on = -1, g_mode, g_tapped, g_away
 static volatile float g_shown;
 void (*w64_speed_tapped)(float times);                        /* fast-forward goes on for the first time (the game's main thread) */
 
-static void start(void)
+static int settings(void)
 {
     unsigned key[2]; float *s = g_speed;
     const char *e = getenv("W64_SPEED");
-    g_on = 0;
-    if (!e || sscanf(e, "%f %f %f %f %x %x", &s[0], &s[1], &s[2], &s[3], &key[0], &key[1]) != 6) return;
-    for (int i = 0; i < 4; i++) if (!(s[i] >= 1 && s[i] <= 5)) { w64_log("[speed] not understood: %s", e); return; }
+    if (!e || sscanf(e, "%f %f %f %f %x %x", &s[0], &s[1], &s[2], &s[3], &key[0], &key[1]) != 6) return 0;
+    for (int i = 0; i < 4; i++) if (!(s[i] >= 1 && s[i] <= 5)) { w64_log("[speed] not understood: %s", e); return 0; }
     for (int i = 0; i < 2; i++) {
         if (!(key[i] & ~SELECT)) continue;                    /* (no button for this) */
         hotkey_t *k = i && g_nkey && key[0] == key[1] ? &g_key[0] : &g_key[g_nkey++];
         k->button = key[i] & ~SELECT; k->chord = (key[i] & SELECT) != 0;
         if (i) k->taps = 1; else k->holds = 1;
     }
-    g_on = 1;
     w64_log("[speed] %s", e);
+    return 1;
 }
+static void turn(int on) { pthread_mutex_lock(&g_mu); g_on = on < 0 ? settings() : on; pthread_mutex_unlock(&g_mu); }
 
 /* What the pad says, before the game sees it (xinput.c): what is ours is taken out. */
 void w64_speed_pad(uint16_t *buttons, uint8_t *lt, uint8_t *rt)
 {
-    if (g_on <= 0) return;
     uint32_t now = *buttons | (*lt >= 80 ? LT : 0) | (*rt >= 80 ? RT : 0);
     uint64_t t = w64_now_ns();
     pthread_mutex_lock(&g_mu);
-    for (int i = 0; i < g_nkey; i++) {
+    for (int i = 0; g_on > 0 && i < g_nkey; i++) {
         hotkey_t *k = &g_key[i];
         int down = (now & k->button) != 0;
         if (down && !k->down) {
@@ -103,12 +102,6 @@ static float wanted(int automatic, int *tapped)
     return s;
 }
 
-static uint64_t static_method(CPU *c, const char *assembly, const char *ns, const char *name, const char *m, int n)
-{
-    uint64_t r = method_of(c, class_of(c, assembly, ns, name), m, n);
-    if (!r) w64_log("[speed] no %s.%s", name, m);
-    return r;
-}
 static float now_of(CPU *c, uint64_t m) { w64_call(c, rd64(m), 1, m); return c->xmm[0].f32[0]; }
 static void set_to(CPU *c, uint64_t m, float s)
 {
@@ -120,23 +113,25 @@ static void set_to(CPU *c, uint64_t m, float s)
 /* Called each time the main thread looks for messages, once per frame: after the game's turn and before the engine's clock. */
 void w64_speed_poll(CPU *c)
 {
-    static uint64_t main_thread, m_get, m_set, m_time, m_ui, m_auto, m_timers, m_timer; static int inside, warm, frame, automatic, ours, told, state = -1, loud = -1;
+    static uint64_t main_thread, m_get, m_set, m_time, m_ui, m_auto, m_timers, m_timer, m_state; static int inside, warm, frame, automatic, ours, told, state = -1, loud = -1;
     static float last, t0_game; static uint64_t t0;
-    if (g_on < 0) start();
+    if (g_on < 0) turn(-1);
     if (!g_on) return;
     if (!main_thread) main_thread = w64_thread_id();
     if (w64_thread_id() != main_thread || inside) return;
     if (warm < 300) { warm += api("il2cpp_domain_get") != 0; return; }          /* the engine has started by then */
     inside = 1;
     if (!m_get) {
-        m_get = static_method(c, "UnityEngine.CoreModule", "UnityEngine", "Time", "get_timeScale", 0);
-        m_set = static_method(c, "UnityEngine.CoreModule", "UnityEngine", "Time", "set_timeScale", 1);
-        m_time = static_method(c, "UnityEngine.CoreModule", "UnityEngine", "Time", "get_time", 0);
-        m_ui = static_method(c, "Assembly-CSharp", "Last.UI", "BattleUIManager", "get_Instance", 0);
-        m_auto = static_method(c, "Assembly-CSharp", "Last.UI", "BattleUIManager", "IsAuto", 0);
-        m_timers = static_method(c, "Assembly-CSharp", "Last.Management", "TimerInstanceManager", "get_Instance", 0);
-        m_timer = static_method(c, "Assembly-CSharp", "Last.Management", "TimerInstanceManager", "get_GrobalTimer", 0);     /* (the game's spelling) */
-        if (!m_get || !m_set || !m_time || !m_ui || !m_auto || !m_timers || !m_timer) { g_on = 0; inside = 0; return; }
+        static const struct { uint64_t *to; const char *assembly, *ns, *name, *method; int n; } need[] = {
+            { &m_get, "UnityEngine.CoreModule", "UnityEngine", "Time", "get_timeScale", 0 }, { &m_set, "UnityEngine.CoreModule", "UnityEngine", "Time", "set_timeScale", 1 },
+            { &m_time, "UnityEngine.CoreModule", "UnityEngine", "Time", "get_time", 0 }, { &m_ui, "Assembly-CSharp", "Last.UI", "BattleUIManager", "get_Instance", 0 },
+            { &m_auto, "Assembly-CSharp", "Last.UI", "BattleUIManager", "IsAuto", 0 }, { &m_timers, "Assembly-CSharp", "Last.Management", "TimerInstanceManager", "get_Instance", 0 },
+            { &m_timer, "Assembly-CSharp", "Last.Management", "TimerInstanceManager", "get_GrobalTimer", 0 },     /* (the game's spelling) */
+            { &m_state, "Assembly-CSharp", "Last.Management", "SceneManager", "GetCurrentSubSceneManager", 0 } };
+        for (size_t i = 0; i < sizeof need / sizeof *need; i++) {
+            *need[i].to = method_of(c, class_of(c, need[i].assembly, need[i].ns, need[i].name), need[i].method, need[i].n);
+            if (!*need[i].to) { w64_log("[speed] no %s.%s", need[i].name, need[i].method); lacks("speed"); turn(0); inside = 0; return; }
+        }
         loud = getenv("W64_SPEED_LOG") != NULL;
     }
     if (frame++ % 3 == 0) {

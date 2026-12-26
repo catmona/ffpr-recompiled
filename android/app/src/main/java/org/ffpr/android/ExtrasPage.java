@@ -30,12 +30,16 @@ final class ExtrasPage extends Page {
     private final Games.Game[] games = new Games.Game[6];
     private Map<String, Packs.Result> last = new HashMap<>();
 
+    /** The games with which one of the extras did not work the last time, by its name in extras.txt. */
+    private final Map<String, List<String>> lacks = new HashMap<>();
+
     ExtrasPage(Launcher app) {
         super(app);
         this.app = app;
         prefs = app.prefs();
         first = "speed";
         for (int i = 0; i < 6; i++) {
+            for (String s : Packs.lacks(Games.userDir(app, Games.KNOWN[i]))) lacks.computeIfAbsent(s, k -> new ArrayList<>()).add(NUMBERS[i]);
             games[i] = Games.find(app, Games.KNOWN[i]);
             have.add(games[i] == null ? new ArrayList<>() : Packs.in(games[i].dir, games[i].name));
             if (!have.get(i).isEmpty() && (game == 0 || Games.KNOWN[i].equals(app.last()))) game = i + 1;
@@ -68,6 +72,7 @@ final class ExtrasPage extends Page {
         String[] key = { "speed", "logos", "run", "quick" }, pref = { Speed.PREF_ON, Launcher.PREF_LOGOS, Launcher.PREF_RUN, Speed.PREF_QUICK }, art = { PageArt.FAST, PageArt.PAST, GuideArt.WORLD, PageArt.MARK, PageArt.FOLDER },
                 name = { say(R.string.extras_speed), say(R.string.extras_logos), say(R.string.extras_run), say(R.string.extras_quick), say(R.string.extras_packs) },
                 what = { say(R.string.extras_speed_what), say(R.string.extras_logos_what), say(R.string.extras_run_what), say(R.string.extras_quick_what), say(game == 0 ? R.string.extras_packs_none : R.string.extras_packs_what) };
+        for (int i = 0; i < 5; i++) { List<String> l = lacks.get(i < 4 ? key[i] : "packs"); if (l != null) what[i] = l.size() > 3 ? say(R.string.extras_lacks_all) : say(R.string.extras_lacks, String.join(", ", l)); }
         Words[] t = alike(M, true, 604 - 24 - 190, name), more = alike(S, false, 604, each - 16 - t[0].high() - 4, what);
         for (int i = 0; i < 4; i++) {
             int to = i == 3 ? QUICK : SPEEDS;

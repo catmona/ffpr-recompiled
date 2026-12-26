@@ -1037,6 +1037,7 @@ void w64_user32_click(int x, int y)
 }
 void w64_user32_key(int vk, int down)
 {
+    if (down && w64_quick_shut()) return;
     w64_user32_key_state(vk, down);
     w64_user32_raw_key(vk, down);
     uint64_t lp = 1 | ((uint64_t)(vk_to_sc(vk) & 0xFF) << 16) | ((vk_to_sc(vk) & 0xE000) ? (1ull << 24) : 0) | (down ? 0 : (3ull << 30));

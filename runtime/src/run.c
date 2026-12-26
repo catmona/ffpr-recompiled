@@ -33,7 +33,7 @@ void w64_run_poll(CPU *c)
         m_always = method_of(c, class_of(c, "Assembly-CSharp", "Last.Data.User", "Config"), "get_IsAutoDash", 0);
         m_change = method_of(c, who, "ChangeMoveState", 2);
         o_state = f ? (uint32_t)w64_call(c, f_field_get_offset, 1, f) : 0;
-        if (!m_ui || !m_world || !m_shot || !m_user || !m_config || !m_always || !m_change || !o_state) { on = 0; inside = 0; w64_log("[run] this game has no such thing"); return; }
+        if (!method_of(c, class_of(c, "Assembly-CSharp", "Last.Management", "SceneManager"), "GetCurrentSubSceneManager", 0) || !m_ui || !m_world || !m_shot || !m_user || !m_config || !m_always || !m_change || !o_state) { on = 0; inside = 0; w64_log("[run] this game has no such thing"); lacks("run"); return; }
     }
     uint64_t ui = game_state(c) == GS_PLAYER ? invoke(c, m_ui, 0, NULL, NULL) : 0;
     if (ui && (w64_call(c, rd64(m_world), 2, ui, m_world) & 0xFF)) {

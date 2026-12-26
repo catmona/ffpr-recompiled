@@ -47,4 +47,6 @@
     <string name="quick_other">Es de otra versión del juego.</string>
     <string name="quick_not_here">Aquí no, o ahora no.</string>
     <string name="quick_failed">No ha funcionado.</string>
+    <string name="extras_lacks">No con esta versión de %1$s.</string>
+    <string name="extras_lacks_all">No con tus versiones de los juegos.</string>
 </resources>

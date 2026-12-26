@@ -80,4 +80,11 @@ MG int game_state(CPU *c)
     uint64_t box = invoke(c, method_of(c, ks, "GetCurrentState", 0), sub, NULL, NULL);
     return box ? (int)rd32(box + 16) : -1;
 }
+/* One of the extras does not work with this version of the game: <user dir>/extras.txt says it to the app, which empties it before each start. */
+MG void lacks(const char *what)
+{
+    char p[1100]; snprintf(p, sizeof p, "%s/extras.txt", w64_userdir);
+    FILE *f = fopen(p, "a");
+    if (f) { fprintf(f, "%s\n", what); fclose(f); }
+}
 #endif

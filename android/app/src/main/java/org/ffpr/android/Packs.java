@@ -35,6 +35,11 @@ final class Packs {
         if (on) s.add(pack); else s.remove(pack);
         p.edit().putStringSet("packs " + game, s).apply();
     }
+    static final String LACKS = "extras.txt";
+    /** The extras that did not work with this version of the game at its last start (runtime/src/managed.h), by their names there. */
+    static Set<String> lacks(File userDir) {
+        try { return new HashSet<>(Files.readAllLines(new File(userDir, LACKS).toPath(), StandardCharsets.UTF_8)); } catch (IOException e) { return new HashSet<>(); }       // (no such file: all of them worked)
+    }
     /** W64_PACKS: those that are on and still there; null for none. */
     static String env(SharedPreferences p, File game, String name) {
         List<String> all = in(game, name);

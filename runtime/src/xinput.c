@@ -79,6 +79,7 @@ static void XInputGetState_(CPU *c)
     pad_t p = g_pads[i];
     pthread_mutex_unlock(&g_mu);
     if (!p.connected) RET(ERROR_DEVICE_NOT_CONNECTED);
+    if (w64_quick_shut()) { buttons = 0; p = (pad_t){ .packet = ~p.packet }; }
     uint64_t s = A(1);
     wr32(s, p.packet); wr16(s + 4, buttons); wr8(s + 6, p.lt); wr8(s + 7, p.rt);
     wr16(s + 8, (uint16_t)p.lx); wr16(s + 10, (uint16_t)p.ly); wr16(s + 12, (uint16_t)p.rx); wr16(s + 14, (uint16_t)p.ry);
