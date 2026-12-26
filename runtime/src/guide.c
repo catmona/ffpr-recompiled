@@ -103,6 +103,7 @@ static int begun(uint64_t store)
 
 /* ---- the answer, in parts: each is written again only when it is read again ---- */
 static text_t g_now, g_slow, g_beaten, g_names, g_items, *O;
+static text_t g_asking, g_asking_items;                       /* the names that are still being asked for; all there = g_names, g_items */
 static void __attribute__((format(printf, 1, 2))) put(const char *f, ...)
 {
     va_list a; va_start(a, f);
@@ -198,9 +199,9 @@ static int names(const char *want)
         else break;                                          /* (not understood: what comes after it neither) */
         while (i < g_nknown && g_known[i] != id * 2 + chest) i++;
         if (i < g_nknown) continue;
-        if (g_nknown == KNOWN || g_names.n + g_items.n > JSON_MAX / 2) break;
+        if (g_nknown == KNOWN || g_asking.n + g_asking_items.n > JSON_MAX / 2) break;
         if (fresh++ == 4) return 1;
-        O = chest ? &g_items : &g_names;
+        O = chest ? &g_asking_items : &g_asking;
         name(id, key);
         g_known[g_nknown++] = id * 2 + chest;
     }
@@ -237,7 +238,7 @@ void w64_guide_poll(CPU *c)
 #endif
     if (!g_want || !g_asked) return;
     if (warm < 300) { warm += api("il2cpp_domain_get") != 0; return; }          /* the engine has started by then */
-    if (frame++ % 6 != 3) return;                             /* (not in the same frame as the rest of the panel) */
+    if (frame++ % 6) return;
     inside = 1;
     C = c;
     uint64_t t0 = w64_now_ns();
@@ -250,7 +251,10 @@ void w64_guide_poll(CPU *c)
     walks = store && user && begun(store) && (walks || state == GS_PLAYER || state == GS_RIDE);      /* nothing is said before that */
     if (walks && !g_off) {
         int fresh = !loaded, other;
-        if (fresh || last == GS_MENU) { g_names.n = g_items.n = 0; g_nknown = 0; more = 1; }              /* (the language may be another one) */
+        if (fresh) g_names.n = g_items.n = 0;
+        if (fresh || (last == GS_MENU && state != last)) {      /* the language may be another one: until all are there the old ones hold */
+            g_asking.n = g_asking_items.n = 0; g_nknown = 0; more = 1;
+        }
         pthread_mutex_lock(&g_mu);
         if ((other = strcmp(want, g_ask) != 0)) { strcpy(want, g_ask); more = 1; }
         pthread_mutex_unlock(&g_mu);
@@ -261,7 +265,7 @@ void w64_guide_poll(CPU *c)
             learned(user, saved);
             owned(user, want);
         }
-        if (more && state != GS_BATTLE) more = names(want);
+        if (more && state != GS_BATTLE && !(more = names(want))) { g_names = g_asking; g_items = g_asking_items; }
         O = &g_now; O->n = 0;
         put("{\"game\":%d,\"loaded\":true,\"map\":%d,\"area\":%d", w64_deck_game(), ask_num(MAP, user), ask_num(AREA, user));
         flags("s", store, SCENARIO);
