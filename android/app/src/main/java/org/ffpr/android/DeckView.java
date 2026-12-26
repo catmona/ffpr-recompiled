@@ -494,8 +494,8 @@ final class DeckView extends View {
     }
     private void drawNote(Canvas c) {
         float dark = at(shade);
-        layer(c, note, appear(noteAt));
         box(c, note, 5);
+        layer(c, note, appear(noteAt));
         layer(c, note, appear(wordsAt));
         speak(c, FOES, note);
         c.restore();
