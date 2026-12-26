@@ -134,7 +134,7 @@ final class Guide {
     private final List<Chest> chests = new ArrayList<>();
     private final List<Site> sites = new ArrayList<>();
     /** For the chests that are not open to the party at all times: the ways to them. Each has the flags of the story that are all on once it is
-        open, and those that are all on once it is shut again (none: it stays open). */
+        open, those that are all on once it is shut again (none: it stays open), and the maps from where nobody gets to it. */
     private final Map<Integer, List<int[][]>> ways = new HashMap<>();
     private final Map<Integer, Thing> things = new HashMap<>();
     private final Set<Integer> sea = new HashSet<>();
@@ -212,7 +212,7 @@ final class Guide {
         a = rows(o, "later");
         for (int i = 0; i < a.length(); i++) {
             JSONArray l = a.getJSONArray(i);
-            int[][] way = { numbers(l.getJSONArray(0)), l.length() > 2 ? numbers(l.getJSONArray(2)) : new int[0] };
+            int[][] way = { numbers(l.getJSONArray(0)), l.length() > 2 ? numbers(l.getJSONArray(2)) : new int[0], l.length() > 3 ? numbers(l.getJSONArray(3)) : new int[0] };
             for (int f : numbers(l.getJSONArray(1))) ways.computeIfAbsent(f, k -> new ArrayList<>()).add(way);
         }
         a = rows(o, "lost");
@@ -362,7 +362,7 @@ final class Guide {
     private boolean open(int chest) {
         List<int[][]> all = ways.get(chest);
         if (all == null) return true;
-        for (int[][] way : all) if (on(way[0]) && !past(way[1])) return true;       // (any of them will do)
+        for (int[][] way : all) if (on(way[0]) && !past(way[1]) && !in(way[2], map)) return true;       // (any of them will do)
         return false;
     }
     /** In its time and at its place, whether or not something is missing. */
