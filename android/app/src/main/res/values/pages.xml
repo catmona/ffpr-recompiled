@@ -72,6 +72,7 @@
     <string name="page_part_unopened">Its goals appear here once you can open it.</string>
     <string name="page_story">Story</string>
     <string name="page_story_next">More of the story. It shows when you get there.</string>
+    <string name="page_hidden">Hidden until you earn it.</string>
     <string name="page_others_shelf">Others</string>
     <string name="page_earned_on">Earned on %1$s</string>
     <string name="page_on_steam">On your Steam account</string>

@@ -62,6 +62,8 @@ final class AchievementsPage extends Page {
 
     /** Nobody and nothing that the player may not have met. */
     private boolean secret(Library.Entry e, Achievements.Goal g) { return !g.earned() && !e.finished && !Library.plain(g.name); }
+    /** Under a "?" not even what kind of goal it is. */
+    private String name(Library.Entry e, Achievements.Goal g) { return g.name.startsWith(STORY) && !g.earned() ? say(R.string.page_story_next) : secret(e, g) ? say(R.string.page_hidden) : Achievements.text(getContext(), e.goals, g); }
     private static String sign(String name) {
         switch (name) {
             case "total_gil": return "coin";
@@ -218,9 +220,9 @@ final class AchievementsPage extends Page {
     private void said(Library.Entry e, float x, float wide) {
         Achievements.Goal g = looked != null && shown.containsKey(looked) ? shown.get(looked) : Library.closest(e);
         if (g == null) return;
-        String is = Achievements.text(getContext(), e.goals, g), now = "";
+        String is = name(e, g), now = "";
         if (g.earned()) now = g.when != 0 ? say(R.string.page_earned_on, DateFormat.getDateInstance(DateFormat.MEDIUM).format(new Date(g.when * 1000))) : say(R.string.page_on_steam);
-        else if (g.name.startsWith(STORY)) is = say(R.string.page_story_next);
+        else if (g.name.startsWith(STORY) || secret(e, g)) now = "";
         else if (g.name.equals(ALL)) now = say(R.string.page_so_far, number(e.earned));
         else if (g.goal > 1) now = say(g.name.equals("level_all") ? R.string.page_level_now : R.string.page_so_far, number(Math.max(0, g.now)));
         Words r = word(now, S, false, 460), l = words(is, M, true, wide - 64 - (now.isEmpty() ? 0 : r.wide + 40), 88);
@@ -287,8 +289,7 @@ final class AchievementsPage extends Page {
     }
     private void medal(String key, Library.Entry e, Achievements.Goal g, float x, float y, float wide, float high, Look look) {
         shown.put(key, g);
-        String name = g.name.startsWith(STORY) && !g.earned() ? say(R.string.page_story_next) : Achievements.text(getContext(), e.goals, g);
-        spot(key, name + (g.earned() ? ", " + say(R.string.page_done) : ""), x, y, wide, high, (c, s) -> {
+        spot(key, name(e, g) + (g.earned() ? ", " + say(R.string.page_done) : ""), x, y, wide, high, (c, s) -> {
             if (s.on() || isInTouchMode() && key.equals(looked)) { field(c, 0, 0, s.w, s.h, 12, Color.argb(51, 255, 255, 255)); frame(c, 0, 0, s.w, s.h, 6, GOLD, 12); }
             look.draw(c, s);
         }, () -> { looked = key; redo(); });

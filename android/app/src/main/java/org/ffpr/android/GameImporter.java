@@ -212,6 +212,7 @@ final class GameImporter {
                 if (!wasComplete && toCopy > 0) Games.writeMark(dest, files.size(), markBytes, tree.toString(), Games.markState(dest));
                 return new Result(false, ctx.getString(R.string.err_no_space, more / 1e9, free / 1e9));
             }
+            progress.update("", 0, total, 0);       // (the last moment to stop with the copy that is there still whole)
             if (replace) {
                 Games.writeMark(dest, files.size(), markBytes, tree.toString(), Games.REPLACING);
                 for (File f : others) if (!f.delete() && f.exists()) throw new IOException(f.getName());

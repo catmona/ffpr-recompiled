@@ -71,6 +71,7 @@
     <string name="page_part_unopened">Sus metas saldrán aquí cuando puedas abrirlo.</string>
     <string name="page_story">Historia</string>
     <string name="page_story_next">Más de la historia. Se verá cuando llegues.</string>
+    <string name="page_hidden">Oculto hasta que lo consigas.</string>
     <string name="page_others_shelf">Otros</string>
     <string name="page_earned_on">Conseguido el %1$s</string>
     <string name="page_on_steam">En tu cuenta de Steam</string>
