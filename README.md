@@ -1,8 +1,58 @@
 <p align="center"><img src="docs/icon.png" width="112" alt=""></p>
 
-# FFPR Recomp
+# FFPR Recomp Steam
 
 **English** · [Español](README.es.md)
+
+A **fork by catmona** of [FFPR Recomp](https://github.com/ElKiro1311/ffpr-recompiled) by ElKiro1311, which plays the six Final Fantasy
+Pixel Remasters on Android. **This is not the official app**, and its author has nothing to do with what this one adds:
+
+- **Steam sign-in, if you want it**: what you earn, and your hours, count on your own Steam account.
+- **A guide on the second screen**, for the six games: what you can still find where you are, and a warning before it is lost for good.
+- **A small notice in a corner** of the game for achievements and last chances, instead of Android's message.
+
+It installs next to the original as **FFPR Recomp Steam**, with games and saves of its own. To bring your saves over, use **Copy saves to
+a folder** in the original and **Bring saves from PC** here, with that folder. You need your own copy of each game.
+
+## Steam (optional)
+
+**Steam: sign in**, next to **Achievements**, connects the app to your Steam account, with a QR code for the Steam app or with your name,
+password and Steam Guard. Without a sign-in the app never connects to the internet.
+
+- **It is not Valve's client.** It is a small connection written for this app. Steam's terms do not cover it, and Valve has not approved
+  it: using it is your choice and your risk.
+- **Your password is never kept.** It goes to Steam and nowhere else. The app keeps the name of the account and a token, encrypted with a
+  key of the device. They are not in backups, in **Copy saves**, in the exported log or in RecompLauncher's saves.
+- **To leave**: **Sign out** deletes both. To be sure, also remove the device in Steam, under
+  [your authorised devices](https://store.steampowered.com/account/authorizeddevices). It is called *FFPR Recomp Steam* and the model of yours.
+- **What you earn by playing goes to Steam.** What you had before, or comes with a save that you load, waits for your answer in the list of
+  games: *Send N achievements to Steam?* The answer is for those, and another save asks again. If you say no, you can still earn them:
+  a new game that gets there sends them. Steam does not take an achievement back, so nothing goes without one or the other.
+- The app only adds; it takes nothing away, and it sends nothing for a game that the account does not have.
+- What Steam already has shows as earned in **Achievements** and in the guide while you are signed in. The monsters, and in I to III the
+  gil, go on from the number that Steam has.
+- While a game is in front, Steam counts your hours. If your account is playing on another device, the app leaves it alone.
+- Without a connection you play as always, and what you earn waits on the device.
+
+## The guide (optional)
+
+On a console with two screens, turn on the dual-screen mode and then **Guide**, under it. It counts the chests and the hidden things that
+are left where you are, warns you when a last chance begins, and gives a nudge first and the answer only if you ask again. It names
+nothing that you have not met, unless you ask for it. It uses no network.
+
+## About this fork
+
+- **Problems with this app go to [the fork](https://github.com/catmona/ffpr-recompiled)**, not to the original project.
+- [`FORK.md`](FORK.md) says what differs from the original, how it follows its releases, and how to build and test it.
+- With [RecompLauncher](https://recomplauncher.com), add this app to its Library by hand: its list only knows the original.
+- Not affiliated with Valve, Steam or Square Enix. Most of what the fork adds was written with AI assistance (Anthropic's Claude).
+  The licences and the credits are those of the original, below.
+
+---
+
+# The original: FFPR Recomp
+
+What follows is the original's README, with the names and places of this app where they differ.
 
 An unofficial port of the six **Final Fantasy Pixel Remasters** (the PC versions, from Steam) to **Android**. The app
 recompiles the code of each game to ARM64 on the device itself, and does for the game what Windows would do: windows, files,
@@ -34,11 +84,11 @@ Only Adreno graphics chips have been seen working: on chips that cannot read the
 the games should now open, using more memory.
 
 1. Install `FFPR-Recomp-VERSION.apk` from the
-   [latest release](https://github.com/ElKiro1311/ffpr-recompiled/releases/latest).
+   [releases of this fork](https://github.com/catmona/ffpr-recompiled/releases).
 2. Copy the folder of your PC installation to the device, to a card or to a USB drive: the one that holds
    `FINAL FANTASY….exe` next to its `_Data` folder. Each game takes between 0.4 and 1 GB.
 3. Open the app, tap **Add a game** and choose that folder. If you prefer, copy it over USB straight to
-   `Android/data/org.ffpr.android/files/games/ANY_NAME/`.
+   `Android/data/org.ffpr.android.steam/files/games/ANY_NAME/`.
 4. Tap the game. The first start takes longer: the app recompiles the code and keeps the result, about 90 MB per game.
 
 One app holds the six games. If you only have one of them, add just that one.
@@ -47,14 +97,14 @@ One app holds the six games. If you only have one of them, add just that one.
 the picture that your own copy carries. A front end can open a game directly too:
 
 ```sh
-am start -n org.ffpr.android/.Launcher --es play "FINAL FANTASY IV"
+am start -n org.ffpr.android.steam/org.ffpr.android.Launcher --es play "FINAL FANTASY IV"
 ```
 
 **Saves.** **Bring saves from PC** takes the `Documents\My Games\FINAL FANTASY … PR` folder of your PC, and keeps the saves that
 were on the device in a folder next to them. **Copy saves to a folder** is the way back. Do that before uninstalling the app:
 Android deletes its games and saves with it.
 
-**Cloud saves.** With [RecompLauncher](https://recomplauncher.com) on the same device, its cloud saves work with nothing to set up:
+**Cloud saves.** With [RecompLauncher](https://recomplauncher.com) on the same device and this app in its Library, its cloud saves work:
 the app has RecompLauncher's save door, which lets RecompLauncher alone (it checks its name and signature) copy the saves of the
 six games, and nothing else, while no game is open.
 
@@ -62,21 +112,6 @@ six games, and nothing else, while no game is open.
 progress in **Achievements**. The goals are the game's own. With a save brought from a PC, the ones that the save proves arrive
 when you load it or after its next scene. What only Steam counted, the defeated monsters and (in I to III) the gil, starts from
 zero, unless you sign in to Steam. Uninstalling the app deletes them, and **Copy saves to a folder** does not take them.
-
-**Steam (optional).** **Steam: sign in**, next to **Achievements**, connects the app to your Steam account, with a QR code for the
-Steam app or with your name, password and Steam Guard. From then on:
-
-- What you earn by playing goes to Steam. What you had before, or comes with a save that you load, waits for your answer in the list of
-  games: *Send N achievements to Steam?* The answer is for those, and another save asks again. If you say no, you can still earn them:
-  a new game that gets there sends them. The app only adds; it takes nothing away, and it sends nothing for a game that the account
-  does not have.
-- While a game is in front, Steam counts your hours. If your account is playing on another device, the app leaves it alone.
-- The monsters, and in I to III the gil, go on from the number that Steam has.
-- Without a connection you play as always, and what you earn waits on the device.
-
-This is this project's own connection, **not Valve's client**, and using it is your choice. Without a sign-in the app never connects
-to the internet. The password goes to Steam and is not kept. The app keeps the name of the account and a token, encrypted with a
-key of the device, and **Sign out** deletes them; you can also remove the device in Steam, under your authorised devices. They are not in backups, in **Copy saves**, in the exported log or in RecompLauncher's saves.
 
 **Controls.** Gamepads work, and the games draw the buttons of the one you use. Without a gamepad there is one on the screen, and
 the menus can be tapped: the first tap selects and the second one confirms.
@@ -150,5 +185,5 @@ distributed under the GPL 3.0, and its full source is this repository.
 
 ## Problems and suggestions
 
-Open an [issue here](https://github.com/ElKiro1311/ffpr-recompiled/issues). Say which device and which game, and attach what
+Open an [issue here](https://github.com/catmona/ffpr-recompiled/issues). Say which device and which game, and attach what
 **Export log** saves. Please don't report them to the authors of the projects above: this port is not theirs.

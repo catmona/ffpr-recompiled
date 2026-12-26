@@ -1,8 +1,61 @@
 <p align="center"><img src="docs/icon.png" width="112" alt=""></p>
 
-# FFPR Recomp
+# FFPR Recomp Steam
 
 [English](README.md) · **Español**
+
+Una **versión derivada, de catmona**, de [FFPR Recomp](https://github.com/ElKiro1311/ffpr-recompiled), de ElKiro1311, que lleva los seis
+Final Fantasy Pixel Remaster a Android. **No es la app oficial**, y su autor no tiene nada que ver con lo que esta añade:
+
+- **Inicio de sesión en Steam, si quieres**: lo que consigues, y tus horas, cuentan en tu propia cuenta de Steam.
+- **Una guía en la segunda pantalla**, para los seis juegos: qué te queda por encontrar donde estás, y un aviso antes de que se pierda
+  para siempre.
+- **Un aviso pequeño en una esquina** del juego para los logros y las últimas oportunidades, en lugar del mensaje de Android.
+
+Se instala junto a la original como **FFPR Recomp Steam**, con sus propios juegos y partidas. Para traer tus partidas, usa **Copiar
+partidas a una carpeta** en la original y **Traer partidas de PC** aquí, con esa carpeta. Hace falta tu propia copia de cada juego.
+
+## Steam (opcional)
+
+**Steam: iniciar sesión**, junto a **Logros**, conecta la app con tu cuenta de Steam, con un código QR para la app de Steam o con tu
+nombre, tu contraseña y Steam Guard. Sin iniciar sesión, la app nunca se conecta a internet.
+
+- **No es el cliente de Valve.** Es una conexión pequeña, escrita para esta app. Las condiciones de Steam no la cubren y Valve no la ha
+  aprobado: usarla es decisión tuya y riesgo tuyo.
+- **Tu contraseña no se guarda nunca.** Va a Steam y a ningún otro sitio. La app guarda el nombre de la cuenta y una clave de acceso,
+  cifrada con una clave del aparato. No están en las copias de seguridad, ni en **Copiar partidas**, ni en el registro exportado, ni en
+  las partidas de RecompLauncher.
+- **Para dejarlo**: **Cerrar sesión** borra las dos cosas. Para más seguridad, quita también el aparato en Steam, en
+  [tus dispositivos autorizados](https://store.steampowered.com/account/authorizeddevices). Se llama *FFPR Recomp Steam*
+  y el modelo del tuyo.
+- **Lo que consigues jugando va a Steam.** Lo que tenías de antes, o llega con una partida que cargas, espera tu respuesta en la lista de
+  juegos: *¿Enviar N logros a Steam?* La respuesta vale para esos, y otra partida pregunta de nuevo. Si dices que no, aún puedes
+  conseguirlos: una partida nueva que llegue hasta ahí los envía. Steam no retira un logro, así que nada sale sin una cosa o la otra.
+- La app solo añade: no quita nada, y no envía nada de un juego que la cuenta no tenga.
+- Lo que Steam ya tiene sale como conseguido en **Logros** y en la guía mientras tengas la sesión iniciada. Los monstruos, y del I al III
+  los guiles, siguen desde el número que tiene Steam.
+- Mientras un juego está en pantalla, Steam cuenta tus horas. Si tu cuenta está jugando en otro aparato, la app no se mete.
+- Sin conexión se juega como siempre, y lo que consigas espera en el aparato.
+
+## La guía (opcional)
+
+En una consola con dos pantallas, activa el modo de dos pantallas y después **Guía**, debajo. Cuenta los cofres y las cosas ocultas que
+quedan donde estás, avisa cuando empieza una última oportunidad, y da primero una pista y la respuesta solo si vuelves a preguntar. No
+nombra nada que no hayas conocido, salvo que se lo pidas. No usa la red.
+
+## Sobre esta versión
+
+- **Los problemas de esta app van a [esta versión](https://github.com/catmona/ffpr-recompiled)**, no al proyecto original.
+- [`FORK.md`](FORK.md), en inglés, dice en qué se diferencia de la original, cómo sigue sus versiones y cómo se compila y se prueba.
+- Con [RecompLauncher](https://recomplauncher.com), añade esta app a mano a su biblioteca: su lista solo conoce la original.
+- Sin relación con Valve, Steam ni Square Enix. Casi todo lo que añade esta versión se escribió con ayuda de una IA (Claude, de Anthropic).
+  Las licencias y los créditos son los de la original, más abajo.
+
+---
+
+# La original: FFPR Recomp
+
+Lo que sigue es el README de la original, con los nombres y los sitios de esta app donde cambian.
 
 Versión no oficial para **Android** de los seis **Final Fantasy Pixel Remaster** (los de PC, de Steam). La app recompila el código
 de cada juego a ARM64 en el propio aparato y hace para el juego lo que haría Windows: ventanas, archivos, hilos, sonido, mandos y
@@ -34,11 +87,11 @@ Solo se ha visto funcionar con gráficas Adreno: en las que no leen las texturas
 deberían abrirse, gastando más memoria.
 
 1. Instala `FFPR-Recomp-VERSIÓN.apk`, de la
-   [última versión](https://github.com/ElKiro1311/ffpr-recompiled/releases/latest).
+   [lista de versiones de esta app](https://github.com/catmona/ffpr-recompiled/releases).
 2. Copia la carpeta de tu instalación de PC al aparato, a una tarjeta o a un USB: la que tiene `FINAL FANTASY….exe` junto a su
    carpeta `_Data`. Cada juego ocupa entre 0,4 y 1 GB.
 3. Abre la app, toca **Añadir un juego** y elige esa carpeta. Si lo prefieres, cópiala por USB directamente en
-   `Android/data/org.ffpr.android/files/games/CUALQUIER_NOMBRE/`.
+   `Android/data/org.ffpr.android.steam/files/games/CUALQUIER_NOMBRE/`.
 4. Toca el juego. La primera vez tarda más: la app recompila el código y guarda el resultado, unos 90 MB por juego.
 
 Una sola app lleva los seis juegos. Si solo tienes uno, añade solo ese.
@@ -47,14 +100,14 @@ Una sola app lleva los seis juegos. Si solo tienes uno, añade solo ese.
 *FF6PR Recomp*, cada uno con el dibujo que trae tu propia copia. Un lanzador de juegos también puede abrir uno directamente:
 
 ```sh
-am start -n org.ffpr.android/.Launcher --es play "FINAL FANTASY IV"
+am start -n org.ffpr.android.steam/org.ffpr.android.Launcher --es play "FINAL FANTASY IV"
 ```
 
 **Partidas.** **Traer partidas de PC** toma la carpeta `Documentos\My Games\FINAL FANTASY … PR` de tu PC y guarda en otra carpeta,
 al lado, las que hubiera en el aparato. **Copiar partidas a una carpeta** es el camino de vuelta. Hazlo antes de desinstalar la app:
 Android borra con ella sus juegos y sus partidas.
 
-**Partidas en la nube.** Con [RecompLauncher](https://recomplauncher.com) en el mismo aparato, sus partidas en la nube funcionan sin
+**Partidas en la nube.** Con [RecompLauncher](https://recomplauncher.com) en el mismo aparato y esta app en su biblioteca, sus partidas en la nube funcionan sin
 configurar nada: la app lleva la «puerta de partidas» de RecompLauncher, que deja solo a RecompLauncher (comprueba su nombre y su
 firma) copiar las partidas de los seis juegos, y nada más, mientras no hay ningún juego abierto.
 
@@ -62,21 +115,6 @@ firma) copiar las partidas de los seis juegos, y nada más, mientras no hay ning
 **Logros**. Las metas son las del propio juego. Con una partida traída de un PC, los que la partida demuestra llegan al
 cargarla o tras su siguiente escena. Lo que solo contaba Steam, los monstruos derrotados y (del I al III) los guiles, empieza de cero,
 salvo que inicies sesión en Steam. Desinstalar la app los borra, y **Copiar partidas a una carpeta** no se los lleva.
-
-**Steam (opcional).** **Steam: iniciar sesión**, junto a **Logros**, conecta la app con tu cuenta de Steam, con un código QR para la
-app de Steam o con tu nombre, tu contraseña y Steam Guard. Desde entonces:
-
-- Lo que consigues jugando va a Steam. Lo que tenías de antes, o llega con una partida que cargas, espera tu respuesta en la lista de
-  juegos: *¿Enviar N logros a Steam?* La respuesta vale para esos, y otra partida pregunta de nuevo. La app solo añade: no quita nada,
-  y no envía nada de un juego que la cuenta no tenga.
-- Mientras un juego está en pantalla, Steam cuenta tus horas. Si tu cuenta está jugando en otro aparato, la app no se mete.
-- Los monstruos, y del I al III los guiles, siguen desde el número que tiene Steam.
-- Sin conexión se juega como siempre, y lo que consigas espera en el aparato.
-
-Esta conexión es de este proyecto, **no es el cliente de Valve**, y usarla es decisión tuya. Sin iniciar sesión, la app nunca se
-conecta a internet. La contraseña va a Steam y no se guarda. La app guarda el nombre de la cuenta y una clave de acceso, cifrada con
-una clave del aparato, y **Cerrar sesión** las borra; también puedes quitar el aparato en Steam, en tus dispositivos autorizados. No están en las copias de seguridad, ni en **Copiar partidas**, ni en el
-registro exportado, ni en las partidas de RecompLauncher.
 
 **Controles.** Los mandos funcionan, y los juegos dibujan los botones del que uses. Sin mando aparece uno en la pantalla, y los
 menús se pueden tocar: el primer toque elige y el segundo acepta.
@@ -113,5 +151,5 @@ de RecompLauncher (`RecompSaveDoor.java`, de elripalda), con licencia GNU GPL 3.
 GPL 3.0, y todo su código está en este repositorio. Sale de
 **[No, I'm not a Human for Android](https://github.com/zwaetschge/no-im-not-a-human-android)**, de zwaetschge.
 
-Para avisar de un problema, abre un [aviso aquí](https://github.com/ElKiro1311/ffpr-recompiled/issues), en español o en inglés: di qué
+Para avisar de un problema, abre un [aviso aquí](https://github.com/catmona/ffpr-recompiled/issues), en español o en inglés: di qué
 aparato y qué juego, y adjunta lo que guarda **Exportar registro**.

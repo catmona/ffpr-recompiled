@@ -1,6 +1,6 @@
 # FFPR Recomp: notes for whoever changes the code
 
-Read `README.md` first. The games: six Unity 2019.4.26f1 builds for Windows x86-64 (IL2CPP, metadata 24), with the same engine.
+Read `README.md` first. This is a fork: `FORK.md` says what is ours and how the original's releases come in. The games: six Unity 2019.4.26f1 builds for Windows x86-64 (IL2CPP, metadata 24), with the same engine.
 Each one loads five modules: the `.exe` (0x140000000), `UnityPlayer.dll` (0x180000000), `GameAssembly.dll` (0x182000000),
 `DiskUtilsWinAPI.dll` (0x185000000) and `sead.dll` (0x186000000).
 
@@ -34,7 +34,7 @@ Each one loads five modules: the `.exe` (0x140000000), `UnityPlayer.dll` (0x1800
 | `runtime/src/wasapi.c`, `xinput.c`, `ime.c`, `steam.c` | Sound, gamepads, text box, Steam that says it is not there |
 | `runtime/src/achievements.c`, `Achievements.java` | The progress and the achievements that a Steam client would remember. The goals are read from the game |
 | `SteamSync.java` | What goes to Steam and when, for the six games; its thread does all the work. `SteamLink` is one connection, `SteamLogin` one attempt to sign in, `SteamWire` the messages, `SteamSocket` the WebSocket, `SteamNet` TLS, `SteamStore` what is remembered, `QrCode`. None of them uses Android, so a PC can run them against a server of its own |
-| `Steam.java`, `SteamActivity.java` | The same in the app: the token under the Keystore, the question, the page. The files are in `no_backup/steam/`. `<app id>.txt` holds the counts that Steam has; `W64_STEAM_COUNTS` names it, and `w64_stat_get` gives the game that number and what was counted here since |
+| `Steam.java`, `SteamActivity.java` | The same in the app: the token under the Keystore, the question, the page. `Achievements.of` adds what the account has to the list, and the guide gets its goals from there. The files are in `no_backup/steam/`. `<app id>.txt` holds the counts that Steam has; `W64_STEAM_COUNTS` names it, and `w64_stat_get` gives the game that number and what was counted here since |
 | `runtime/src/guide.c`, `Guide*.java`, `assets/guide/` | The guide of the second screen (see "The guide"): what the game says of the progress, what to say of it, how it looks, our own data |
 | `runtime/src/failure.c`, `gfx/dxvk/hp_why.h`, `Failure.java` | Why a game did not get to its first image, and the notice of the list |
 | `runtime/src/modules_lazy.c`, `w64_jit.c` | Loads the modules, asks for the translation of what is called |
