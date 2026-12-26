@@ -9,6 +9,7 @@
  *   message (txt)    line by line, by its key: what only the game has stays
  *   table (csv)      the same, and only the tables of what things look like (..._asset)
  *   picture (png)    of the same size (packs.c)
+ * What it is, is what the game has at that address, whatever the ending of the pack's file says. Letters are UTF-8 or the file is refused.
  */
 #include "packs.h"
 #include <stdint.h>
@@ -17,6 +18,20 @@
 #include <string.h>
 
 static const char *skip_mark(const char *s, size_t *n) { if (*n >= 3 && !memcmp(s, "\xEF\xBB\xBF", 3)) { *n -= 3; return s + 3; } return s; }
+
+static int letters(const char *s, size_t n)                    /* UTF-8, and nothing that only looks like it */
+{
+    const uint8_t *p = (const uint8_t *)s, *e = p + n;
+    while (p < e) {
+        uint32_t u = *p, k = u < 0x80 ? 0 : u >> 5 == 6 ? 1 : u >> 4 == 14 ? 2 : u >> 3 == 30 ? 3 : 4;
+        if (k > 3 || (size_t)(e - p) <= k) return 0;
+        if (k) u &= 0x3Fu >> k;
+        for (uint32_t i = 1; i <= k; i++) { if (p[i] >> 6 != 2) return 0; u = u << 6 | (p[i] & 0x3F); }
+        if ((k == 1 && u < 0x80) || (k == 2 && (u < 0x800 || u >> 11 == 27)) || (k == 3 && (u < 0x10000 || u > 0x10FFFF))) return 0;
+        p += k + 1;
+    }
+    return 1;
+}
 
 /* ---- json ---- */
 typedef struct { const char *s; uint32_t n; } word_t;          /* a text with its quotes, a number, true, or one of { } [ ] : , */
@@ -219,6 +234,19 @@ static int merge(const char *game, size_t n, const char *pack, size_t m, int csv
     return PACK_TAKEN;
 }
 
+/* What the game has at the address: the ending that a file of a pack for it has. */
+static const char *kind_of(const char *s, size_t n)
+{
+    size_t i = 0, end;
+    while (i < n && (s[i] == ' ' || s[i] == '\t' || s[i] == '\r' || s[i] == '\n')) i++;
+    if (i < n && (s[i] == '{' || s[i] == '[')) return "json";
+    if (n > 3 && !memcmp(s, "id,", 3)) return "csv";
+    for (i = 0; i < n; i = end + 1) {
+        const char *e = memchr(s + i, '\n', n - i); end = e ? (size_t)(e - s) : n;
+        if (memchr(s + i, '\t', end - i)) return "txt";
+    }
+    return "";
+}
 static int ends(const char *s, const char *end) { size_t a = strlen(s), b = strlen(end); return a >= b && !strcmp(s + a - b, end); }
 
 /* address: without the ending, in small letters. PACK_TAKEN: *out has the bytes, to be freed. PACK_REFUSED: *why says it in one word. */
@@ -228,6 +256,8 @@ int w64_packs_judge(const char *address, const char *ext, const char *game, size
     *out = NULL; *out_n = 0; *why = "kind";
     game = skip_mark(game, &n); pack = skip_mark(pack, &m);
     if (n == m && !memcmp(game, pack, n)) return PACK_SAME;
+    if (!letters(pack, m)) { *why = "broken"; return PACK_REFUSED; }
+    if (strcmp(kind_of(game, n), ext)) { if (!strcmp(ext, "csv")) *why = "table"; return PACK_REFUSED; }
     if (!strcmp(ext, "txt")) return merge(game, n, pack, m, 0, out, out_n, why);
     if (!strcmp(ext, "csv")) {
         size_t a = first_line(game, n), b = first_line(pack, m);

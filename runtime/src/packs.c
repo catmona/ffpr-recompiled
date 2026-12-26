@@ -227,13 +227,15 @@ static uint64_t instead_of(uint64_t o, int file, uint64_t *tex)
     return made;
 }
 
-/* ours in place of theirs; the texture of a sprite of ours */
-static struct { uint64_t ours, theirs, tex; } *g_swap; static int g_nswap, g_swaps;
+/* ours in place of theirs; the texture of a sprite of ours. The collector does not see this list, so each has a handle. */
+static struct { uint64_t ours, theirs, tex; uint32_t held[3]; } *g_swap; static int g_nswap, g_swaps;
+static uint32_t hold(uint64_t o) { API(gchandle_new); return o ? (uint32_t)w64_call(C, f_gchandle_new, 2, o, (uint64_t)0) : 0; }
+static void let_go(uint32_t h) { API(gchandle_free); if (h) w64_call(C, f_gchandle_free, 1, (uint64_t)h); }
 
 /* Looks at what has changed in completeAssetDic since the last time. */
 static void look(uint64_t self)
 {
-    static uint64_t *known, spent; static int places, last_version = -1, set, taken;
+    static struct { uint64_t value, key; } *known; static uint64_t spent; static int places, last_version = -1, set, taken;
     API(gc_disable); API(gc_enable);
     uint64_t d = field(C, self, "completeAssetDic"), e = field(C, d, "entries");
     int n = e ? (int)(uint32_t)field(C, d, "count") : 0, version = d ? (int)(uint32_t)field(C, d, "version") : 0, did = 0;
@@ -241,18 +243,19 @@ static void look(uint64_t self)
     if (!e || version == last_version) return;
     uint64_t t0 = w64_now_ns();
     if (!set) { set = 1; m_set = method_of(C, class_of_object(C, d), "set_Item", 2); if (!m_set) w64_log("[packs] nothing can be put in its place"); }
-    if (n > places) { uint64_t *m = realloc(known, (size_t)(n + 4096) * 8); if (!m) return; memset(m + places, 0, (size_t)(n + 4096 - places) * 8); known = m; places = n + 4096; }
+    if (n > places) { void *m = realloc(known, (size_t)(n + 4096) * sizeof *known); if (!m) return; known = m; memset(known + places, 0, (size_t)(n + 4096 - places) * sizeof *known); places = n + 4096; }
     w64_call(C, f_gc_disable, 0);                             /* what is made here is only held from here */
     for (int i = 0; i < n && m_set; i++) {                    /* { hash, next, key, value } */
         uint64_t x = field(C, d, "entries") + 32 + 24 * (uint64_t)i, o = (int)rd32(x) < 0 ? 0 : rd64(x + 16), key = rd64(x + 8);
-        if (o == known[i]) continue;
-        for (int j = 0; known[i] && j < g_nswap; j++) if (g_swap[j].ours == known[i]) {        /* the game has dropped one of ours */
+        if (o == known[i].value && key == known[i].key) continue;          /* (one may lie where another one lay) */
+        for (int j = 0; known[i].value && j < g_nswap; j++) if (g_swap[j].ours == known[i].value) {        /* the game has dropped one of ours */
             void *a[1] = { (void *)(uintptr_t)g_swap[j].theirs };
             invoke(C, g_drop, self, a, NULL); drop(g_swap[j].ours); drop(g_swap[j].tex);
+            for (int k = 0; k < 3; k++) let_go(g_swap[j].held[k]);
             g_swap[j] = g_swap[--g_nswap];
             break;
         }
-        known[i] = o;
+        known[i].value = o; known[i].key = key;
         int len = o && key ? (int)rd32(key + 16) : 0; char name[400];
         if (len <= 0 || len >= (int)sizeof name) continue;
         for (int j = 0; j < len; j++) { unsigned u = rd16(key + 20 + 2 * (uint64_t)j); name[j] = u < 128 ? (char)u : '?'; }
@@ -265,7 +268,8 @@ static void look(uint64_t self)
         void *a[2] = { (void *)(uintptr_t)key, (void *)(uintptr_t)ours }; int failed;
         invoke(C, m_set, d, a, &failed);
         if (failed) { drop(ours); drop(tex); continue; }
-        g_swap[g_nswap].ours = known[i] = ours; g_swap[g_nswap].theirs = o; g_swap[g_nswap++].tex = tex;
+        g_swap[g_nswap].ours = known[i].value = ours; g_swap[g_nswap].theirs = o; g_swap[g_nswap].tex = tex;
+        g_swap[g_nswap].held[0] = hold(ours); g_swap[g_nswap].held[1] = hold(o); g_swap[g_nswap++].held[2] = hold(tex);
         did++;
     }
     w64_call(C, f_gc_enable, 0);
@@ -296,7 +300,7 @@ void w64_packs_poll(CPU *c)
     if (on < 0) on = list();
     if (!on || hp_present_count() < 2 || !api("il2cpp_domain_get")) return;       /* (an image: the engine has started) */
     inside = 1; on = 0; C = c;
-    if (!ready()) w64_log("[packs] this game has not all that it takes");
+    if (!ready()) { w64_log("[packs] this game has not all that it takes"); lacks("packs"); }
     else { wr64(g_update, w64_hostfn("packs_update", update)); w64_log("[packs] on, %d files", g_nfile); }
     inside = 0;
 }
