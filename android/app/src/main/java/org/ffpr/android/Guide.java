@@ -51,6 +51,8 @@ final class Guide {
     static final class Screen {
         /** false: no save is loaded, or the game has no guide yet. */
         boolean ready;
+        /** The number of the place where the party is, also while the game has not named it. */
+        int area = -1;
         /** A last chance is on. */
         boolean last;
         int level;
@@ -427,7 +429,7 @@ final class Guide {
         learned = set(o, "a");
         bag = set(o, "i");
         map = o.getInt("map");
-        area = o.getInt("area");
+        area = s.area = o.getInt("area");
 
         cards(s);
         List<Missing> last = new ArrayList<>();
