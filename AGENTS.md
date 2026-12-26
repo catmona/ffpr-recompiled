@@ -35,6 +35,7 @@ Each one loads five modules: the `.exe` (0x140000000), `UnityPlayer.dll` (0x1800
 | `runtime/src/achievements.c`, `Achievements.java` | The progress and the achievements that a Steam client would remember. The goals are read from the game |
 | `SteamSync.java` | What goes to Steam and when, for the six games; its thread does all the work. `SteamLink` is one connection, `SteamLogin` one attempt to sign in, `SteamWire` the messages, `SteamSocket` the WebSocket, `SteamNet` TLS, `SteamStore` what is remembered, `QrCode`. None of them uses Android, so a PC can run them against a server of its own |
 | `Steam.java`, `SteamActivity.java` | The same in the app: the token under the Keystore, the question, the page. The files are in `no_backup/steam/`. `<app id>.txt` holds the counts that Steam has; `W64_STEAM_COUNTS` names it, and `w64_stat_get` gives the game that number and what was counted here since |
+| `runtime/src/guide.c`, `Guide*.java`, `assets/guide/` | The guide of the second screen (see "The guide"): what the game says of the progress, what to say of it, how it looks, our own data |
 | `runtime/src/failure.c`, `gfx/dxvk/hp_why.h`, `Failure.java` | Why a game did not get to its first image, and the notice of the list |
 | `runtime/src/modules_lazy.c`, `w64_jit.c` | Loads the modules, asks for the translation of what is called |
 | `runtime/src/tour.c` | Only in the test build: goes to any map, battle or scene |
@@ -62,6 +63,26 @@ x86-64 keeps loads and stores in order between threads, and ARM64 does not. The 
 - An access that crosses 16 bytes raises SIGBUS with these instructions; `w64_jit_misaligned` does it by hand.
 
 `W64_JIT_ORDER=0` turns the order off (to see whether a fault comes from it), and `2` uses LDAR/STLR.
+
+## The guide
+
+Off unless the player turns it on (`Launcher.PREF_GUIDE`). While it is off, `Deck` opens no data and shows no tab, and `guide.c` asks the
+game nothing. `guide.c` says how far the player is, and that no save is loaded until the opening scene is over and the party has walked;
+`Guide.java` works out what to say (no Android in it, so that it runs on a PC),
+`GuideView.java` draws it and `GuideArt.java` has the drawings. All of it is ours: no text, name or picture of the games. The names of
+places and things that it shows come from the running game, and only those that the player has met. Only `answer` of a hint may name a place.
+An achievement that names somebody or something of the story has a second text without the name until it is earned (`ach_…_unmet`).
+
+`assets/guide/ff<n>.json`: numbers and our sentences in both languages. A key is only there when the game has some of it.
+
+| Key | What |
+|---|---|
+| `places` | `[area, its name in the game (number or key), story flag of the visit (or several), drawing (GuideArt.place), flag that closes it]`, in the order of the story |
+| `chests`, `hidden` | `[treasure flag, area, map, x, y]`, in pixels of the game's map from its upper left corner; without a spot when a person has it |
+| `later` | `[[story flags], [treasure flags]]`: these can only be reached once all those flags are on |
+| `hints` | Shown from `from` until `until`: a nudge (`first`) and the `answer`. `areas`: where it comes before the others; `optional`: only there. A number is a flag of the story, `["w", 926, 927]` one of these words (`Guide.has` has the letters) |
+| `cards`, `warnings`, `sea`, `lost` | The parts of the story, what can be missed in them and until when, the enemies of the sea, and what is in the chests that can be lost |
+| `say` | Our words for counts and goals: one and many, `{n}` is the number |
 
 ## Testing
 
