@@ -131,6 +131,7 @@ void w64_failure_presented(void);
 void w64_failure_away(int away);
 void w64_failure_closed(void);
 extern void (*w64_failure_show)(void);        /* called when there is something to tell the player */
+extern void (*w64_first_image)(void);         /* called once, when the game shows an image */
 
 /* ---- progress and achievements (achievements.c): what a Steam client would remember ---- */
 int  w64_stat_get(const char *name, int *value);              /* 0 = it was never set. With a sign-in, what the account has of a count */

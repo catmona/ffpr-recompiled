@@ -142,6 +142,15 @@ public class GameActivity extends SDLActivity {
         super.onStop();
     }
 
+    private Opening opening;
+    /** Called by android_main.c when the game shows its first image. */
+    void firstImage() {
+        runOnUiThread(() -> {
+            if (opening != null) mLayout.removeView(opening);
+            opening = null;
+        });
+    }
+
     /** Called by android_main.c when the game gives an achievement, or several at once (a save brought from a PC): the first is named.
      *  count 0: only some that the list had, earned again. If they are new on Steam, SteamSync says so (Steam.won). */
     void achievementEarned(String name, int goal, int count) {
@@ -275,6 +284,8 @@ public class GameActivity extends SDLActivity {
         getWindow().setNavigationBarColor(Color.TRANSPARENT);
         askFor60Hz();
         showTouchPad();
+        if (running != null) mLayout.addView(opening = new Opening(this, running), mLayout.indexOfChild(mSurface) + 1,
+                new RelativeLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         if (getSharedPreferences(Launcher.PREFS, MODE_PRIVATE).getBoolean(Launcher.PREF_DECK, false)) deck = new Deck(this);
         getSystemService(InputManager.class).registerInputDeviceListener(padWatch, null);
         VulkanDriverManager.Config vk = VulkanDriverManager.load(this, Launcher.PREFS);

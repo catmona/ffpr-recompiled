@@ -14,6 +14,7 @@
 #include <unistd.h>
 
 void (*w64_failure_show)(void);
+void (*w64_first_image)(void);
 
 enum { PENDING, CLOSED, DEVICE };
 
@@ -108,6 +109,7 @@ void w64_failure_presented(void)
 {
     if (__atomic_load_n(&g_image, __ATOMIC_RELAXED) || __atomic_exchange_n(&g_image, 1, __ATOMIC_ACQ_REL)) return;
     w64_log("[failure] first image");
+    if (w64_first_image) w64_first_image();
     pthread_mutex_lock(&g_mu);
     if (g_on) {
         char p[1200];

@@ -12,6 +12,8 @@ ask for the internet and for Steam logins (pull request 3, 2026-12-25). So the s
 |---|---|---|
 | Two more kinds of the corner notice: a last chance (an hourglass, larger), and what waits for an answer for Steam. The notice itself is the original's since 0.5.1-alpha | `Note`, `warn` and the second number of `size` in `EarnedNotice.java`; `notice()`, `lastChance`, `sayEarned` and `steamChanged` in `GameActivity.java` | The last chance with the guide, Steam's no |
 | The guide | `Guide*.java`, `runtime/src/guide.c`, `assets/guide/`, `ic_hourglass.xml`, and its part of `Deck.java` and `DeckView.java` | Yes, one game at a time |
+| The movements of the second screen, and the map's picture before the game's own image is bright again | `Motion.java`, `DeckView.java`, `runtime/src/deck.c` | To be offered (branch `motion`) |
+| The number and the name of a game on the black while it opens | `Opening.java`, `firstImage` in `GameActivity.java`, `first_image` in `android_main.c`, `w64_first_image` in `runtime/src/failure.c` | Not offered yet; the number is of our start screen |
 | The start screen and its pages | `Page.java`, `Home.java`, `*Page.java`, `Question.java`, `Library.java`, `Copying.java`, `Scene.java`, `PageArt.java`, `res/values*/pages.xml`, and what they took out of `Launcher.java` | No |
 | The Steam sign-in | `Steam*.java`, `QrCode.java`, the permission INTERNET, most of what changed in `runtime/src/achievements.c` | No |
 | The colour behind the icon, so that the two apps look different side by side | `res/drawable/ic_launcher_background.xml` | No |

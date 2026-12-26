@@ -355,19 +355,28 @@ static void text_input_java(int on)
     (*env)->DeleteLocalRef(env, cls);
     (*env)->DeleteLocalRef(env, act);
 }
-/* The game has failed. One opened by a shortcut or a front end has no list under it to go back to: GameActivity brings it.
- * Called on whichever thread ends the game, usually one of the game's own: SDL_GetAndroidJNIEnv attaches it to Java. */
-static void game_failed(void)
+/* Calls a method of GameActivity that takes nothing. */
+static void tell_java(const char *method)
 {
     JNIEnv *env = SDL_GetAndroidJNIEnv();
     jobject act = SDL_GetAndroidActivity();
     if (!env || !act) return;
     jclass cls = (*env)->GetObjectClass(env, act);
-    jmethodID m = (*env)->GetMethodID(env, cls, "gameFailed", "()V");
+    jmethodID m = (*env)->GetMethodID(env, cls, method, "()V");
     if (m) (*env)->CallVoidMethod(env, act, m);
     if ((*env)->ExceptionCheck(env)) (*env)->ExceptionClear(env);
     (*env)->DeleteLocalRef(env, cls);
     (*env)->DeleteLocalRef(env, act);
+}
+/* The game has failed. One opened by a shortcut or a front end has no list under it to go back to: GameActivity brings it.
+ * Called on whichever thread ends the game, usually one of the game's own: SDL_GetAndroidJNIEnv attaches it to Java. */
+static void game_failed(void) { tell_java("gameFailed"); }
+/* ---- the first image of the game: GameActivity takes away what stands on the black before it ---- */
+static uint32_t g_image_event;
+static void first_image(void)                       /* (a thread of the game, as above) */
+{
+    SDL_Event e = { .user = { .type = g_image_event } };
+    SDL_PushEvent(&e);
 }
 /* ---- an achievement: GameActivity says so (runtime/src/achievements.c) ---- */
 static uint32_t g_earned_event;
@@ -544,6 +553,8 @@ __attribute__((visibility("default"))) int SDL_main(int argc, char *argv[])
     pad_publish();
     g_text_event = SDL_RegisterEvents(1);
     w64_text_input = text_input;
+    g_image_event = SDL_RegisterEvents(1);
+    w64_first_image = first_image;
     g_earned_event = SDL_RegisterEvents(1);
     w64_achievement_earned = achievement_earned;
 
@@ -585,6 +596,7 @@ __attribute__((visibility("default"))) int SDL_main(int argc, char *argv[])
             break;
         default:
             if (e.type == g_text_event) text_input_java(e.user.code);
+            else if (e.type == g_image_event) tell_java("firstImage");
             else if (e.type == g_earned_event) achievement_earned_java(e.user.data1, (int)(intptr_t)e.user.data2, e.user.code);
             break;
         }
