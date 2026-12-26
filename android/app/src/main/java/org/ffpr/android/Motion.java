@@ -1,5 +1,6 @@
 package org.ffpr.android;
 
+import android.animation.ValueAnimator;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.view.animation.AnimationUtils;
@@ -31,7 +32,8 @@ final class Motion {
         float t = even(since, length);
         return t * t * (3 - 2 * t);
     }
-    private static float even(long since, int length) { return since == 0 ? 1 : Math.max(0, Math.min(1, (now() - since) / (float) length)); }
+    /** (When the player has removed the animations in the settings of Android, every movement is at its end from its start.) */
+    private static float even(long since, int length) { return since == 0 || !ValueAnimator.areAnimatorsEnabled() ? 1 : Math.max(0, Math.min(1, (now() - since) / (float) length)); }
 
     static int mix(int a, int b, float k) {
         float i = 1 - k;
