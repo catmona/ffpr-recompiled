@@ -159,7 +159,12 @@
     </plurals>
     <string name="guide_not_met">sin encontrar</string>
     <string name="guide_found">%1$d de %2$d abiertos</string>
+    <plurals name="guide_found_later">
+        <item quantity="one">%1$d de %2$d abiertos, %3$d más adelante</item>
+        <item quantity="other">%1$d de %2$d abiertos, %3$d más adelante</item>
+    </plurals>
     <string name="guide_of">%1$d de %2$d</string>
+    <string name="guide_of_later">%1$d de %2$d, %3$d más tarde</string>
     <string name="guide_of_chests">%1$d de %2$d cofres</string>
     <plurals name="guide_hidden">
         <item quantity="one">%d cosa oculta</item>
@@ -171,6 +176,10 @@
     </plurals>
     <string name="guide_both_left">Quedan %1$s y %2$s</string>
     <string name="guide_found_hidden">%1$d de %2$d encontradas</string>
+    <plurals name="guide_found_hidden_later">
+        <item quantity="one">%1$d de %2$d encontradas, %3$d más adelante</item>
+        <item quantity="other">%1$d de %2$d encontradas, %3$d más adelante</item>
+    </plurals>
     <string name="guide_of_hidden">%1$d de %2$d ocultas</string>
     <string name="guide_of_hidden_things">%1$d de %2$d cosas ocultas</string>
     <plurals name="guide_hidden_later">

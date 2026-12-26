@@ -130,8 +130,9 @@ final class Guide {
     private final List<Nudge> nudges = new ArrayList<>();
     private final List<Chest> chests = new ArrayList<>();
     private final List<Site> sites = new ArrayList<>();
-    /** For the chests that are not open to the party from the start: the flags of the story that are all on once they are. */
-    private final Map<Integer, int[]> ways = new HashMap<>();
+    /** For the chests that are not open to the party at all times: the ways to them. Each has the flags of the story that are all on once it is
+        open, and those that are all on once it is shut again (none: it stays open). */
+    private final Map<Integer, List<int[][]>> ways = new HashMap<>();
     private final Map<Integer, Thing> things = new HashMap<>();
     private final Set<Integer> sea = new HashSet<>();
     private final JSONObject say;
@@ -206,7 +207,11 @@ final class Guide {
             sites.add(s);
         }
         a = rows(o, "later");
-        for (int i = 0; i < a.length(); i++) for (int f : numbers(a.getJSONArray(i).getJSONArray(1))) ways.put(f, numbers(a.getJSONArray(i).getJSONArray(0)));
+        for (int i = 0; i < a.length(); i++) {
+            JSONArray l = a.getJSONArray(i);
+            int[][] way = { numbers(l.getJSONArray(0)), l.length() > 2 ? numbers(l.getJSONArray(2)) : new int[0] };
+            for (int f : numbers(l.getJSONArray(1))) ways.computeIfAbsent(f, k -> new ArrayList<>()).add(way);
+        }
         a = rows(o, "lost");
         for (int i = 0; i < a.length(); i++) {
             JSONArray l = a.getJSONArray(i);
@@ -350,8 +355,10 @@ final class Guide {
     }
     /** Whether the party can get to that chest at all by now. */
     private boolean open(int chest) {
-        int[] way = ways.get(chest);
-        return way == null || on(way);
+        List<int[][]> all = ways.get(chest);
+        if (all == null) return true;
+        for (int[][] way : all) if (on(way[0]) && !past(way[1])) return true;       // (any of them will do)
+        return false;
     }
     /** In its time and at its place, whether or not something is missing. */
     private boolean near(Warning w) {
