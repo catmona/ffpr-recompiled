@@ -446,15 +446,16 @@ final class DeckView extends View {
         w += write(c, clock, head.right - pad - w - 4 * u, base, 4.2f * u, INK, false, 1, head.width());
         float k = appear(titleAt);
         write(c, k < 0.5f ? lastTitle : title, head.left + pad, base, 4.4f * u, Motion.faded(GOLD, Math.abs(2 * k - 1)), true, -1, head.width() - w - 12 * u);
-        drawBar(c);
         k = appear(sheetAt);
         if (sheet == GUIDE) {
             box(c, page, 4, 0, guide.last() ? 1 : 0);
             layer(c, page, k);
             speak(c, GUIDE, page);
             c.restore();
+            drawBar(c);
             return;
         }
+        drawBar(c);
         drawParty(c);
         if (tab == GUIDE && notedOf != guide.changed) {  // (it is as high as what it says)
             notedOf = guide.changed;
