@@ -113,6 +113,7 @@ static void XInputGetBatteryInformation_(CPU *c) { uint32_t i = AU(0); if (i > 3
 static const char HID_NAME[] = "Controller (XBOX 360 For Windows)";
 static const uint8_t g_preparsed[64] __attribute__((aligned(16)));
 
+uint16_t w64_pad_buttons(void) { return g_pads[0].buttons; }                  /* XInput bits, as the game sees them */
 int w64_pad_connected(int i) { return i >= 0 && i < 4 && g_pads[i].connected; }
 int w64_hid_index(uint64_t h) { return (h & ~3ull) == HID_HANDLE ? (int)(h & 3) : -1; }
 uint64_t w64_hid_raw(int i) { return HID_RAW + (unsigned)i; }

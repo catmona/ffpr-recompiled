@@ -29,6 +29,7 @@
     <string name="speed_on">Avance rápido %1$s</string>
     <string name="speed_off">%1$s otra vez para parar</string>
     <string name="opt_logos">Saltar los logotipos al abrir un juego</string>
+    <string name="opt_run">Correr también en el mapa del mundo (como en los pueblos: con B, o andar con él si siempre corres)</string>
     <string name="opt_deck">Modo de dos pantallas</string>
     <string name="opt_deck_help">El juego en la pantalla de arriba; el mapa, tu grupo, los objetos y las ayudas en la otra. Vale para los seis juegos. Elígelo antes de abrir uno.</string>
     <string name="deck_map">Mapa</string>
