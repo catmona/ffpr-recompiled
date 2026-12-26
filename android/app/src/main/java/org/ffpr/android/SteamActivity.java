@@ -89,7 +89,7 @@ public class SteamActivity extends Activity {
         status = text(18, ACCENT);
         hint = text(14, FG);
         qr = new ImageView(this);
-        LinearLayout.LayoutParams at = new LinearLayout.LayoutParams(dp(232), dp(232));
+        LinearLayout.LayoutParams at = new LinearLayout.LayoutParams(dp(184), dp(184));
         at.gravity = Gravity.CENTER_HORIZONTAL;
         col.addView(qr, at);
         inApp = button(R.string.steam_in_app, this::openInApp);
@@ -107,6 +107,8 @@ public class SteamActivity extends Activity {
         check = button(R.string.steam_check, () -> sync.check());
         out = button(R.string.steam_out, () -> sync.signOut());
         text(12, DIM).setText(R.string.steam_what);
+        down(showQr, name, password, enter);
+        down(code, sendCode, cancel);
 
         ScrollView sv = new ScrollView(this);
         sv.setFillViewport(true);
@@ -146,6 +148,11 @@ public class SteamActivity extends Activity {
         }
     }
 
+    /** The way of the pad: by itself it jumps over the fields. */
+    private static void down(View... vs) {
+        for (View v : vs) if (v.getId() == View.NO_ID) v.setId(View.generateViewId());
+        for (int i = 1; i < vs.length; i++) { vs[i - 1].setNextFocusDownId(vs[i].getId()); vs[i].setNextFocusUpId(vs[i - 1].getId()); }
+    }
     private static void show(boolean on, View... vs) { for (View v : vs) v.setVisibility(on ? View.VISIBLE : View.GONE); }
 
     private void render() {

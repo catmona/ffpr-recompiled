@@ -23,6 +23,7 @@ final class SteamNet implements SteamLink.Net {
         c.setConnectTimeout(WAIT_MS);
         c.setReadTimeout(WAIT_MS);
         c.setRequestProperty("User-Agent", "Mozilla/5.0");
+        c.setRequestProperty("Connection", "close");            // (Android would keep it open for minutes, for a next question)
         try (InputStream in = c.getInputStream()) {
             ByteArrayOutputStream out = new ByteArrayOutputStream();
             byte[] b = new byte[8192];
