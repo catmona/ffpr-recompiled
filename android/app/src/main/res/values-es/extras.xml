@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="page_extras">Extras</string>
+    <string name="page_extras_open">Extras: avance rápido y más</string>
+    <string name="extras_when">Desde el próximo inicio de un juego</string>
+    <string name="extras_speed">Avance rápido</string>
+    <string name="extras_speed_what">Mantén un botón, o púlsalo para seguir rápido. En combate, los enemigos también.</string>
+    <string name="extras_logos">Saltar los logotipos</string>
+    <string name="extras_logos_what">El juego se abre en su título.</string>
+    <string name="extras_run">Correr por el mundo</string>
+    <string name="extras_run_what">Como en los pueblos: con B corres, o andas si siempre corres.</string>
+    <string name="extras_held">Mientras mantienes</string>
+    <string name="extras_tapped">Sí o no con una pulsación</string>
+    <string name="extras_battle">En combate</string>
+    <string name="extras_auto">En combate automático (el del juego es 1,5x)</string>
+    <string name="extras_not">No en menús, en minijuegos ni con un límite de tiempo.</string>
+    <string name="extras_button">Botón</string>
+    <string name="extras_no_button">Ninguno</string>
+    <string name="extras_which_held">Rápido mientras mantienes</string>
+    <string name="extras_which_tapped">Sí o no al pulsar</string>
+    <string name="extras_buttons_what">El mismo botón puede hacer las dos cosas. En menús y combates RT y LT hacen lo suyo, y en todas partes con Select. En la pantalla, Select es Back.</string>
+    <string name="speed_on">Avance rápido %1$s</string>
+    <string name="speed_off">%1$s otra vez para parar</string>
+</resources>

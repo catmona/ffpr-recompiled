@@ -2,6 +2,7 @@ package org.ffpr.android;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -16,6 +17,7 @@ import android.text.Layout;
 import android.text.StaticLayout;
 import android.text.TextPaint;
 import android.text.TextUtils;
+import android.util.Log;
 import android.view.GestureDetector;
 import android.view.MotionEvent;
 import android.view.View;
@@ -25,10 +27,11 @@ import java.text.NumberFormat;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * What the second screen shows: the party, and beside it the map (in battle, the enemies), the items or the helps
- * that the game itself offers. Everything is drawn here; only the picture of the map comes from the game.
+ * that the game itself offers; and the guide, where there is one. Everything is drawn here; only the picture of the map comes from the game.
  */
 final class DeckView extends View {
     interface Listener {
@@ -39,21 +42,26 @@ final class DeckView extends View {
         void onHide();
     }
 
-    private static final int MAP = 0, ITEMS = 1, KEYS = 2, HELPS = 3, HIDE = 4;
+    private static final int MAP = 0, ITEMS = 1, KEYS = 2, HELPS = 3, HIDE = 4, GUIDE = 5;
+    private static final int[] TABS = { MAP, ITEMS, KEYS, HELPS, HIDE }, GUIDED = { MAP, GUIDE, ITEMS, KEYS, HELPS, HIDE };
     static final int TOP = Color.rgb(34, 48, 150), BOTTOM = Color.rgb(8, 12, 64), EDGE = Color.rgb(214, 220, 240), INK = Color.WHITE, DIM = Color.rgb(160, 176, 224),
             GOLD = Color.rgb(255, 214, 110), GREEN = Color.rgb(112, 222, 126), BLUE = Color.rgb(112, 172, 255), RED = Color.rgb(255, 104, 96), SHADE = Color.argb(70, 255, 255, 255);
     private static final float[] RATES = { 0, 0.5f, 1, 2, 4 };
     private static final String PREF_FOES = "deck_foes";
+    /** Of the guide. Deck reads the level and the notice too. */
+    static final String PREF_LEVEL = "guide_level", PREF_NOTICE = "guide_notice", PREF_LARGE = "guide_large";
 
     private final Listener listener;
     private final SharedPreferences prefs;
     private final TextPaint pen = new TextPaint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG | Paint.LINEAR_TEXT_FLAG);
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG), line = new Paint(Paint.ANTI_ALIAS_FLAG), photo = new Paint();
     private final Typeface plain = Typeface.create("sans-serif", Typeface.NORMAL), strong = Typeface.create("sans-serif", Typeface.BOLD);
-    private final NumberFormat thousands = NumberFormat.getIntegerInstance();
+    private final NumberFormat thousands;
     private final Path arrow = new Path();
     private final OverScroller scroller;
     private final GestureDetector touch;
+    private final GuideView guide;
+    private volatile boolean guideFailed;           // the reader looks at it too
 
     private DeckState now = new DeckState();
     private List<DeckState.Item> items = new ArrayList<>(), keys = new ArrayList<>();
@@ -68,24 +76,42 @@ final class DeckView extends View {
     private long lastFrame, mapless;
 
     private float u;                                // 1 % of the short side
-    private final RectF head = new RectF(), body = new RectF(), party = new RectF(), bar = new RectF(), list = new RectF(), tmp = new RectF();
-    private final LinearGradient[] paints = new LinearGradient[4];
+    private final RectF head = new RectF(), body = new RectF(), party = new RectF(), bar = new RectF(), page = new RectF(), note = new RectF(), list = new RectF(), tmp = new RectF();
+    private final LinearGradient[] paints = new LinearGradient[6];
     private final List<RectF> buttons = new ArrayList<>();
     private final List<String> orders = new ArrayList<>();
 
+    /** The same window in the language of the app. WHY: Android gives a window on another screen the language of the device, also when the player
+     *  has chosen another one for this app. */
+    static Context speaking(Context window, Context app) {
+        Configuration c = new Configuration();
+        c.setLocales(app.getResources().getConfiguration().getLocales());
+        return window.createConfigurationContext(c);
+    }
     DeckView(Context c, Listener l) {
         super(c);
         listener = l;
+        thousands = NumberFormat.getIntegerInstance(c.getResources().getConfiguration().getLocales().get(0));
         prefs = c.getSharedPreferences(Launcher.PREFS, Context.MODE_PRIVATE);
         foesLife = prefs.getBoolean(PREF_FOES, true);
         scroller = new OverScroller(c);
         line.setStyle(Paint.Style.STROKE);
+        guide = new GuideView(c, new GuideView.Listener() {
+            @Override public void onMap() { order("tab " + MAP); }
+            @Override public void onOpen() { order("tab " + GUIDE); }
+            @Override public void onChoice() { prefs.edit().putInt(PREF_LEVEL, guide.level).putBoolean(PREF_NOTICE, guide.notice).putBoolean(PREF_LARGE, guide.large).apply(); }
+            @Override public void redraw() { postInvalidateOnAnimation(); }
+        });
+        guide.level = prefs.getInt(PREF_LEVEL, GuideView.HINTS);
+        guide.notice = prefs.getBoolean(PREF_NOTICE, true);
+        guide.large = prefs.getBoolean(PREF_LARGE, false);
         touch = new GestureDetector(c, new GestureDetector.SimpleOnGestureListener() {
-            @Override public boolean onDown(MotionEvent e) { scroller.forceFinished(true); return true; }
+            @Override public boolean onDown(MotionEvent e) { scroller.forceFinished(true); guide.hold(); return true; }
             @Override public boolean onSingleTapUp(MotionEvent e) { tap(e.getX(), e.getY()); return true; }
             @Override public boolean onScroll(MotionEvent a, MotionEvent b, float dx, float dy) { drag(dx, dy); return true; }
             @Override public boolean onFling(MotionEvent a, MotionEvent b, float vx, float vy) {
-                if (listed()) scroller.fling(0, (int) panY, 0, (int) -vy, 0, 0, 0, (int) bottom());
+                if (tab == GUIDE) guide.fling(vy);
+                else if (listed()) scroller.fling(0, (int) panY, 0, (int) -vy, 0, 0, 0, (int) bottom());
                 invalidate();
                 return true;
             }
@@ -125,6 +151,20 @@ final class DeckView extends View {
         r.inset(-edge, -edge);
         return r.intersect(0, 0, w, h) ? r : new Rect(0, 0, w, h);
     }
+    /** Nothing of the guide from here on: its data are not what they should be. */
+    void guideOff() {
+        showGuide(new Guide.Screen());
+        guideFailed = true;
+    }
+    boolean guideFailed() { return guideFailed; }
+    void showGuide(Guide.Screen s) {
+        if (guideFailed) return;
+        guide.show(s);
+        if (tab == GUIDE && !s.ready) tab = MAP;
+        invalidate();
+    }
+    /** How the guide draws each place, by the number of its area. */
+    void guideLooks(Map<Integer, Integer> byArea) { guide.looks(byArea); }
     void showItems(List<DeckState.Item> i, List<DeckState.Item> k) {
         items = i;
         opened = true;
@@ -143,8 +183,10 @@ final class DeckView extends View {
         if (wide) party.set(gap, head.bottom + gap, gap + Math.min(w * 0.37f, 48 * u), bar.top - gap);
         else party.set(gap, bar.top - gap - 40 * u, w - gap, bar.top - gap);
         body.set(wide ? party.right + gap : gap, head.bottom + gap, w - gap, wide ? bar.top - gap : party.top - gap);
-        RectF[] all = { head, party, body, bar };
-        for (int i = 0; i < 4; i++) paints[i] = new LinearGradient(0, all[i].top, 0, all[i].bottom, TOP, BOTTOM, Shader.TileMode.CLAMP);
+        page.set(gap, head.bottom + gap, w - gap, bar.top - gap);
+        note.set(body);
+        RectF[] all = { head, party, body, bar, page, note };
+        for (int i = 0; i < all.length; i++) paints[i] = new LinearGradient(0, all[i].top, 0, all[i].bottom, TOP, BOTTOM, Shader.TileMode.CLAMP);
         line.setStrokeWidth(Math.max(2, 0.35f * u));
         arrow.reset();
         arrow.moveTo(0, -2.1f * u);
@@ -154,14 +196,16 @@ final class DeckView extends View {
         arrow.close();
     }
 
-    private void box(Canvas c, RectF r, int which) { box(c, r, which, false); }
-    private void box(Canvas c, RectF r, int which, boolean lit) {
+    private float guideScale() { return u / 10.8f; }
+
+    private void box(Canvas c, RectF r, int which) { box(c, r, which, false, false); }
+    private void box(Canvas c, RectF r, int which, boolean lit, boolean gold) {
         fill.setColor(INK);                             // (a shader takes the transparency of the colour)
         fill.setShader(paints[which]);
         c.drawRoundRect(r, 1.4f * u, 1.4f * u, fill);
         fill.setShader(null);
-        if (lit) { fill.setColor(SHADE); c.drawRoundRect(r, 1.4f * u, 1.4f * u, fill); }
-        line.setColor(lit ? GOLD : EDGE);
+        if (lit) { fill.setColor(guide.ready() ? Color.argb(51, 255, 255, 255) : SHADE); c.drawRoundRect(r, 1.4f * u, 1.4f * u, fill); }
+        line.setColor(gold ? GOLD : EDGE);
         tmp.set(r);
         tmp.inset(line.getStrokeWidth() / 2, line.getStrokeWidth() / 2);
         c.drawRoundRect(tmp, 1.2f * u, 1.2f * u, line);
@@ -219,9 +263,22 @@ final class DeckView extends View {
     }
 
     @Override protected void onDraw(Canvas c) {
+        int saved = c.getSaveCount();
+        try {
+            drawAll(c);
+        } catch (RuntimeException e) {
+            if (!guide.ready()) throw e;
+            Log.w(Deck.TAG, "the guide is off, it cannot be drawn: " + e);
+            c.restoreToCount(saved);
+            guideOff();
+            drawAll(c);
+        }
+    }
+    private void drawAll(Canvas c) {
         c.drawColor(Color.BLACK);
         buttons.clear();
         orders.clear();
+        guide.clear();
         if (!now.playing()) {
             RectF r = new RectF(8 * u, body.centerY() - 20 * u, getWidth() - 8 * u, body.centerY() + 12 * u);
             box(c, r, 2);
@@ -238,25 +295,64 @@ final class DeckView extends View {
         w += write(c, String.format(Locale.ROOT, "%d:%02d", now.seconds / 3600, now.seconds / 60 % 60), head.right - pad - w - 4 * u, base, 4.2f * u, INK, false, 1, head.width());
         if (now.fast > 0) w += 2.5f * u + write(c, Speed.say(now.fast), head.right - pad - w - 6.5f * u, base, 3.4f * u, DIM, true, 1, head.width());
         write(c, now.place, head.left + pad, base, 4.4f * u, GOLD, true, -1, head.width() - w - 12 * u);
+        if (tab == GUIDE && guide.whole()) {
+            box(c, page, 4, false, guide.last());
+            guide.draw(c, page, guideScale());
+            drawBar(c);
+            return;
+        }
         drawParty(c);
+        if (tab == GUIDE) {                              // (it is as high as what it says)
+            float top = note.bottom - guide.noteHigh(note.width() / guideScale()) * guideScale();
+            if (top != note.top) {
+                note.top = top;
+                paints[5] = new LinearGradient(0, top, 0, note.bottom, TOP, BOTTOM, Shader.TileMode.CLAMP);
+            }
+        }
+        body.bottom = tab == GUIDE ? note.top - u : note.bottom;
         box(c, body, 2);
-        if (tab == MAP && now.state == DeckState.BATTLE) drawFoes(c);
-        else if (tab == MAP) drawMap(c);
+        if ((tab == MAP || tab == GUIDE) && now.state == DeckState.BATTLE) drawFoes(c);
+        else if (tab == MAP || tab == GUIDE) drawMap(c);
         else if (tab == HELPS) drawHelps(c);
         else drawItems(c, tab == ITEMS ? items : keys);
+        if (tab == GUIDE) {
+            box(c, note, 5);
+            guide.note(c, note, guideScale());
+            if (guide.sure() && now.state != DeckState.BATTLE) {
+                float k = Math.round(5 * guideScale()), x = note.right - 22 * k;
+                GuideArt.draw(c, GuideArt.ASLEEP, k, x, note.top - 17 * k, 1);
+                GuideArt.draw(c, GuideArt.DREAM, Math.round(3 * guideScale()), x + 12 * k, note.top - 24 * k, 0.8f);
+            }
+        }
         drawBar(c);
     }
 
     private void drawBar(Canvas c) {
-        int[] names = { now.state == DeckState.BATTLE ? R.string.deck_battle : R.string.deck_map, R.string.deck_items, R.string.deck_keys, R.string.deck_helps, R.string.deck_hide };
-        int first = now.playing() ? MAP : HIDE;
-        float gap = u, w = (bar.width() - 4 * gap) / 5;
-        for (int i = first; i <= HIDE; i++) {
-            RectF r = new RectF(bar.left + i * (w + gap), bar.top, bar.left + i * (w + gap) + w, bar.bottom);
-            box(c, r, 3, i == tab);
-            write(c, i == KEYS && !word("keys").isEmpty() ? word("keys") : getContext().getString(names[i]), r.centerX(), r.centerY() + 1.4f * u, 3.8f * u, i == tab ? GOLD : i == HIDE ? DIM : INK, i == tab, 0, w - 2 * u);
+        int[] names = { now.state == DeckState.BATTLE ? R.string.deck_battle : R.string.deck_map, R.string.deck_items, R.string.deck_keys, R.string.deck_helps, R.string.deck_hide, R.string.deck_guide };
+        int[] tabs = guide.ready() ? GUIDED : TABS;
+        float gap = u, w = (bar.width() - (tabs.length - 1) * gap) / tabs.length, size = (guide.ready() ? 3.52f : 3.8f) * u, most = w - (guide.ready() ? 1.2f : 2) * u;
+        for (int n = now.playing() ? 0 : tabs.length - 1; n < tabs.length; n++) {
+            int i = tabs[n];
+            boolean on = i == tab;
+            RectF r = new RectF(bar.left + n * (w + gap), bar.top, bar.left + n * (w + gap) + w, bar.bottom);
+            box(c, r, 3, on, on);
+            String name = getContext().getString(names[i]);
+            if (i == KEYS && !word("keys").isEmpty() && (!guide.ready() || fits(word("keys"), 3.2f * u, on, most))) name = word("keys");
+            float mark = i == GUIDE && !on && guide.last() ? 5.2f * u : 0;
+            if (mark > 0) {
+                pen.setTypeface(plain);
+                pen.setTextSize(size);
+                float k = 0.28f * u, left = r.centerX() - (pen.measureText(name) + mark) / 2;
+                GuideArt.draw(c, GuideArt.GLASS, k, left, r.centerY() - 9 * k, 1);
+            }
+            write(c, name, r.centerX() + mark / 2, r.centerY() + 1.4f * u, size, on ? GOLD : i == HIDE ? DIM : INK, on, 0, most - mark);
             button(r, "tab " + i);
         }
+    }
+    private boolean fits(String s, float size, boolean bold, float max) {
+        pen.setTypeface(bold ? strong : plain);
+        pen.setTextSize(size);
+        return pen.measureText(s) <= max;
     }
     private void button(RectF r, String order) {
         buttons.add(r);
@@ -322,26 +418,9 @@ final class DeckView extends View {
 
     // ---- the map ----
 
-    private static String sign(int type) {
-        switch (type) {
-        case 2: return "🚪";
-        case 3: return "🌍";
-        case 4: return "➡️";
-        case 6: return "🧪";
-        case 7: return "⚔️";
-        case 8: return "🛡️";
-        case 9: return "✨";
-        case 10: return "🔮";
-        case 11: return "🛏️";
-        case 12: return "⛪";
-        case 13: return "🍺";
-        case 14: return "💍";
-        case 15: return "🐤";
-        default: return "❔";
-        }
-    }
-
+    private boolean stripped() { return tab == MAP && guide.strip(); }
     private void drawMap(Canvas c) {
+        if (stripped()) guide.strip(c, body.left, body.bottom - GuideView.STRIP * guideScale(), body.width(), guideScale());
         if (map == null || now.picture != mapId) {
             if (mapless == 0) return;
             if (System.nanoTime() - mapless > 1_500_000_000L) {
@@ -359,6 +438,7 @@ final class DeckView extends View {
         if (Math.abs(now.x - x) + Math.abs(now.y - y) > 0.3f) postInvalidateOnAnimation(); else { x = now.x; y = now.y; }
         tmp.set(body);
         tmp.inset(1.2f * u, 1.2f * u);
+        if (stripped()) tmp.bottom = body.bottom - GuideView.STRIP * guideScale() - 0.6f * u;
         used.union((int) now.x, (int) now.y);
         float ox = tmp.left, oy = tmp.top, fw = tmp.width(), fh = tmp.height(), fit = Math.min(0.4f * u, Math.min(fw / used.width(), fh / used.height()));
         zoom = near ? Math.max(1.6f * fit, 0.22f * u * (now.towns.isEmpty() ? 1 : 1.6f)) : fit;
@@ -376,12 +456,12 @@ final class DeckView extends View {
         c.restore();
         for (DeckState.Icon i : now.icons) {
             float sx = (i.x - left) * zoom, sy = (i.y - top) * zoom;
-            fill.setColor(Color.argb(190, 10, 14, 60));
-            c.drawCircle(sx, sy, 2.4f * u, fill);
+            fill.setColor(Color.argb(216, 10, 14, 60));
+            c.drawCircle(sx, sy, 2.5f * u, fill);
             line.setColor(EDGE);
             line.setStrokeWidth(0.2f * u);
-            c.drawCircle(sx, sy, 2.4f * u, line);
-            write(c, sign(i.type), sx, sy + u, 2.9f * u, INK, false, 0, 9 * u);
+            c.drawCircle(sx, sy, 2.5f * u, line);
+            GuideArt.draw(c, GuideArt.sign(i.type), u / 3.6f, sx - 6 * u / 3.6f, sy - 6 * u / 3.6f, 1);
         }
         for (DeckState.Town i : now.towns) {
             float sx = (i.x - left) * zoom, sy = (i.y - top) * zoom, r = (near ? 1.1f : 0.7f) * u;
@@ -392,9 +472,13 @@ final class DeckView extends View {
             c.drawCircle(sx, sy, r, line);
             if (near && i.visited) write(c, i.name, sx, sy - 1.8f * u, 2.9f * u, INK, true, 0, 40 * u);
         }
+        if (tab == MAP && guide.marks()) guide.marks(c, now.mapId, left / now.scale, top / now.scale, zoom * now.scale, guideScale());
         c.save();
         c.translate((x - left) * zoom, (y - top) * zoom);
         c.rotate((float) Math.toDegrees(Math.atan2(now.dx, -now.dy)));
+        line.setColor(BOTTOM);                          // (its own dark edge, so that it stands out on a sign too)
+        line.setStrokeWidth(1.1f * u);
+        c.drawPath(arrow, line);
         fill.setColor(RED);
         c.drawPath(arrow, fill);
         line.setColor(INK);
@@ -491,11 +575,16 @@ final class DeckView extends View {
 
     // ---- the player's finger ----
 
-    @Override public boolean onTouchEvent(MotionEvent e) { return touch.onTouchEvent(e); }
+    @Override public boolean onTouchEvent(MotionEvent e) {
+        boolean taken = touch.onTouchEvent(e);
+        if (tab == GUIDE && (e.getActionMasked() == MotionEvent.ACTION_UP || e.getActionMasked() == MotionEvent.ACTION_CANCEL)) guide.settle();
+        return taken;
+    }
 
     private void tap(float tx, float ty) {
         for (int i = 0; i < buttons.size(); i++) if (buttons.get(i).contains(tx, ty)) { order(orders.get(i)); return; }
-        if (!now.playing() || !body.contains(tx, ty)) return;
+        if (guide.tap(tx, ty)) { invalidate(); return; }
+        if (tab == GUIDE || !now.playing() || !body.contains(tx, ty)) return;
         if (tab == MAP && !now.towns.isEmpty()) {       // a place of the world: its name; anywhere else, closer or farther
             DeckState.Town best = null;
             float most = 5 * u;
@@ -516,8 +605,10 @@ final class DeckView extends View {
     }
     private void order(String o) {
         if (o.equals("tab " + HIDE)) { listener.onHide(); return; }
+        if (o.equals("tab " + GUIDE) && !guide.ready()) return;
         if (o.startsWith("tab ")) {
             tab = o.charAt(4) - '0';
+            if (tab == GUIDE) guide.home();
             chosen = -1;
             panX = panY = 0;
             listener.onWant(listed());
@@ -528,7 +619,8 @@ final class DeckView extends View {
         invalidate();
     }
     private void drag(float dx, float dy) {
-        if (listed()) panY = Math.max(0, Math.min(bottom(), panY + dy));
+        if (tab == GUIDE) guide.drag(dy);
+        else if (listed()) panY = Math.max(0, Math.min(bottom(), panY + dy));
         else if (tab == MAP && near && map != null) {
             panX += dx / zoom;
             panY += dy / zoom;

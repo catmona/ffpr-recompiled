@@ -40,14 +40,14 @@ public class PlayActivity extends Activity {
             startActivity(GameActivity.intent(this, g).addFlags(open == null ? NEW_TASK : Intent.FLAG_ACTIVITY_NEW_TASK));
             finish();
         } else {
-            new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                    .setMessage(getString(R.string.ask_switch, open, g.name))
-                    .setPositiveButton(R.string.btn_switch, (d, w) -> {
+            Question.on(this).setTitle(getString(R.string.page_running, open))
+                    .setMessage(getString(R.string.page_running_help, g.name))
+                    .setPositiveButton(R.string.page_running_switch, (d, w) -> {
                         startActivity(new Intent(this, RestartActivity.class).putExtra(Launcher.EXTRA_PLAY, g.name)
                                 .putExtra(RestartActivity.EXTRA_PID, Process.myPid()).addFlags(NEW_TASK));
                         finish();
                     })
-                    .setNegativeButton(R.string.btn_switch_back, (d, w) -> {
+                    .setNegativeButton(R.string.page_running_back, (d, w) -> {
                         startActivity(new Intent(this, GameActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
                         finish();
                     })

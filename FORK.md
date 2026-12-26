@@ -1,0 +1,82 @@
+# FFPR Recomp Steam: how this fork is kept
+
+For whoever changes, builds or releases the fork. `README.md` is for players; `AGENTS.md` explains the code.
+
+The original is [ElKiro1311/ffpr-recompiled](https://github.com/ElKiro1311/ffpr-recompiled). Its author took the corner notice
+(pull request 4, in 0.5.1-alpha) and takes the guide as pull requests, and not the Steam sign-in: an app that works offline should not
+ask for the internet and for Steam logins (pull request 3, 2026-12-25). So the sign-in lives here. The branch is `fork`.
+
+## What differs
+
+| What | Where | Goes to the original? |
+|---|---|---|
+| Two more kinds of the corner notice: a last chance (an hourglass, larger), and what waits for an answer for Steam. The notice itself is the original's since 0.5.1-alpha | `Note`, `warn` and the second number of `size` in `EarnedNotice.java`; `notice()`, `lastChance`, `sayEarned` and `steamChanged` in `GameActivity.java` | The last chance with the guide, Steam's no |
+| The guide | `Guide*.java`, `runtime/src/guide.c`, `assets/guide/`, `ic_hourglass.xml`, and its part of `Deck.java` and `DeckView.java` | Yes, one game at a time |
+| The start screen and its pages | `Page.java`, `Home.java`, `*Page.java`, `Question.java`, `Library.java`, `Copying.java`, `Scene.java`, `PageArt.java`, `res/values*/pages.xml`, and what they took out of `Launcher.java` | No |
+| The Steam sign-in | `Steam*.java`, `QrCode.java`, the permission INTERNET, most of what changed in `runtime/src/achievements.c` | No |
+| The colour behind the icon, so that the two apps look different side by side | `res/drawable/ic_launcher_background.xml` | No |
+| Name, version, About | `android/version.properties`, `res/values*/fork.xml`, `app_name`, `about` in `Launcher.java`, `--rename-manifest-package` in `tools/build_apk_win.sh` | No |
+| `README.md`, `README.es.md` | Their first part is of the fork. Below the line it is the original's, with our package name and links | No |
+
+**The name that Android knows the app by is one line**: `applicationId` in `android/version.properties`. The authority of RecompLauncher's
+save door follows it. The Java package, `R` and the names of the native functions stay `org.ffpr.android`, so that the original's code
+merges as it is. Outside of the app a screen is therefore `<applicationId>/org.ffpr.android.Launcher`, not `<applicationId>/.Launcher`.
+Only the READMEs and a comment in `Launcher.java` have the name written out.
+
+Where the guide and Steam meet, and neither branch has it alone:
+
+- `Achievements.of` is the one place that reads the goals of `achievements.txt`, adds what the account has, and takes back what was only
+  the account's. `Deck` hands that same list to the guide (`Achievements.lines`). `Guide.goals` alone does not understand the longer
+  lines that `achievements.c` writes here.
+- `Guide.account`: the counts that only Steam keeps are then not "in this app".
+- Every notice goes through `GameActivity.notice()`: one box, one after the other, and all of them wait while the game is on no screen
+  (`unseen`).
+
+**RecompLauncher**: the door stays. The launcher asks `<package>.recompsaves` of each app in its Library, also of the ones that a player
+adds by hand (`find_doors` in its `src-tauri/src/android.rs`, read on 2026-12-25). Its own list only has the original.
+
+## A new release of the original
+
+```sh
+git fetch upstream
+git switch fork && git merge upstream/main
+```
+
+1. `android/version.properties`: `versionName` is the original's and `-steam1`, then `-steam2`…; `versionCode` is the original's times 100
+   and that number (8 gives 801), so it is always above. `applicationId` never changes: with another one Android sees another app, without
+   the games and saves.
+2. When the original has taken a part of the guide, or changed the notice, take its version of those files, then put back the three
+   points of "Where the guide and Steam meet" and, in `EarnedNotice.java`, our two kinds of notice.
+3. `runtime/src/achievements.c`: if the original changed it, read both sides line by line. What a save brought must never count as earned
+   by playing: Steam does not take an achievement back.
+4. In the READMEs, below the line: our package name and our links.
+5. Compare with the original (`git diff upstream/main -- <file>`) every file that both sides changed, and run the tests.
+
+## Building
+
+As in the README ("Building"), with a `tools/local.env` of its own in this checkout. `sh tools/build_apk_win.sh` makes
+`out/FFPR-Recomp-<versionName>.apk`.
+
+**The key.** A release is not signed with the shared test key: anybody can sign with that one, and Android only updates an app that has the
+same key as before. It is made once, by the maintainer, in a folder outside of the repository:
+
+```sh
+keytool -genkeypair -keystore ../ffpr-keys/ffpr-steam.p12 -storetype PKCS12 -alias ffpr-steam -keyalg RSA -keysize 4096 -validity 10000
+```
+
+It asks for a password and for a name, which anybody can read in the app. Then `KEYSTORE`, `KEYSTORE_PASSWORD` and `KEY_ALIAS` go in
+`tools/local.env`, which git ignores. Keep a copy of the key and of its password somewhere else: without them there are no more updates,
+only a new app. Whoever has a build with the test key has to uninstall it first, and that deletes its games and saves: **Copy saves to
+a folder** before.
+
+The APK is under the GPL 3.0 (see the README), so the source of each release has to be public when the release is: push first.
+
+## Testing
+
+- `python -I scripts/audit-clean-tree.py`
+- The tests of the guide, of Steam and of both together run on a PC, without a device or an account. They need the maintainer's own copies
+  of the games, so they are not in this repository. Each takes the path of the checkout: `guide_test/run.py --quick`,
+  `guide_test/compile.py`, `steam_test/run.py`, `fork_test/run.py`.
+- On a device: install it next to the original and check that both open; a save; a notice; the second screen with the guide on; the page of
+  Steam without signing in.
+- **Never sign in to a real account to test**, and never with invented progress (`AGENTS.md`).

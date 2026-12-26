@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fork_about">FFPR Recomp Steam %1$s is a fork by catmona. It is not the official app: that one is FFPR Recomp, by ElKiro1311. The fork adds an optional Steam sign-in and a guide on the second screen. If something fails here, please tell the fork, not the original project.\n\nThis fork: %2$s\nThe original: %3$s</string>
+    <string name="fork_open">This fork</string>
+    <string name="fork_original">The original</string>
+    <string name="fork_no_browser">Nothing on this device can open %1$s</string>
+</resources>

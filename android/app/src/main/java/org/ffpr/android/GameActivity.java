@@ -127,7 +127,7 @@ public class GameActivity extends SDLActivity {
     }
 
     private EarnedNotice earned;
-    /** The game is on no screen: the notices of the achievements wait. */
+    /** The game is on no screen: the notices wait. */
     private boolean unseen;
 
     @Override protected void onStart() {
@@ -142,37 +142,58 @@ public class GameActivity extends SDLActivity {
         super.onStop();
     }
 
-    /** Called by android_main.c when the game gives an achievement, or several at once (a save brought from a PC): the first is named. */
+    /** Called by android_main.c when the game gives an achievement, or several at once (a save brought from a PC): the first is named.
+     *  count 0: only some that the list had, earned again. If they are new on Steam, SteamSync says so (Steam.won). */
     void achievementEarned(String name, int goal, int count) {
+        if (count > 0) runOnUiThread(() -> sayEarned(name, goal, count));
+        Steam.earned(this, running);
+    }
+    private void sayEarned(String name, int goal, int count) {
+        if (running == null || mLayout == null || isDestroyed()) return;
+        String text = null;
+        if (count == 1) {
+            List<Achievements.Goal> all = Achievements.of(this, running);
+            for (Achievements.Goal g : all) if (g.name.equals(name) && g.goal == goal) text = Achievements.text(this, all, g);
+        }
+        String heading = getString(text != null ? R.string.ach_earned : R.string.btn_achievements);
+        if (text == null) text = getResources().getQuantityString(R.plurals.ach_earned_many, count, count);
+        notice().say(heading, text);
+    }
+
+    /** Called by Deck when a last chance of the guide has begun. here: it is about what is left in the place where the party is. */
+    void lastChance(String what, boolean here) {
         runOnUiThread(() -> {
             if (running == null || mLayout == null || isDestroyed()) return;
-            String text = null;
-            if (count == 1) {
-                List<Achievements.Goal> all = Achievements.of(this, running);
-                for (Achievements.Goal g : all) if (g.name.equals(name) && g.goal == goal) text = Achievements.text(this, all, g);
-            }
-            String heading = getString(text != null ? R.string.ach_earned : R.string.btn_achievements);
-            if (text == null) text = getResources().getQuantityString(R.plurals.ach_earned_many, count, count);
-            say(heading, text, R.drawable.ic_trophy);
+            notice().warn(getString(here ? R.string.guide_last_here : R.string.guide_last), what);
         });
     }
-
-    private void say(String heading, String text, int icon) {
-        if (earned == null) {
-            earned = new EarnedNotice(this, mLayout, getSharedPreferences(Launcher.PREFS, MODE_PRIVATE).getBoolean(Launcher.PREF_NOTICE_TOP, false));
-            earned.hold(unseen);
-        }
-        earned.say(heading, text, icon);
-    }
-
     /** Called by android_main.c when a tap turns fast-forward on for the first time. The second screen shows it all the time. */
     void speedTapped(float times) {
         runOnUiThread(() -> {
             if (running == null || mLayout == null || isDestroyed() || deck != null && deck.showing()) return;
             String button = Speed.name(Speed.button(getSharedPreferences(Launcher.PREFS, MODE_PRIVATE), Speed.TAPPED));
-            say(getString(R.string.speed_on, Speed.say(times)), getString(R.string.speed_off, button), R.drawable.ic_fast);
+            notice().fast(getString(R.string.speed_on, Speed.say(times)), getString(R.string.speed_off, button));
         });
     }
+    private EarnedNotice notice() {
+        if (earned == null) {
+            earned = new EarnedNotice(this, mLayout, getSharedPreferences(Launcher.PREFS, MODE_PRIVATE).getBoolean(Launcher.PREF_NOTICE_TOP, false));
+            earned.hold(unseen);
+        }
+        return earned;
+    }
+
+    private java.util.Set<String> toldToAnswer;
+
+    /** A save brought something that Steam does not have: it waits for an answer, which the list of games asks for. Not here:
+     *  a button of the game pressed at the wrong moment must not answer it. */
+    private void steamChanged() {
+        SteamSync.Line l = Steam.view().game(Steam.app(running));
+        if (l == null || !l.ask || l.items.equals(toldToAnswer) || l.held() == 0 || mLayout == null || mLayout.getWidth() == 0) return;
+        toldToAnswer = l.items;
+        notice().say("Steam", getResources().getQuantityString(R.plurals.steam_waiting_notice, l.held(), l.held()));
+    }
+    private final Runnable steamWatch = this::steamChanged;
 
     private PadView touchPad;
     private final InputManager.InputDeviceListener padWatch = new InputManager.InputDeviceListener() {
@@ -223,11 +244,18 @@ public class GameActivity extends SDLActivity {
         super.onResume();
         inFront = true;
         if (deck != null) deck.resume();
+        if (running == null) return;
+        Steam.won = this::sayEarned;
+        Steam.watch(steamWatch);
+        Steam.front(this, running);
     }
 
     @Override protected void onPause() {
         inFront = false;
         if (deck != null) deck.pause();
+        Steam.won = null;
+        Steam.unwatch(steamWatch);
+        Steam.front(this, null);
         super.onPause();
     }
 
@@ -268,6 +296,7 @@ public class GameActivity extends SDLActivity {
         if (getSharedPreferences(Launcher.PREFS, MODE_PRIVATE).getBoolean(Launcher.PREF_LOGOS, false)) nativeSetenv("W64_SKIP_LOGOS", "1");
         if (getSharedPreferences(Launcher.PREFS, MODE_PRIVATE).getBoolean(Launcher.PREF_RUN, false)) nativeSetenv("W64_RUN", "1");
         nativeSetenv("W64_LANG", Locale.getDefault().stripExtensions().toLanguageTag());
+        nativeSetenv("W64_STEAM_COUNTS", Steam.counts(this, Steam.app(running)).getAbsolutePath());
         nativeSetenv("W64_FONT_DIR", new File(getFilesDir(), "fonts").getAbsolutePath());
         // The whole display, not the view's size at this point: the system bars are still visible now.
         DisplayMetrics dm = new DisplayMetrics();

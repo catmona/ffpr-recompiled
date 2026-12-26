@@ -16,6 +16,11 @@ import android.view.WindowManager;
 
 import org.json.JSONException;
 
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileNotFoundException;
+import java.io.IOException;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 
 /**
@@ -24,7 +29,7 @@ import java.nio.charset.StandardCharsets;
  * in front, and the game is only asked for its data while it exists.
  */
 final class Deck implements DisplayManager.DisplayListener {
-    private static final String TAG = "ffpr.deck";
+    static final String TAG = "ffpr.deck";
     private static final int EVERY_MS = 50;
 
     private final Activity activity;
@@ -34,6 +39,10 @@ final class Deck implements DisplayManager.DisplayListener {
     private HandlerThread thread;
     private Handler reader;
     private boolean front, hidden;
+    /** Whether the player wants the guide too; without it neither the reader nor the game does anything for it. */
+    private boolean guided;
+    /** Here and not in the reader: hiding the panel and showing it again is no reason to say the same twice. */
+    private final Guide.Call call = new Guide.Call();
 
     Deck(Activity a) {
         activity = a;
@@ -100,9 +109,9 @@ final class Deck implements DisplayManager.DisplayListener {
         for (Display.Mode m : d.getSupportedModes())
             if (m.getPhysicalWidth() == d.getMode().getPhysicalWidth() && Math.abs(m.getRefreshRate() - 60) < 1) at.preferredDisplayModeId = m.getModeId();
         w.setAttributes(at);
-        DeckView v = new DeckView(p.getContext(), new DeckView.Listener() {
+        DeckView v = new DeckView(DeckView.speaking(p.getContext(), activity), new DeckView.Listener() {
             @Override public void onOrder(String order) { nativeDo(order); }
-            @Override public void onWant(boolean items) { if (window != null) nativeWant(items ? 3 : 1); }
+            @Override public void onWant(boolean items) { if (window != null) want(items); }
             @Override public void onHide() { hide(); }
         });
         v.setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
@@ -117,14 +126,16 @@ final class Deck implements DisplayManager.DisplayListener {
         }
         window = p;
         view = v;
+        guided = activity.getSharedPreferences(Launcher.PREFS, Context.MODE_PRIVATE).getBoolean(Launcher.PREF_GUIDE, false);
         thread = new HandlerThread("deck");
         thread.start();
         reader = new Handler(thread.getLooper());
-        reader.post(new Reader(v, reader));
-        nativeWant(1);
+        reader.post(new Reader(activity, v, reader, guided, call));
+        want(false);
         Log.i(TAG, "second screen: " + d.getName());
     }
 
+    private void want(boolean items) { nativeWant(1 | (items ? 2 : 0) | (guided ? 4 : 0)); }
     private void remove() {
         nativeWant(0);
         thread.quit();
@@ -139,12 +150,107 @@ final class Deck implements DisplayManager.DisplayListener {
         private final Handler handler;
         private boolean first = true;
         private int picture;
+        private final Context app;
+        private final boolean guided;
+        /** null: not wanted, or this game has none. */
+        private Guide guide;
+        private Guide.Screen screen;
+        private int state = -1;
+        private final Guide.Call call;
+        private final java.lang.ref.WeakReference<Activity> game;
+        private final File kept;
+        private final String played;
+        private String guideNow, guideAreas;
+        private int guideLevel;
+        private long keptAt;
+        private SteamSync.State keptSteam;
 
-        Reader(DeckView v, Handler h) { view = v; handler = h; }
+        Reader(Activity a, DeckView v, Handler h, boolean g, Guide.Call c) {
+            guided = g;
+            call = c;
+            game = new java.lang.ref.WeakReference<>(a);
+            app = a.getApplicationContext();
+            view = v;
+            handler = h;
+            played = String.valueOf(GameActivity.running);
+            kept = new File(Games.userDir(a, played), "achievements.txt");
+        }
+
+        private static String text(InputStream from) throws IOException {
+            try (InputStream in = from) {
+                ByteArrayOutputStream b = new ByteArrayOutputStream();
+                byte[] part = new byte[8192];
+                for (int n; (n = in.read(part)) > 0; ) b.write(part, 0, n);
+                return b.toString("UTF-8");
+            }
+        }
+        private void openGuide() {
+            try {
+                String language = view.getContext().getResources().getConfiguration().getLocales().get(0).getLanguage();
+                guide = new Guide(text(app.getAssets().open("guide/ff" + (Games.order(GameActivity.running) + 1) + ".json")), language);
+                java.util.Map<Integer, Integer> looks = guide.looks();
+                view.post(() -> view.guideLooks(looks));
+            } catch (FileNotFoundException e) {
+                Log.i(TAG, "no guide for this game yet");
+            } catch (IOException | JSONException | RuntimeException e) {
+                guideOff(e);
+            }
+        }
+        /** Whatever is wrong with the data of the guide, the game and the rest of the panel go on. */
+        private void guideOff(Exception e) {
+            Log.w(TAG, "the guide is off, its data are not understood: " + e);
+            guide = null;
+            screen = null;
+            view.post(view::guideOff);
+        }
+        /** Works out the guide again when the game, the player's choice or the achievements have something new. */
+        private void readGuide(boolean again) throws JSONException {
+            if (view.guideFailed()) { guide = null; screen = null; }        // (it could not be drawn)
+            if (guide == null) return;
+            byte[] b = nativeRead(2, again);
+            int level = app.getSharedPreferences(Launcher.PREFS, Context.MODE_PRIVATE).getInt(DeckView.PREF_LEVEL, Guide.HINTS);
+            long at = kept.lastModified();
+            SteamSync.State steam = Steam.view();       // (another one each time that something of it changes)
+            if (b != null) guideNow = new String(b, StandardCharsets.UTF_8);
+            if (guideNow != null && (b != null || level != guideLevel || at != keptAt || steam != keptSteam)) {
+                if (at != keptAt || steam != keptSteam) {
+                    try {
+                        SteamSync.Line account = steam.game(Steam.app(played));
+                        String all = Achievements.lines(Achievements.of(app, played));
+                        guide.account = account != null && account.onSteam >= 0;
+                        guide.goals(all, Achievements.words(view.getContext(), all));
+                    } catch (NumberFormatException e) {
+                        Log.w(TAG, "goals not read", e);
+                    }
+                }
+                guideLevel = level;
+                keptAt = at;
+                keptSteam = steam;
+                Guide.Screen s = screen = guide.look(guideNow, level);
+                view.post(() -> view.showGuide(s));
+            }
+            if (!guide.areas().equals(guideAreas)) nativeAreas(guideAreas = guide.areas());
+        }
+
+        /** Over the game, once for each last chance, if the player wants it. */
+        private void tellLastChance() {
+            if (!call.due(screen, state, android.os.SystemClock.uptimeMillis())) return;
+            Activity a = game.get();
+            if (!(a instanceof GameActivity) || !app.getSharedPreferences(Launcher.PREFS, Context.MODE_PRIVATE).getBoolean(DeckView.PREF_NOTICE, true)) return;
+            ((GameActivity) a).lastChance(screen.lastOf, GuideView.here(screen));
+        }
 
         @Override public void run() {
             try {
+                if (first && guided) openGuide();
                 byte[] now = nativeRead(0, first), bag = nativeRead(1, first);
+                try {
+                    readGuide(first);
+                } catch (JSONException e) {
+                    Log.w(TAG, "an answer of the game is not understood, the next one may be", e);
+                } catch (RuntimeException e) {
+                    guideOff(e);
+                }
                 first = false;
                 if (bag != null) {
                     String s = new String(bag, StandardCharsets.UTF_8);
@@ -153,6 +259,7 @@ final class Deck implements DisplayManager.DisplayListener {
                 }
                 if (now != null) {
                     DeckState s = DeckState.parse(new String(now, StandardCharsets.UTF_8));
+                    state = s.state;
                     if (s.picture != 0 && s.picture != picture) {
                         Bitmap b = Bitmap.createBitmap(s.mapW, s.mapH, Bitmap.Config.RGB_565);
                         if (nativePicture(s.picture, b)) {
@@ -163,6 +270,7 @@ final class Deck implements DisplayManager.DisplayListener {
                     }
                     view.post(() -> view.show(s));
                 }
+                tellLastChance();
             } catch (JSONException e) {
                 Log.w(TAG, "not understood", e);
             }
@@ -170,10 +278,12 @@ final class Deck implements DisplayManager.DisplayListener {
         }
     }
 
-    /** 0 = no panel, 1 = the panel, 3 = and the items. */
+    /** 0 = no panel; 1 = the panel, with 2 for the items and 4 for the guide. */
     private static native void nativeWant(int want);
     private static native void nativeDo(String order);
-    /** The last answer (0 = the moment, 1 = the items) in UTF-8, null if it was already given. */
+    /** The places that the guide wants named (Guide.areas); the game is asked nothing for the guide before the first call. */
+    private static native void nativeAreas(String areas);
+    /** The last answer (0 = the moment, 1 = the items, 2 = for the guide) in UTF-8, null if it was already given. */
     private static native byte[] nativeRead(int which, boolean again);
     private static native boolean nativePicture(int id, Bitmap to);
 }

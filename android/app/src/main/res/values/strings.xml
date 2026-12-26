@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">FFPR Recomp</string>
+    <string name="app_name">FFPR Recomp Steam</string>
     <string name="subtitle">Native Android runtime for your own PC copies · %1$s</string>
     <string name="btn_add_game">Add a game (choose its PC folder)</string>
     <string name="btn_shortcut">Create shortcut</string>
@@ -18,21 +18,10 @@
     <string name="opt_low_res">Lower resolution (max. %1$d px wide)</string>
     <string name="opt_touch_pad">Always show the on-screen controls (without this, only while no gamepad is connected)</string>
     <string name="opt_notice_top">Show earned achievements at the top right (without this, at the bottom right)</string>
-    <string name="opt_speed">Fast-forward</string>
-    <string name="btn_speed">Speeds and buttons of fast-forward</string>
-    <string name="speed_help">Hold the button, or tap it to stay fast until the next tap. In menus, in minigames and while a time limit runs the game keeps its own speed. RT or LT alone still do their job in menus and battles, and anywhere while you hold Select. On the on-screen controls Select is Back.</string>
-    <string name="speed_held">While held</string>
-    <string name="speed_tapped">On and off with a tap</string>
-    <string name="speed_battle">In battle</string>
-    <string name="speed_auto">In battle, on auto (the game\'s own is 1.5x)</string>
-    <string name="speed_help_battle">Where the time in battle runs on, the enemies are faster too.</string>
-    <string name="speed_no_button">No button</string>
-    <string name="speed_on">Fast-forward %1$s</string>
-    <string name="speed_off">%1$s again to stop</string>
-    <string name="opt_logos">Skip the logos when a game starts</string>
-    <string name="opt_run">Run on the map of the world too (as in towns: hold B, or walk with it if you always run)</string>
     <string name="opt_deck">Dual-screen mode</string>
     <string name="opt_deck_help">The game on the top screen; the map, your party, the items and the boosts on the other one. For all six games. Choose it before opening one.</string>
+    <string name="opt_guide">Guide</string>
+    <string name="opt_guide_help">On the other screen: what is left to find where you are, and a hint when you ask.</string>
     <string name="deck_map">Map</string>
     <string name="deck_battle">Battle</string>
     <string name="deck_items">Items</string>
@@ -119,21 +108,259 @@
         <item quantity="one">Master %d job</item>
         <item quantity="other">Master %d jobs</item>
     </plurals>
-    <string name="ach_hidden_items">Find all the hidden items</string>
+    <string name="ach_hidden_items">Find all the hidden items, gifts and rewards included</string>
     <string name="ach_sealed">Get all the sealed weapons</string>
+    <string name="ach_sealed_unmet">Get all the weapons of a rare set</string>
+    <string name="ach_guarded">Get all six guarded treasures of the last dungeon</string>
     <string name="ach_summons">Learn all the summons that are not secret</string>
     <string name="ach_all_summons">Learn all the summons</string>
     <string name="ach_secret_summons">Learn all the secret summons</string>
     <string name="ach_secret_job">Get the secret job</string>
     <string name="ach_defeat">Defeat %1$s</string>
+    <string name="ach_defeat_unmet">Defeat a secret boss</string>
+    <string name="ach_defeat_other_unmet">Defeat another secret boss</string>
     <string name="ach_blue_magic">Learn %1$s techniques from the enemies</string>
     <string name="ach_piano">Master the piano</string>
     <string name="ach_coliseum">Win 10 battles in the coliseum</string>
+    <string name="ach_coliseum_unmet">Win 10 battles in an arena</string>
     <string name="ach_tools">Get all the tools of the machinist</string>
+    <string name="ach_tools_unmet">Get every tool that somebody in your party can use</string>
     <string name="ach_magicite">Get %1$s pieces of magicite</string>
+    <string name="ach_magicite_unmet">Collect %1$s pieces of a rare treasure</string>
     <string name="ach_blitz">Learn all the Blitz techniques</string>
+    <string name="ach_blitz_unmet">Learn all the techniques of one fighter</string>
     <string name="ach_bushido">Learn all the Bushido techniques</string>
+    <string name="ach_bushido_unmet">Learn all the techniques of another fighter</string>
     <string name="ach_leap">Learn %1$s techniques with Leap</string>
+    <string name="ach_leap_unmet">Learn to fight like %1$s different enemies</string>
     <string name="ach_slot">Get Joker\'s Death with Slot</string>
+    <string name="ach_slot_unmet">Get the rarest result in a game of chance</string>
     <string name="ach_auction">Win something at the auction</string>
+    <string name="steam_row_in">Steam: %1$s</string>
+    <string name="steam_title">Steam</string>
+    <string name="steam_what">This is this project\'s own connection to Steam, not Valve\'s client, and using it is your choice. Without signing in, the app never connects to the internet. Your password goes to Steam and is not kept. The app only adds achievements and progress; it never takes any away.</string>
+    <string name="steam_help">Sign in to get the achievements and the hours of these games on your Steam account too.</string>
+    <string name="steam_is_out">Not signed in</string>
+    <string name="steam_connecting">Connecting to Steam …</string>
+    <string name="steam_no_app">Nothing on this device can open it.</string>
+    <string name="steam_password">Password</string>
+    <string name="steam_need_yes">Say yes in the Steam app</string>
+    <string name="steam_yes_help">Steam has sent a request to its app on your phone, or to your mail.</string>
+    <string name="steam_code_mail">Type the code that Steam has sent to your mail (%1$s).</string>
+    <string name="steam_wrong_code">That code was not right.</string>
+    <string name="steam_code">Code</string>
+    <string name="steam_send_code">Send the code</string>
+    <string name="steam_check">Check now</string>
+    <string name="steam_out">Sign out</string>
+    <string name="steam_line">%1$d of %2$d on Steam · %3$d earned here · %4$d waiting to be sent</string>
+    <string name="steam_line_unknown">%1$d earned here · %2$d waiting to be sent</string>
+    <string name="steam_not_owned">This account does not have the game: nothing is sent.</string>
+    <string name="steam_test">Played by a test: nothing is sent.</string>
+    <string name="steam_not_playing">No game open. While you play, Steam counts your hours.</string>
+    <string name="steam_blocked">Your account is playing on another device. Hours are not counted here meanwhile.</string>
+    <string name="steam_say_lost">No connection to Steam. Try again.</string>
+    <string name="steam_say_retrying">No connection. The app tries again by itself, and nothing earned is lost.</string>
+    <string name="steam_say_expired">Steam no longer accepts this sign-in. Sign in again; what was waiting is kept.</string>
+    <string name="steam_say_refused">Steam did not let us in (%1$d). The app tries again by itself.</string>
+    <string name="steam_say_elsewhere">Your account started playing on another device. The app leaves it alone until you come back to a game.</string>
+    <string name="steam_say_password">The name or the password is not right.</string>
+    <string name="steam_say_throttled">Too many tries. Wait a while before the next one.</string>
+    <string name="steam_say_late">The time to confirm it ran out, or it was refused. Try again.</string>
+    <string name="steam_say_signed_out">Signed out. Nothing of the account is left here. You can also remove this device in Steam, under your authorised devices.</string>
+    <string name="steam_say_left">Signed out, but a file could not be deleted. To be sure, remove this device in Steam, under your authorised devices.</string>
+    <string name="steam_unsaved">The app cannot write its Steam file, so it sends nothing. Is the storage full?</string>
+    <string name="steam_say_failed">Steam did not accept the sign-in (%1$d).</string>
+    <plurals name="steam_ask">
+        <item quantity="one">Send %1$d achievement to Steam?</item>
+        <item quantity="other">Send %1$d achievements to Steam?</item>
+    </plurals>
+    <string name="steam_ask_counts">Send the counts to Steam?</string>
+    <string name="steam_ask_text">From %1$s, out of a save or from before you signed in. This cannot be taken back. New ones go by themselves.</string>
+    <string name="steam_ask_too">Its counts go too (chests, monsters and the like).</string>
+    <string name="steam_ask_row">%1$s: %2$d not sent …</string>
+    <string name="steam_ask_row_counts">%1$s: counts not sent …</string>
+    <string name="steam_send">Send</string>
+    <string name="steam_dont_send">Don\'t send</string>
+    <string name="steam_later">Not now</string>
+    <plurals name="steam_waiting_notice">
+        <item quantity="one">%d waits for your answer in the list of games</item>
+        <item quantity="other">%d wait for your answer in the list of games</item>
+    </plurals>
+    <string name="deck_guide">Guide</string>
+    <string name="guide_before">Before you move on</string>
+    <plurals name="guide_left_here">
+        <item quantity="one">%d chest left here</item>
+        <item quantity="other">%d chests left here</item>
+    </plurals>
+    <plurals name="guide_left">
+        <item quantity="one">%d chest left</item>
+        <item quantity="other">%d chests left</item>
+    </plurals>
+    <plurals name="guide_chests">
+        <item quantity="one">%d chest</item>
+        <item quantity="other">%d chests</item>
+    </plurals>
+    <plurals name="guide_enemies">
+        <item quantity="one">%d enemy</item>
+        <item quantity="other">%d enemies</item>
+    </plurals>
+    <plurals name="guide_sea_enemies">
+        <item quantity="one">%d sea enemy</item>
+        <item quantity="other">%d sea enemies</item>
+    </plurals>
+    <string name="guide_not_met">not met yet</string>
+    <string name="guide_found">%1$d of %2$d found</string>
+    <plurals name="guide_found_later">
+        <item quantity="one">%1$d of %2$d found, %3$d opens later</item>
+        <item quantity="other">%1$d of %2$d found, %3$d open later</item>
+    </plurals>
+    <string name="guide_of">%1$d of %2$d</string>
+    <string name="guide_of_later">%1$d of %2$d, %3$d later</string>
+    <string name="guide_of_chests">%1$d of %2$d chests</string>
+    <plurals name="guide_hidden">
+        <item quantity="one">%d hidden thing</item>
+        <item quantity="other">%d hidden things</item>
+    </plurals>
+    <plurals name="guide_hidden_left_here">
+        <item quantity="one">%d hidden thing left here</item>
+        <item quantity="other">%d hidden things left here</item>
+    </plurals>
+    <string name="guide_both_left">%1$s, %2$s left</string>
+    <string name="guide_found_hidden">%1$d of %2$d found</string>
+    <plurals name="guide_found_hidden_later">
+        <item quantity="one">%1$d of %2$d found, %3$d comes later</item>
+        <item quantity="other">%1$d of %2$d found, %3$d come later</item>
+    </plurals>
+    <string name="guide_of_hidden">%1$d of %2$d hidden</string>
+    <string name="guide_of_hidden_things">%1$d of %2$d hidden things</string>
+    <plurals name="guide_hidden_later">
+        <item quantity="one">%d hidden thing here comes later in the story.</item>
+        <item quantity="other">%d hidden things here come later in the story.</item>
+    </plurals>
+    <plurals name="guide_hidden_later_there">
+        <item quantity="one">%d hidden thing comes later in the story.</item>
+        <item quantity="other">%d hidden things come later in the story.</item>
+    </plurals>
+    <string name="guide_later_both">%1$s and %2$s come later in the story.</string>
+    <plurals name="guide_hidden_still">
+        <item quantity="one">%d hidden thing is still there</item>
+        <item quantity="other">%d hidden things are still there</item>
+    </plurals>
+    <string name="guide_both_still">%1$s and %2$s are still there</string>
+    <string name="guide_can_get_sub">You can still get what is left.</string>
+    <string name="guide_missed_same">It is gone, but the same lies elsewhere too.</string>
+    <string name="guide_missed_some_any">Some of this can be found elsewhere too.</string>
+    <string name="guide_mark_far_any">The map can mark things once you are on their floor.</string>
+    <string name="guide_nothing">nothing</string>
+    <string name="guide_somebody">Someone has it</string>
+    <string name="guide_marks_here">here</string>
+    <string name="guide_marks_more">here, more elsewhere</string>
+    <string name="guide_rest_elsewhere">the rest elsewhere</string>
+    <string name="guide_all_elsewhere">All on other floors</string>
+    <string name="guide_where">Show where</string>
+    <string name="guide_where_help">Tells you which floor</string>
+    <string name="guide_where_town">Tells you which part</string>
+    <string name="guide_mark_far_any_town">The map can mark things once you are in their part.</string>
+    <string name="guide_all_elsewhere_town">All in other parts</string>
+    <string name="guide_mark_far_town">The map can mark a chest once you are in its part.</string>
+    <string name="guide_this_floor_town">In this part</string>
+    <string name="guide_other_floor_town">In another part</string>
+    <string name="guide_other_floors_town">In other parts</string>
+    <string name="guide_on_floors_town">%1$s in %2$d parts</string>
+    <string name="guide_on_this_floor_town">%1$s in this part</string>
+    <string name="guide_on_other_floor_town">%1$s in another part</string>
+    <string name="guide_on_other_floors_town">%1$s in other parts</string>
+    <string name="guide_mark_rest_town">The others once you are in their part.</string>
+    <string name="guide_marks_more_town">here, more elsewhere</string>
+    <string name="guide_rest_elsewhere_town">the rest elsewhere</string>
+    <string name="guide_mark">Show on map</string>
+    <string name="guide_mark_help">Marks the exact spots</string>
+    <string name="guide_mark_far">The map can mark a chest once you are on its floor.</string>
+    <string name="guide_unmark">Hide marks</string>
+    <string name="guide_this_floor">On this floor</string>
+    <string name="guide_other_floor">On another floor</string>
+    <string name="guide_other_floors">On other floors</string>
+    <string name="guide_none">none</string>
+    <string name="guide_on_floors">%1$s on %2$d floors</string>
+    <string name="guide_here">%d here</string>
+    <plurals name="guide_elsewhere">
+        <item quantity="one">%d on another floor</item>
+        <item quantity="other">%d elsewhere</item>
+    </plurals>
+    <string name="guide_last_here">Last chance here</string>
+    <string name="guide_last">Last chance</string>
+    <string name="guide_save">Save first.</string>
+    <string name="guide_save_then">Then have a last look around.</string>
+    <string name="guide_clear">Nothing to miss here.</string>
+    <string name="guide_stuck">Stuck?</string>
+    <string name="guide_nudge">Show a nudge</string>
+    <string name="guide_nudge_close">Close the nudge</string>
+    <string name="guide_tell">Tell me the place</string>
+    <string name="guide_tell_help">This gives it away</string>
+    <string name="guide_back">Look back</string>
+    <string name="guide_back_title">Looking back</string>
+    <string name="guide_you">You are here</string>
+    <plurals name="guide_missed">
+        <item quantity="one">%d missed for good</item>
+        <item quantity="other">%d missed for good</item>
+    </plurals>
+    <string name="guide_missed_chest">The chest is gone, but other chests hold the same.</string>
+    <string name="guide_missed_some">Some of this is in other chests too.</string>
+    <plurals name="guide_later">
+        <item quantity="one">%d chest here opens later in the story.</item>
+        <item quantity="other">%d chests here open later in the story.</item>
+    </plurals>
+    <plurals name="guide_later_there">
+        <item quantity="one">%d chest opens later in the story.</item>
+        <item quantity="other">%d chests open later in the story.</item>
+    </plurals>
+    <plurals name="guide_can_open">
+        <item quantity="one">%d chest is still there</item>
+        <item quantity="other">%d chests are still there</item>
+    </plurals>
+    <string name="guide_all_found">Nothing missed here.</string>
+    <string name="guide_can_meet">You can still meet them.</string>
+    <string name="guide_goals">Goals</string>
+    <string name="guide_so_far">so far</string>
+    <string name="guide_goal_app">counted here</string>
+    <string name="guide_goal_found">found</string>
+    <string name="guide_goal_filled">filled in</string>
+    <string name="guide_goal_now">now</string>
+    <string name="guide_goal_of">of %1$s</string>
+    <string name="guide_goal_of_app">of %1$s counted here</string>
+    <string name="guide_earned">Earned</string>
+    <string name="guide_not_yet">Not yet</string>
+    <string name="guide_settings">Guide settings</string>
+    <string name="guide_how_much">How much to show</string>
+    <string name="guide_counts">Counts only</string>
+    <string name="guide_counts_help">How many are left.\nNever where.</string>
+    <string name="guide_hints">Hints</string>
+    <string name="guide_hints_help">Counts first.\nMore if you ask.</string>
+    <string name="guide_everything">Everything</string>
+    <string name="guide_everything_help">Exact spots and\ntotals, unasked.</string>
+    <string name="guide_notice">Last-chance notice</string>
+    <string name="guide_text">Text size</string>
+    <string name="guide_normal">Normal</string>
+    <string name="guide_large">Large</string>
+    <plurals name="guide_older">
+        <item quantity="one">Missed for good. An older save may have it.</item>
+        <item quantity="other">Missed for good. An older save may have them.</item>
+    </plurals>
+    <plurals name="guide_go_back">
+        <item quantity="one">You can go back for it.</item>
+        <item quantity="other">You can go back for them.</item>
+    </plurals>
+    <plurals name="guide_and_hidden">
+        <item quantity="one">%d hidden</item>
+        <item quantity="other">%d hidden</item>
+    </plurals>
+    <string name="guide_on_this_floor">%1$s on this floor</string>
+    <string name="guide_on_other_floor">%1$s on another floor</string>
+    <string name="guide_on_other_floors">%1$s on other floors</string>
+    <string name="guide_mark_rest">The others once you are on their floor.</string>
+    <string name="guide_somebody_help">Talk to everyone here.</string>
+    <string name="guide_first">A nudge</string>
+    <string name="guide_second">The answer</string>
+    <string name="guide_still_stuck">Still stuck?</string>
+    <string name="guide_slash">%1$d/%2$d</string>
 </resources>

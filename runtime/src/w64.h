@@ -139,11 +139,12 @@ float w64_speed_shown(void);                                                  /*
 extern void (*w64_speed_tapped)(float times);                                 /* it goes on with a tap, the first time */
 
 /* ---- progress and achievements (achievements.c): what a Steam client would remember ---- */
-int  w64_stat_get(const char *name, int *value);              /* 0 = it was never set */
+int  w64_stat_get(const char *name, int *value);              /* 0 = it was never set. With a sign-in, what the account has of a count */
 void w64_stat_set(const char *name, int value);
 int  w64_achievement_get(const char *name);
 void w64_achievement_set(const char *name);
-extern void (*w64_achievement_earned)(const char *name, int goal, int count);  /* count = how many at once; the first one is named */
+uint32_t w64_steam_app(void);                                 /* the number of the game on Steam (steam.c) */
+extern void (*w64_achievement_earned)(const char *name, int goal, int count);  /* count = how many at once; the first one is named. 0: only some that the list had, earned again */
 
 /* ---- strings ---- */
 size_t w16len(const uint16_t *s);

@@ -15,20 +15,17 @@ import android.widget.TextView;
 import java.util.ArrayDeque;
 
 /**
- * Says in a corner of the game, on the right, that an achievement has been earned or that fast-forward is on. It takes neither the touches nor the focus, and it
- * leaves the buttons of the on-screen pad uncovered.
+ * Says something in a corner of the game, on the right: that an achievement has been earned, or that a last chance is on. It takes
+ * neither the touches nor the focus, and it leaves the buttons of the on-screen pad uncovered.
  */
 final class EarnedNotice extends LinearLayout {
     private static final int SLIDE_MS = 300, STAY_MS = 5000;
 
-    private static final class Note {
-        final String title, text; final int icon;
-        Note(String title, String text, int icon) { this.title = title; this.text = text; this.icon = icon; }
-    }
+    private static final class Note { int icon; String heading, what; float size; }
 
     private final ArrayDeque<Note> next = new ArrayDeque<>();
     private final LinearLayout box, lines;
-    private final ImageView cup;
+    private final ImageView picture;
     private final GradientDrawable back;
     private final TextView title, text;
     private final boolean top;
@@ -57,15 +54,15 @@ final class EarnedNotice extends LinearLayout {
         box.setBackground(back);
         box.setGravity(Gravity.CENTER_VERTICAL);
         addView(box);
-        cup = new ImageView(c);
-        box.addView(cup, new LayoutParams(1, 1));
+        picture = new ImageView(c);
+        box.addView(picture, new LayoutParams(1, 1));
         lines = new LinearLayout(c);
         lines.setOrientation(VERTICAL);
         box.addView(lines);
         title = line(lines, 0, DeckView.GOLD, 0);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         text = line(lines, 0, Color.WHITE, 0);
-        size(1f);
+        size(1, 1);
 
         RelativeLayout.LayoutParams at = new RelativeLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         at.addRule(top ? RelativeLayout.ALIGN_PARENT_TOP : RelativeLayout.ALIGN_PARENT_BOTTOM);
@@ -73,20 +70,21 @@ final class EarnedNotice extends LinearLayout {
         game.addView(this, at);
     }
 
-    /** The sizes of the box and of its lines, from the width of the game and shrink by k when the screen is too low for them. */
-    private void size(float k) {
-        float s = u * k;
-        int pad = Math.round(5 * s), icon = Math.round(16 * s), widestText = widest - icon - 3 * pad;
+    /** The sizes of the box and of its lines, from the width of the game and shrink by k when the screen is too low for them. The picture
+     *  and the letters are also as much larger as the notice asks for. */
+    private void size(float k, float larger) {
+        float s = u * k, l = s * larger;
+        int pad = Math.round(5 * s), icon = Math.round(16 * l), widestText = widest - icon - 3 * pad;
         box.setPadding(pad, pad, pad, pad);
-        LayoutParams iconAt = (LayoutParams) cup.getLayoutParams();
+        LayoutParams iconAt = (LayoutParams) picture.getLayoutParams();
         iconAt.width = icon;
         iconAt.height = icon;
-        cup.setLayoutParams(iconAt);
+        picture.setLayoutParams(iconAt);
         lines.setPadding(pad, 0, 0, 0);
         back.setStroke(Math.max(1, Math.round(s)), DeckView.EDGE);
         back.setCornerRadius(2 * s);
-        title.setTextSize(TypedValue.COMPLEX_UNIT_PX, 7 * s);
-        text.setTextSize(TypedValue.COMPLEX_UNIT_PX, 8.5f * s);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_PX, 7 * l);
+        text.setTextSize(TypedValue.COMPLEX_UNIT_PX, 8.5f * l);
         title.setMaxWidth(Math.max(0, widestText));
         text.setMaxWidth(Math.max(0, widestText));
     }
@@ -100,8 +98,18 @@ final class EarnedNotice extends LinearLayout {
         return t;
     }
 
-    void say(String heading, String what, int icon) {
-        next.add(new Note(heading, what, icon));
+    void say(String heading, String what) { say(R.drawable.ic_trophy, heading, what, 1); }
+    /** Before something is lost: a little bigger than the others. */
+    void warn(String heading, String what) { say(R.drawable.ic_hourglass, heading, what, 1.29f); }
+    /** Fast-forward has gone on. */
+    void fast(String heading, String what) { say(R.drawable.ic_fast, heading, what, 1); }
+    private void say(int icon, String heading, String what, float size) {
+        Note n = new Note();
+        n.icon = icon;
+        n.heading = heading;
+        n.what = what;
+        n.size = size;
+        next.add(n);
         if (getVisibility() != VISIBLE) step();
     }
 
@@ -120,15 +128,15 @@ final class EarnedNotice extends LinearLayout {
     }
 
     private void step() {
-        Note s = held ? null : next.poll();
-        now = s;
-        setVisibility(s != null ? VISIBLE : GONE);
-        if (s == null) return;
-        cup.setImageResource(s.icon);
-        title.setText(s.title);
-        text.setText(s.text);
+        Note n = held ? null : next.poll();
+        now = n;
+        setVisibility(n != null ? VISIBLE : GONE);
+        if (n == null) return;
+        picture.setImageResource(n.icon);
+        title.setText(n.heading);
+        text.setText(n.what);
         place();
-        announceForAccessibility(s.title + ": " + s.text);
+        announceForAccessibility(n.heading + ": " + n.what);
         box.setTranslationX(away);
         box.animate().translationX(0).setDuration(SLIDE_MS);
         postDelayed(leave, SLIDE_MS + STAY_MS);
@@ -151,11 +159,11 @@ final class EarnedNotice extends LinearLayout {
         }
         int avail = Math.max(1, to - from);
         float k = 1f;
-        size(k);
+        size(k, now.size);
         box.measure(MeasureSpec.UNSPECIFIED, MeasureSpec.UNSPECIFIED);
         for (int i = 0; i < 12 && box.getMeasuredHeight() > avail; i++) {
             k *= (float) avail / box.getMeasuredHeight();
-            size(k);
+            size(k, now.size);
             box.measure(MeasureSpec.UNSPECIFIED, MeasureSpec.UNSPECIFIED);
         }
         int gap = Math.max(0, Math.min(margin, avail - box.getMeasuredHeight()));

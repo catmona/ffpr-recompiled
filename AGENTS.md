@@ -1,6 +1,6 @@
 # FFPR Recomp: notes for whoever changes the code
 
-Read `README.md` first. The games: six Unity 2019.4.26f1 builds for Windows x86-64 (IL2CPP, metadata 24), with the same engine.
+Read `README.md` first. This is a fork: `FORK.md` says what is ours and how the original's releases come in. The games: six Unity 2019.4.26f1 builds for Windows x86-64 (IL2CPP, metadata 24), with the same engine.
 Each one loads five modules: the `.exe` (0x140000000), `UnityPlayer.dll` (0x180000000), `GameAssembly.dll` (0x182000000),
 `DiskUtilsWinAPI.dll` (0x185000000) and `sead.dll` (0x186000000).
 
@@ -11,6 +11,14 @@ Each one loads five modules: the `.exe` (0x140000000), `UnityPlayer.dll` (0x1800
   lists in `assets/functions/` hold addresses and nothing else.
 - Never write in the folder of a game, nor in the saves of the PC.
 - Texts of the app go in `res/values/strings.xml` (English) and `res/values-es/strings.xml` (Spanish).
+- Steam (`Steam*.java`): without a sign-in, no connection. Only add: read what Steam has, OR the bits, raise the counts, read again.
+  What a load brings needs the player's yes; only what comes after its baseline was earned by playing (`achievements.c`, `how_t`).
+  Each load or new game is a run of its own (`start_run`): what it earns is sent, also when another save had it and the answer was no.
+  The list on the device is of all runs, and without a sign-in it has to stay as it was before there was a sign-in.
+  Nothing waits for it on the thread of the game or of the screen. No name of an account, token or password in a log or an exception.
+  **Never sign in to a real account to test**: Steam does not take an achievement back. A game that the orders of a test have played
+  (`W64_INPUT`, `W64_CTL`) has the line `test 1` in its `achievements.txt`, and the app sends nothing of it, ever. There is no
+  other switch, and there must not be one that sends.
 - A change in the translated code needs a higher `CACHE_VERSION` (`jit/src/cache.rs`), or the devices keep the old code.
 
 ## Where things are
@@ -25,16 +33,20 @@ Each one loads five modules: the `.exe` (0x140000000), `UnityPlayer.dll` (0x1800
 | `runtime/src/k32_*.c`, `win_*.c`, `user32.c` | Windows: files, threads, waits, memory, windows, messages |
 | `runtime/src/wasapi.c`, `xinput.c`, `ime.c`, `steam.c` | Sound, gamepads, text box, Steam that says it is not there |
 | `runtime/src/achievements.c`, `Achievements.java` | The progress and the achievements that a Steam client would remember. The goals are read from the game |
-| `runtime/src/speed.c`, `Speed.java`, `SpeedOptions.java` | Fast-forward: the game's own clock and the buttons for it. Off, nothing of it runs |
+| `runtime/src/speed.c`, `Speed.java` | Fast-forward: the game's own clock and the buttons for it. Off, nothing of it runs. `ExtrasPage` is the page of this and the next two |
 | `runtime/src/logos.c` | Goes past the logos at the start, if the player asks for it (`W64_SKIP_LOGOS=1`) |
 | `runtime/src/run.c` | Runs on the map of the world, if the player asks for it (`W64_RUN=1`) |
-| `runtime/src/failure.c`, `gfx/dxvk/hp_why.h`, `Failure.java` | Why a game did not get to its first image, and the notice of the list |
+| `SteamSync.java` | What goes to Steam and when, for the six games; its thread does all the work. `SteamLink` is one connection, `SteamLogin` one attempt to sign in, `SteamWire` the messages, `SteamSocket` the WebSocket, `SteamNet` TLS, `SteamStore` what is remembered, `QrCode`. None of them uses Android, so a PC can run them against a server of its own |
+| `Steam.java`, `SteamActivity.java` | The same in the app: the token under the Keystore, the question, the page. `Achievements.of` adds what the account has to the list, and the guide gets its goals from there. The files are in `no_backup/steam/`. `<app id>.txt` holds the counts that Steam has; `W64_STEAM_COUNTS` names it, and `w64_stat_get` gives the game that number and what was counted here since |
+| `runtime/src/guide.c`, `Guide*.java`, `assets/guide/` | The guide of the second screen (see "The guide"): what the game says of the progress, what to say of it, how it looks, our own data |
+| `Page.java`, `Home.java`, `AchievementsPage.java`, `SteamPage.java`, `OptionsPage.java`, `SavesPage.java`, `Question.java` | The pages of the app: `Page` is the field, the windows, the text and the hand of the pad, `Question` an AlertDialog in the same windows. `Library` reads what is on the storage away from the main thread; `Scene` and `PageArt` are the drawings. What a player has not seen the end of stays under mist (`Library.END`) |
+| `runtime/src/failure.c`, `gfx/dxvk/hp_why.h`, `Failure.java` | Why a game did not get to its first image, and the notice of the start screen |
 | `runtime/src/modules_lazy.c`, `w64_jit.c` | Loads the modules, asks for the translation of what is called |
 | `runtime/src/tour.c` | Only in the test build: goes to any map, battle or scene |
 | `gfx/hp_d3d11.cpp`, `gfx/dxvk/` | Direct3D entry points, and the changes to DXVK |
 | `gfx/bc.cpp`, `bc.h`, `bc7tables.h` | BC texture decompression for graphics chips without it (PowerVR); `hp_d3d11.cpp` uses it |
 | `android/native/android_main.c` | The native side of the app |
-| `android/app/src/main/java/org/ffpr/android/` | `Launcher` is the list, `PlayActivity` what the shortcuts open, `GameActivity` runs the game. A process runs one game and ends with it. `GameVersions` reads each copy's Unity and game version from its `globalgamemanagers` and holds the versions the app knows. Copying another version over a game, `GameImporter` takes all its files out first; the mark in the folder (`Games.COPY_MARK`) says what is half done, so that a cut copy never mixes two versions |
+| `android/app/src/main/java/org/ffpr/android/` | `Launcher` holds the pages and does what they ask, `PlayActivity` what the shortcuts open, `GameActivity` runs the game. A process runs one game and ends with it. `GameVersions` reads each copy's Unity and game version from its `globalgamemanagers` and holds the versions the app knows. Copying another version over a game, `GameImporter` takes all its files out first; the mark in the folder (`Games.COPY_MARK`) says what is half done, so that a cut copy never mixes two versions |
 | `host/` | The same runtime as a Linux x86-64 program |
 
 Guest memory is the memory of the process: a guest pointer is a host pointer. Windows functions are tables of
@@ -55,6 +67,27 @@ x86-64 keeps loads and stores in order between threads, and ARM64 does not. The 
 - An access that crosses 16 bytes raises SIGBUS with these instructions; `w64_jit_misaligned` does it by hand.
 
 `W64_JIT_ORDER=0` turns the order off (to see whether a fault comes from it), and `2` uses LDAR/STLR.
+
+## The guide
+
+Off unless the player turns it on (`Launcher.PREF_GUIDE`). While it is off, `Deck` opens no data and shows no tab, and `guide.c` asks the
+game nothing. `guide.c` says how far the player is, and that no save is loaded until the opening scene is over and the party has walked;
+`Guide.java` works out what to say (no Android in it, so that it runs on a PC),
+`GuideView.java` draws it and `GuideArt.java` has the drawings. The sentences and the drawings are ours, none is taken from the games.
+The `answer` of a hint names places, people and items of the game, because that is what the player asks for; nothing else in our texts does.
+The other names on the screen come from the running game, and only those that the player has met.
+An achievement that names somebody or something of the story has a second text without the name until it is earned (`ach_…_unmet`).
+
+`assets/guide/ff<n>.json`: numbers and our sentences in both languages. A key is only there when the game has some of it.
+
+| Key | What |
+|---|---|
+| `places` | `[area, its name in the game (number or key), story flag of the visit (or several), drawing (GuideArt.place), flag that closes it]`, in the order of the story |
+| `chests`, `hidden` | `[treasure flag, area, map, x, y]`, in pixels of the game's map from its upper left corner; without a spot when a person has it |
+| `later` | `[[story flags], [treasure flags], [story flags], [maps]]`: these can only be reached once all the first flags are on, and until all the last ones are (left out: for good), and not while the party is on one of these maps (left out: from every map). A find in several rows needs only one of them |
+| `hints` | Shown from `from` until `until`: a nudge (`first`) and the `answer`. `areas`: where it comes before the others; `optional`: only there. A number is a flag of the story, `["w", 926, 927]` one of these words (`Guide.has` has the letters) |
+| `cards`, `warnings`, `sea`, `lost` | The parts of the story, what can be missed in them and until when, the enemies of the sea, and what is in the chests that can be lost |
+| `say` | Our words for counts and goals: one and many, `{n}` is the number |
 
 ## Testing
 

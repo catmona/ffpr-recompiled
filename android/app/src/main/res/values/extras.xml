@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="page_extras">Extras</string>
+    <string name="page_extras_open">Extras: fast-forward and more</string>
+    <string name="extras_when">From the next start of a game</string>
+    <string name="extras_speed">Fast-forward</string>
+    <string name="extras_speed_what">Hold a button, or tap it to stay fast. In battle the enemies are faster too.</string>
+    <string name="extras_logos">Skip the logos</string>
+    <string name="extras_logos_what">A game opens at its title.</string>
+    <string name="extras_run">Run on the world map</string>
+    <string name="extras_run_what">As in towns: hold B to run, or to walk if you always run.</string>
+    <string name="extras_held">While you hold</string>
+    <string name="extras_tapped">On and off with a tap</string>
+    <string name="extras_battle">In battle</string>
+    <string name="extras_auto">In battle, on auto (the game\'s own is 1.5x)</string>
+    <string name="extras_not">Not in menus, in minigames or while a time limit runs.</string>
+    <string name="extras_button">Button</string>
+    <string name="extras_no_button">None</string>
+    <string name="extras_which_held">Fast while you hold</string>
+    <string name="extras_which_tapped">On and off with a tap of</string>
+    <string name="extras_buttons_what">The same button can do both. In menus and battles RT and LT still do what they do in the game, and with Select held anywhere. On the screen, Select is Back.</string>
+    <string name="speed_on">Fast-forward %1$s</string>
+    <string name="speed_off">%1$s again to stop</string>
+</resources>
