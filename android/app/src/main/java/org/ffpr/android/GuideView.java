@@ -256,20 +256,21 @@ final class GuideView {
 
     // ---- what is left in this place: its chests, and beside them, with a number of their own, the things that lie hidden ----
 
-    private static final class Heap { int kind, found, left, total, here, elsewhere; List<Guide.Spot> spots; }
+    private static final class Heap { int kind, found, left, total, later, here, elsewhere; List<Guide.Spot> spots; }
     /** Those with something left, the chests first. */
     private List<Heap> heaps() {
         List<Heap> to = new ArrayList<>();
-        if (now.left > 0) to.add(heap(Guide.CHEST, now.found, now.left, now.all, now.here, now.elsewhere, now.spots));
-        if (now.hiddenLeft > 0) to.add(heap(Guide.HIDDEN, now.hiddenFound, now.hiddenLeft, now.hiddenAll, now.hiddenHere, now.hiddenElsewhere, now.hiddenSpots));
+        if (now.left > 0) to.add(heap(Guide.CHEST, now.found, now.left, now.all, now.later - now.soon, now.here, now.elsewhere, now.spots));
+        if (now.hiddenLeft > 0) to.add(heap(Guide.HIDDEN, now.hiddenFound, now.hiddenLeft, now.hiddenAll, now.hiddenLater - now.hiddenSoon, now.hiddenHere, now.hiddenElsewhere, now.hiddenSpots));
         return to;
     }
-    private static Heap heap(int kind, int found, int left, int total, int here, int elsewhere, List<Guide.Spot> spots) {
+    private static Heap heap(int kind, int found, int left, int total, int later, int here, int elsewhere, List<Guide.Spot> spots) {
         Heap p = new Heap();
         p.kind = kind;
         p.found = found;
         p.left = left;
         p.total = total;
+        p.later = later;
         p.here = here;
         p.elsewhere = elsewhere;
         p.spots = spots;
@@ -277,7 +278,28 @@ final class GuideView {
     }
     private String counted(int kind, int n) { return many(kind == Guide.HIDDEN ? R.plurals.guide_hidden : R.plurals.guide_chests, n); }
     private String leftHere(Heap p) { return many(p.kind == Guide.HIDDEN ? R.plurals.guide_hidden_left_here : R.plurals.guide_left_here, p.left); }
-    private String found(Heap p) { return say(p.kind == Guide.HIDDEN ? R.string.guide_found_hidden : R.string.guide_found, p.found, p.total); }
+    /** How many are found, and how many open later when there is room to say it: "3 left" beside "0 of 10 found" would not add up. */
+    private String found(int kind, int found, int total, int later, float max) {
+        boolean hides = kind == Guide.HIDDEN;
+        String t = later > 0 ? withLater(kind, found, total, later, S, max) : null;
+        return t != null ? t : say(hides ? R.string.guide_found_hidden : R.string.guide_found, found, total);
+    }
+    private String withLater(int kind, int found, int total, int later, int size, float max) {
+        for (String t : new String[] { context.getResources().getQuantityString(kind == Guide.HIDDEN ? R.plurals.guide_found_hidden_later : R.plurals.guide_found_later, later, found, total, later),
+                say(R.string.guide_of_later, found, total, later) }) if (wide(t, size, false) <= max) return t;
+        return null;
+    }
+    /** A line for each heap with what opens later; null: too long at this size. */
+    private List<String> counts(List<Heap> heaps, int size, float max) {
+        List<String> to = new ArrayList<>();
+        for (Heap p : heaps) {
+            String t = p.later > 0 ? withLater(p.kind, p.found, p.total, p.later, size, max) : say(p.kind == Guide.HIDDEN ? R.string.guide_of_hidden : R.string.guide_of_chests, p.found, p.total);
+            if (t == null || wide(t, size, false) > max) return null;
+            to.add(t);
+        }
+        return to;
+    }
+    private String found(Heap p, float max) { return found(p.kind, p.found, p.total, p.later, max); }
     /** What cannot be had yet; null: nothing. */
     private String later(int chests, int hidden, boolean here) {
         return chests > 0 && hidden > 0 ? say(R.string.guide_later_both, counted(Guide.CHEST, chests), counted(Guide.HIDDEN, hidden))
@@ -347,7 +369,7 @@ final class GuideView {
         boolean[] said = new boolean[Guide.MIXED + 1];
         for (Guide.Line l : now.lines) {
             int foes = l.of[Guide.ENEMY], swimmers = l.of[Guide.SEA], others = l.left - l.of[Guide.CHEST] - l.of[Guide.HIDDEN];
-            if (said[l.kind] || !here(now, l) || others != foes && others != swimmers) { to.add(l); continue; }
+            if (l.keep || said[l.kind] || !here(now, l) || others != foes && others != swimmers) { to.add(l); continue; }
             said[l.kind] = true;
             if (others == 0) continue;
             Guide.Line foe = new Guide.Line();              // (of finds and enemies in one sentence, the enemies)
@@ -492,10 +514,11 @@ final class GuideView {
         text(say(R.string.guide_before), SIDE, 32, S, GOLD, true, -1, in);
         if (!heaps.isEmpty()) {
             Heap one = heaps.get(0), two = heaps.size() > 1 ? heaps.get(1) : null;
-            if (two != null) l.add(0, row(art(two.kind), leftHere(two), found(two)));
+            if (two != null) l.add(0, row(art(two.kind), leftHere(two), found(two, in - 200)));
             while (l.size() > 2) l.remove(2);               // (three things at most: the least urgent waits for one of them to go)
             text(leftHere(one), SIDE, 88, XL, INK, true, -1, in);
-            String found = found(one);
+            float beside = in - 68 - (level > COUNTS ? large ? 580 : 460 : 0);
+            String found = found(one, l.isEmpty() ? beside : level > COUNTS ? Math.min(in / 2, in - (large ? 600 : 480)) : in / 2);
             List<String> floors = floors(heaps);
             int all = one.found + one.left;
             if (l.isEmpty()) {                              // they alone have the page
@@ -504,7 +527,7 @@ final class GuideView {
                 things(one.kind, one.found, one.left, 0, SIDE, 196 + (room - deep(all, g, 1)) / 2, g, 1);
                 plate(SIDE, t, w - SIDE, t + WELL, DEEP);
                 if (level > COUNTS) askWhere(w - SIDE - 34, t + 20, false);
-                float is = in - 68 - (level > COUNTS ? large ? 580 : 460 : 0), y = t + (WELL - high(M) - floors.size() * high(S)) / 2;
+                float is = beside, y = t + (WELL - high(M) - floors.size() * high(S)) / 2;
                 text(found, SIDE + 34, y, M, INK, false, -1, is);
                 for (int i = 0; i < floors.size(); i++) text(floors.get(i), SIDE + 34, y + high(M) + i * high(S), S, DIM, false, -1, is);
             } else {
@@ -528,16 +551,22 @@ final class GuideView {
             if (first.more != null) block(first.more, x, y, S, DIM, false, -1, room);
             if (count) {
                 float at = SIDE, mid = end - 58;
-                String later = later(now.later, now.hiddenLater, true);
+                String later = later(now.later - now.soon, now.hiddenLater - now.hiddenSoon, true), chests = found(Guide.CHEST, now.found, now.all, 0, 0), hides = found(Guide.HIDDEN, now.hiddenFound, now.hiddenAll, 0, 0);
+                float need = (now.all > 0 ? 106 + wide(chests, S, false) : 0) + (now.hiddenAll > 0 ? 106 + wide(hides, S, false) : 0);
+                boolean told = later != null && need + wide(later, S, false) <= in;
+                if (!told) {                                // (no room for a sentence of its own: a word behind each number)
+                    chests = found(Guide.CHEST, now.found, now.all, now.later - now.soon, in - 66 - (now.hiddenAll > 0 ? 106 + wide(hides, S, false) : 0));
+                    hides = found(Guide.HIDDEN, now.hiddenFound, now.hiddenAll, now.hiddenLater - now.hiddenSoon, in - 66 - (now.all > 0 ? 106 + wide(chests, S, false) : 0));
+                }
                 if (now.all > 0) {
                     artAt(GuideArt.OPENED, 3, at + 24, mid, 1);
-                    at += 66 + text(say(R.string.guide_found, now.found, now.all), at + 66, mid - high(S) / 2, S, DIM, false, -1, in - 66) + 40;
+                    at += 66 + text(chests, at + 66, mid - high(S) / 2, S, DIM, false, -1, in - 66) + 40;
                 }
                 if (now.hiddenAll > 0) {
                     artAt(GuideArt.TAKEN, 3, at + 24, mid, 1);
-                    at += 66 + text(say(R.string.guide_found_hidden, now.hiddenFound, now.hiddenAll), at + 66, mid - high(S) / 2, S, DIM, false, -1, w - SIDE - at - 66) + 40;
+                    at += 66 + text(hides, at + 66, mid - high(S) / 2, S, DIM, false, -1, w - SIDE - at - 66) + 40;
                 }
-                if (later != null && wide(later, S, false) <= w - SIDE - at) text(later, at, mid - high(S) / 2, S, DIM, false, -1, w - SIDE - at);
+                if (told) text(later, at, mid - high(S) / 2, S, DIM, false, -1, w - SIDE - at);
             }
             rule(SIDE, end, in);
             rows(l, SIDE, end + 3, in, foot - end - 3, 0, true);
@@ -551,7 +580,7 @@ final class GuideView {
         return null;
     }
     private String head(Heap p) { return p.kind == Guide.CHEST ? many(R.plurals.guide_left, p.left) : p.kind == Guide.HIDDEN ? counted(p.kind, p.left) : many(p.kind == Guide.SEA ? R.plurals.guide_sea_enemies : R.plurals.guide_enemies, p.left); }
-    private String under(Heap p) { return p.total > 0 ? found(p) : say(R.string.guide_not_met); }
+    private String under(Heap p) { return p.total > 0 ? found(p, 0) : say(R.string.guide_not_met); }
     private float least(Heap p, int size) { return Math.max(wide(head(p), size, true), wide(under(p), S, false)); }
     /** The size of the names with which they stand side by side; LEAST: there is no room for that. */
     private int columns(List<Heap> l, float in) {
@@ -586,7 +615,7 @@ final class GuideView {
                 things(p.kind, p.found, p.left, 0, x, t + deep - deep(n, g, 1), g, 1);
             } else art(art(p.kind), 5, x, t + deep - 5 * GuideArt.height(art(p.kind)));
             text(head(p), x, foot, size, INK, true, -1, room[i]);
-            text(under(p), x, foot + high(size), S, DIM, false, -1, room[i]);
+            text(p.total > 0 ? found(p, room[i]) : under(p), x, foot + high(size), S, DIM, false, -1, room[i]);
             x += room[i] + 50;
         }
     }
@@ -605,7 +634,7 @@ final class GuideView {
         for (Guide.Line i : rest()) if (i.kind == Guide.ENEMY || i.kind == Guide.SEA) foe = i;
         boolean small = false, beside = one != null && (l.isEmpty() || l.size() == 1 && foe != null && foe.text.length() <= 28);
         List<Heap> cols = new ArrayList<>(heaps);
-        if (foe != null && beside && heaps.size() > 1) cols.add(heap(foe.kind, 0, foe.left, 0, 0, 0, null));
+        if (foe != null && beside && heaps.size() > 1) cols.add(heap(foe.kind, 0, foe.left, 0, 0, 0, 0, null));
         int names = beside && heaps.size() > 1 ? columns(cols, in) : M;
         if (names == LEAST) beside = false;
         if (beside && heaps.size() > 1) columns(cols, in, end - WELL, names);
@@ -618,7 +647,7 @@ final class GuideView {
             float high = deep(all, g, 1), t = (200 + end - WELL - high - text) / 2, foot = t + high + 20;
             things(one.kind, one.found, one.left, 0, SIDE, t, g, 1);
             text(one.kind == Guide.HIDDEN ? leftHere(one) : many(R.plurals.guide_left, one.left), SIDE, foot, M, INK, true, -1, right - SIDE - 20);
-            text(found(one), SIDE, foot + high(M), S, DIM, false, -1, right - SIDE - 20);
+            text(found(one, right - SIDE - 20), SIDE, foot + high(M), S, DIM, false, -1, right - SIDE - 20);
             if (own > 0) {
                 String art = art(foe.kind);
                 art(art, 5, right, t + high - 5 * GuideArt.height(art));
@@ -630,7 +659,7 @@ final class GuideView {
                 l.add(0, row(GuideArt.pair(GuideArt.CHEST, GuideArt.GLINT), say(R.string.guide_both_left, counted(Guide.CHEST, now.left), counted(Guide.HIDDEN, now.hiddenLeft)), null));
             else for (int i = heaps.size() - 1; i >= 0; i--) {
                 Heap p = heaps.get(i);
-                l.add(0, row(art(p.kind), p.kind == Guide.HIDDEN ? leftHere(p) : many(R.plurals.guide_left, p.left), found(p)));
+                l.add(0, row(art(p.kind), p.kind == Guide.HIDDEN ? leftHere(p) : many(R.plurals.guide_left, p.left), found(p, in - 200)));
             }
             float room = end - WELL - 200 - 30;
             small = rows(l, SIDE, 0, in, room, 0, false) > room;
@@ -731,11 +760,18 @@ final class GuideView {
         while (!l.isEmpty() && rows(l, 0, 0, r - SIDE - 34, WELL - 16, 1, false) > WELL - 16) l.remove(l.size() - 1);     // (the page before has them all)
         if (!l.isEmpty()) rows(l, SIDE + 34, t + 8, r - SIDE - 34, WELL - 16, 1, true);
         else {
-            art(GuideArt.PIN, 6, SIDE + 34, t + (WELL - 90) / 2);
             float x = SIDE + 34 + 100;
+            List<String> said = null;
+            int as = S;
+            boolean later = false;
+            for (Heap p : heaps) later |= p.later > 0;
+            if (later && !now.last) for (float from : new float[] { x, SIDE + 34 })      // (the words need the room more than the drawing does)
+                for (int size = S; size <= LEAST && said == null; size++) if ((said = counts(heaps, size, r - from)) != null) { as = size; x = from; }
+            if (x > SIDE + 34) art(GuideArt.PIN, 6, SIDE + 34, t + (WELL - 90) / 2);
             String look = now.last ? say(R.string.guide_save_then) : both ? say(R.string.guide_of_chests, now.found, now.all) + ", " + say(R.string.guide_of_hidden, now.hiddenFound, now.hiddenAll) : null;
-            if (look != null) block(look, x, t + (WELL - tall(look, S, false, r - x)) / 2, S, INK, false, -1, r - x);
-            else text(found(one), x, t + (WELL - high(M)) / 2, M, INK, false, -1, r - x);
+            if (said != null) for (int i = 0; i < said.size(); i++) text(said.get(i), x, t + (WELL - said.size() * high(both ? as : M)) / 2 + i * high(as), both ? as : M, INK, false, -1, r - x);
+            else if (look != null) block(look, x, t + (WELL - tall(look, S, false, r - x)) / 2, S, INK, false, -1, r - x);
+            else text(found(one, r - x), x, t + (WELL - high(M)) / 2, M, INK, false, -1, r - x);
         }
         foot(false);
     }
@@ -819,7 +855,7 @@ final class GuideView {
     }
     private void calmNote() {
         artAt(GuideArt.CHECK, 4, 52, 46, 1);
-        String clear = say(R.string.guide_clear), later = later(now.later, now.hiddenLater, true);
+        String clear = say(R.string.guide_clear), later = later(now.later - now.soon, now.hiddenLater - now.hiddenSoon, true);
         float is = wide(clear, M, false) + 30;
         if (later == null || is + wide(later, S, false) <= w - 126) {
             text(clear, 100, 46 - high(M) / 2, M, INK, false, -1, w - 126);
@@ -1065,7 +1101,7 @@ final class GuideView {
         int left = p.all - p.found - p.lost - p.later, more = hid.all - hid.found - hid.lost - hid.later, gone = lost(p);
         plate(SIDE, t, w - SIDE, t + high, DEEP);
         String mark = p.lost > 0 ? GuideArt.MISSED : hid.lost > 0 ? GuideArt.GONE : left > 0 ? GuideArt.CHEST : more > 0 ? GuideArt.GLINT : p.later > 0 ? GuideArt.CHEST : hid.later > 0 ? GuideArt.GLINT : GuideArt.CHECK;
-        String still = left > 0 && more > 0 ? say(R.string.guide_both_still, counted(Guide.CHEST, left), counted(Guide.HIDDEN, more)) : left > 0 ? many(R.plurals.guide_can_open, left) : more > 0 ? many(R.plurals.guide_hidden_still, more) : null;
+        String still = p.call != null ? p.call.text : left > 0 && more > 0 ? say(R.string.guide_both_still, counted(Guide.CHEST, left), counted(Guide.HIDDEN, more)) : left > 0 ? many(R.plurals.guide_can_open, left) : more > 0 ? many(R.plurals.guide_hidden_still, more) : null;
         artAt(mark, 10, from + 80, t + high / 2, 1);
         side = from + 160 + 44;
         in = w - SIDE - 40 - side;
@@ -1081,19 +1117,25 @@ final class GuideView {
             quiet = context.getResources().getQuantityString(R.plurals.guide_older, gone);
         } else if (still != null) {
             head = still;
-            under = say(more > 0 ? R.string.guide_can_get_sub : R.string.guide_can_open_sub);
+            under = p.call != null ? p.call.more : say(more > 0 ? R.string.guide_can_get_sub : R.string.guide_can_open_sub);
         } else if (p.later + hid.later > 0) {
             head = later(p.later, hid.later, p.here);
         } else head = say(R.string.guide_all_found);
+        if (gone > 0 || still != null) {                    // (without it "0 of 10" and "3 still there" would not add up)
+            String rest = p.later > p.soon ? found(Guide.CHEST, p.found, p.all, p.later - p.soon, in) : null;
+            if (hid.later > hid.soon) rest = (rest == null ? "" : rest + "\n") + found(Guide.HIDDEN, hid.found, hid.all, hid.later - hid.soon, in);
+            if (rest != null) under = under == null || gone == 0 && p.call == null ? rest : under + "\n" + rest;
+        }
+        int us = under == null || p.call == null && p.later + hid.later == 0 ? S : fit(under, S, false, in, high - 38 - tall(head, LEAST, true, in));
         if (quiet != null && fit(head, M, true, in, high - 38 - high(S) - 6 - tall(quiet, S, false, in)) == LEAST) quiet = null;
-        float room = high - 32 - (under != null ? tall(under, S, false, in) + 6 : 0) - (quiet != null ? tall(quiet, S, false, in) + 6 : 0);
+        float room = high - 32 - (under != null ? tall(under, us, false, in) + 6 : 0) - (quiet != null ? tall(quiet, S, false, in) + 6 : 0);
         int size = fit(head, M, true, in, room);
         List<String> name = wrap(head, size, true, in);
         while (name.size() > 1 && name.size() * high(size) > room) name.remove(name.size() - 1);
         float at = t + (high - (high - 32 - room) - name.size() * high(size)) / 2;
         boolean cut = name.size() < wrap(head, size, true, in).size();
         for (int i = 0; i < name.size(); i++, at += high(size)) text(name.get(i) + (cut && i == name.size() - 1 ? " …" : ""), side, at, size, INK, true, -1, loose(in));
-        if (under != null) at += 6 + block(under, side, at + 6, S, INK, false, -1, in);
+        if (under != null) at += 6 + block(under, side, at + 6, us, INK, false, -1, in);
         if (quiet != null) block(quiet, side, at + 6, S, DIM, false, -1, in);
     }
 

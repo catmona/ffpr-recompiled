@@ -29,7 +29,7 @@ import java.nio.charset.StandardCharsets;
  * in front, and the game is only asked for its data while it exists.
  */
 final class Deck implements DisplayManager.DisplayListener {
-    private static final String TAG = "ffpr.deck";
+    static final String TAG = "ffpr.deck";
     private static final int EVERY_MS = 50;
 
     private final Activity activity;
@@ -191,12 +191,20 @@ final class Deck implements DisplayManager.DisplayListener {
                 view.post(() -> view.guideLooks(looks));
             } catch (FileNotFoundException e) {
                 Log.i(TAG, "no guide for this game yet");
-            } catch (IOException | JSONException e) {
-                Log.w(TAG, "the guide is not understood", e);
+            } catch (IOException | JSONException | RuntimeException e) {
+                guideOff(e);
             }
+        }
+        /** Whatever is wrong with the data of the guide, the game and the rest of the panel go on. */
+        private void guideOff(Exception e) {
+            Log.w(TAG, "the guide is off, its data are not understood: " + e);
+            guide = null;
+            screen = null;
+            view.post(view::guideOff);
         }
         /** Works out the guide again when the game, the player's choice or the achievements have something new. */
         private void readGuide(boolean again) throws JSONException {
+            if (view.guideFailed()) { guide = null; screen = null; }        // (it could not be drawn)
             if (guide == null) return;
             byte[] b = nativeRead(2, again);
             int level = app.getSharedPreferences(Launcher.PREFS, Context.MODE_PRIVATE).getInt(DeckView.PREF_LEVEL, Guide.HINTS);
@@ -235,7 +243,13 @@ final class Deck implements DisplayManager.DisplayListener {
             try {
                 if (first && guided) openGuide();
                 byte[] now = nativeRead(0, first), bag = nativeRead(1, first);
-                readGuide(first);
+                try {
+                    readGuide(first);
+                } catch (JSONException e) {
+                    Log.w(TAG, "an answer of the game is not understood, the next one may be", e);
+                } catch (RuntimeException e) {
+                    guideOff(e);
+                }
                 first = false;
                 if (bag != null) {
                     String s = new String(bag, StandardCharsets.UTF_8);

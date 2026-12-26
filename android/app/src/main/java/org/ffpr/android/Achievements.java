@@ -134,7 +134,9 @@ final class Achievements {
             // FF III counts the level of one job, FF V how many jobs are mastered
             case "job_master": return type == 17 ? r.getString(R.string.ach_job_level, goal) : r.getQuantityString(R.plurals.ach_jobs, n, n);
             case "get_hidden_item": return r.getString(R.string.ach_hidden_items);
-            case "get_weapon": case "get_sealed_weapon": return r.getString(earned ? R.string.ach_sealed : R.string.ach_sealed_unmet);
+            // FF IV asks for six chests, and two of them hold no weapon
+            case "get_weapon": if (secretSummons) return r.getString(R.string.ach_guarded);
+            case "get_sealed_weapon": return r.getString(earned ? R.string.ach_sealed : R.string.ach_sealed_unmet);
             case "all_summon": return r.getString(secretSummons ? R.string.ach_summons : R.string.ach_all_summons);     // (only FF IV has secret ones)
             case SECRET_SUMMONS: return r.getString(R.string.ach_secret_summons);
             case "get_hidden_job": return r.getString(R.string.ach_secret_job);
