@@ -17,6 +17,17 @@
     <string name="opt_low_res">Menos resolución (máximo %1$d píxeles de ancho)</string>
     <string name="opt_touch_pad">Mostrar siempre el mando en pantalla (si no, solo cuando no hay ningún mando conectado)</string>
     <string name="opt_notice_top">Mostrar los logros conseguidos arriba a la derecha (si no, abajo a la derecha)</string>
+    <string name="opt_speed">Avance rápido</string>
+    <string name="btn_speed">Velocidades y botones del avance rápido</string>
+    <string name="speed_help">Mantén el botón, o púlsalo una vez para seguir rápido hasta la próxima pulsación. En los menús, en los minijuegos y con un límite de tiempo en marcha el juego va a su velocidad. RT o LT solos siguen haciendo lo suyo en los menús y los combates, y en cualquier parte mientras mantienes Select. En los controles en pantalla, Select es Back.</string>
+    <string name="speed_held">Mientras se mantiene</string>
+    <string name="speed_tapped">Con una pulsación, sí o no</string>
+    <string name="speed_battle">En combate</string>
+    <string name="speed_auto">En combate automático (el del juego es 1,5x)</string>
+    <string name="speed_help_battle">Donde el tiempo sigue corriendo en combate, los enemigos también van más rápido.</string>
+    <string name="speed_no_button">Ningún botón</string>
+    <string name="speed_on">Avance rápido %1$s</string>
+    <string name="speed_off">%1$s otra vez para parar</string>
     <string name="opt_deck">Modo de dos pantallas</string>
     <string name="opt_deck_help">El juego en la pantalla de arriba; el mapa, tu grupo, los objetos y las ayudas en la otra. Vale para los seis juegos. Elígelo antes de abrir uno.</string>
     <string name="deck_map">Mapa</string>

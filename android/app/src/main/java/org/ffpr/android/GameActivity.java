@@ -153,11 +153,24 @@ public class GameActivity extends SDLActivity {
             }
             String heading = getString(text != null ? R.string.ach_earned : R.string.btn_achievements);
             if (text == null) text = getResources().getQuantityString(R.plurals.ach_earned_many, count, count);
-            if (earned == null) {
-                earned = new EarnedNotice(this, mLayout, getSharedPreferences(Launcher.PREFS, MODE_PRIVATE).getBoolean(Launcher.PREF_NOTICE_TOP, false));
-                earned.hold(unseen);
-            }
-            earned.say(heading, text);
+            say(heading, text, R.drawable.ic_trophy);
+        });
+    }
+
+    private void say(String heading, String text, int icon) {
+        if (earned == null) {
+            earned = new EarnedNotice(this, mLayout, getSharedPreferences(Launcher.PREFS, MODE_PRIVATE).getBoolean(Launcher.PREF_NOTICE_TOP, false));
+            earned.hold(unseen);
+        }
+        earned.say(heading, text, icon);
+    }
+
+    /** Called by android_main.c when a tap turns fast-forward on for the first time. The second screen shows it all the time. */
+    void speedTapped(float times) {
+        runOnUiThread(() -> {
+            if (running == null || mLayout == null || isDestroyed() || deck != null && deck.showing()) return;
+            String button = Speed.name(Speed.button(getSharedPreferences(Launcher.PREFS, MODE_PRIVATE), Speed.TAPPED));
+            say(getString(R.string.speed_on, Speed.say(times)), getString(R.string.speed_off, button), R.drawable.ic_fast);
         });
     }
 
@@ -250,6 +263,8 @@ public class GameActivity extends SDLActivity {
         nativeSetenv("NINAH_VK_DRIVER_LIB", vk.lib);
         nativeSetenv("NINAH_VK_DRIVER_NAME", vk.name);
         nativeSetenv("NINAH_VK_TEMP_DIR", VulkanDriverManager.tempDir(this).getAbsolutePath());
+        String speed = Speed.env(getSharedPreferences(Launcher.PREFS, MODE_PRIVATE));
+        if (speed != null) nativeSetenv("W64_SPEED", speed);
         nativeSetenv("W64_LANG", Locale.getDefault().stripExtensions().toLanguageTag());
         nativeSetenv("W64_FONT_DIR", new File(getFilesDir(), "fonts").getAbsolutePath());
         // The whole display, not the view's size at this point: the system bars are still visible now.

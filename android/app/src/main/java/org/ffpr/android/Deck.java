@@ -76,6 +76,7 @@ final class Deck implements DisplayManager.DisplayListener {
         displays.unregisterDisplayListener(this);
         pause();
     }
+    boolean showing() { return window != null; }
     private void hide() {
         hidden = true;
         update();

@@ -15,13 +15,18 @@ import android.widget.TextView;
 import java.util.ArrayDeque;
 
 /**
- * Says in a corner of the game, on the right, that an achievement has been earned. It takes neither the touches nor the focus, and it
+ * Says in a corner of the game, on the right, that an achievement has been earned or that fast-forward is on. It takes neither the touches nor the focus, and it
  * leaves the buttons of the on-screen pad uncovered.
  */
 final class EarnedNotice extends LinearLayout {
     private static final int SLIDE_MS = 300, STAY_MS = 5000;
 
-    private final ArrayDeque<String[]> next = new ArrayDeque<>();
+    private static final class Note {
+        final String title, text; final int icon;
+        Note(String title, String text, int icon) { this.title = title; this.text = text; this.icon = icon; }
+    }
+
+    private final ArrayDeque<Note> next = new ArrayDeque<>();
     private final LinearLayout box, lines;
     private final ImageView cup;
     private final GradientDrawable back;
@@ -31,7 +36,7 @@ final class EarnedNotice extends LinearLayout {
     private final int margin, away, widest;
     private final Runnable leave = this::leave;
     /** The notice on the screen, until it starts to leave. */
-    private String[] now;
+    private Note now;
     private boolean held;
 
     /** Its sizes follow the width of the game, as those of the game's own windows do. */
@@ -53,7 +58,6 @@ final class EarnedNotice extends LinearLayout {
         box.setGravity(Gravity.CENTER_VERTICAL);
         addView(box);
         cup = new ImageView(c);
-        cup.setImageResource(R.drawable.ic_trophy);
         box.addView(cup, new LayoutParams(1, 1));
         lines = new LinearLayout(c);
         lines.setOrientation(VERTICAL);
@@ -96,8 +100,8 @@ final class EarnedNotice extends LinearLayout {
         return t;
     }
 
-    void say(String heading, String what) {
-        next.add(new String[] { heading, what });
+    void say(String heading, String what, int icon) {
+        next.add(new Note(heading, what, icon));
         if (getVisibility() != VISIBLE) step();
     }
 
@@ -116,14 +120,15 @@ final class EarnedNotice extends LinearLayout {
     }
 
     private void step() {
-        String[] s = held ? null : next.poll();
+        Note s = held ? null : next.poll();
         now = s;
         setVisibility(s != null ? VISIBLE : GONE);
         if (s == null) return;
-        title.setText(s[0]);
-        text.setText(s[1]);
+        cup.setImageResource(s.icon);
+        title.setText(s.title);
+        text.setText(s.text);
         place();
-        announceForAccessibility(s[0] + ": " + s[1]);
+        announceForAccessibility(s.title + ": " + s.text);
         box.setTranslationX(away);
         box.animate().translationX(0).setDuration(SLIDE_MS);
         postDelayed(leave, SLIDE_MS + STAY_MS);

@@ -236,6 +236,7 @@ final class DeckView extends View {
         float w = write(c, word("gil"), head.right - pad, base, 3.4f * u, DIM, true, 1, head.width());
         w += write(c, thousands.format(now.gil), head.right - pad - w - 0.8f * u, base, 4.2f * u, INK, false, 1, head.width());
         w += write(c, String.format(Locale.ROOT, "%d:%02d", now.seconds / 3600, now.seconds / 60 % 60), head.right - pad - w - 4 * u, base, 4.2f * u, INK, false, 1, head.width());
+        if (now.fast > 0) w += 2.5f * u + write(c, Speed.say(now.fast), head.right - pad - w - 6.5f * u, base, 3.4f * u, DIM, true, 1, head.width());
         write(c, now.place, head.left + pad, base, 4.4f * u, GOLD, true, -1, head.width() - w - 12 * u);
         drawParty(c);
         box(c, body, 2);

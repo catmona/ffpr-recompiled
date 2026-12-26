@@ -86,13 +86,25 @@ public class Launcher extends Activity {
         col.addView(r);
     }
 
-    private void option(LinearLayout col, String label, String pref) {
+    private CheckBox option(LinearLayout col, String label, String pref) {
         CheckBox c = new CheckBox(this);
         c.setText(label);
         c.setTextColor(FG);
         c.setChecked(prefs().getBoolean(pref, false));
         c.setOnCheckedChangeListener((v, on) -> prefs().edit().putBoolean(pref, on).apply());
         col.addView(c);
+        return c;
+    }
+    /** Fast-forward, and the button of its page while it is on. */
+    private void speed(LinearLayout col) {
+        CheckBox c = option(col, getString(R.string.opt_speed), Speed.PREF_ON);
+        Button page = button(R.string.btn_speed, v -> SpeedOptions.show(this, prefs()));
+        page.setVisibility(c.isChecked() ? View.VISIBLE : View.GONE);
+        c.setOnCheckedChangeListener((v, on) -> {
+            prefs().edit().putBoolean(Speed.PREF_ON, on).apply();
+            page.setVisibility(on ? View.VISIBLE : View.GONE);
+        });
+        row(col, page);
     }
 
     /** The dual-screen mode, off until the player turns it on: above the games, to choose it before adding or opening one. */
@@ -143,6 +155,7 @@ public class Launcher extends Activity {
         option(col, getString(R.string.opt_low_res, GameActivity.RENDER_MAX), PREF_LOW_RES);
         option(col, getString(R.string.opt_touch_pad), PREF_TOUCH_PAD);
         option(col, getString(R.string.opt_notice_top), PREF_NOTICE_TOP);
+        speed(col);
 
         col.addView(text(getString(R.string.vk_section_title), 14, ACCENT, 10));
         vkSpinner = new Spinner(this);

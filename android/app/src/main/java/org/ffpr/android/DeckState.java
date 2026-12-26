@@ -26,6 +26,8 @@ final class DeckState {
 
     int state = -1, gil, steps;
     long seconds;
+    /** How many times as fast the game goes now, 0 = as always. */
+    float fast;
     String place = "";
     final List<Unit> party = new ArrayList<>(), foes = new ArrayList<>();
     final List<Icon> icons = new ArrayList<>();
@@ -47,6 +49,7 @@ final class DeckState {
         s.gil = o.optInt("gil");
         s.steps = o.optInt("steps");
         s.seconds = o.optLong("time");
+        s.fast = (float) o.optDouble("fast", 0);
         units(o.optJSONArray("party"), s.party);
         units(o.optJSONArray("foes"), s.foes);
         JSONObject m = o.optJSONObject("map");

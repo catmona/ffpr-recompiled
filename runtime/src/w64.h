@@ -132,6 +132,12 @@ void w64_failure_away(int away);
 void w64_failure_closed(void);
 extern void (*w64_failure_show)(void);        /* called when there is something to tell the player */
 
+/* ---- fast-forward (speed.c) ---- */
+void w64_speed_pad(uint16_t *buttons, uint8_t *lt, uint8_t *rt);              /* takes our buttons out of what the game sees */
+void w64_speed_away(int away);                                                /* as w64_failure_away */
+float w64_speed_shown(void);                                                  /* how many times as fast now, 0 = as always */
+extern void (*w64_speed_tapped)(float times);                                 /* it goes on with a tap, the first time */
+
 /* ---- progress and achievements (achievements.c): what a Steam client would remember ---- */
 int  w64_stat_get(const char *name, int *value);              /* 0 = it was never set */
 void w64_stat_set(const char *name, int value);

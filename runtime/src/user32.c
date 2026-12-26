@@ -389,6 +389,7 @@ static void PeekMessageW_(CPU *c)
 #endif
     void w64_deck_poll(CPU *c); w64_deck_poll(c);
     void w64_achievements_poll(CPU *c); w64_achievements_poll(c);
+    void w64_speed_poll(CPU *c); w64_speed_poll(c);
     if (!q_take(&m, hwnd, lo, hi, remove)) RET(0);
     put_msg(to, &m);
     RET(1);
@@ -1038,7 +1039,7 @@ void w64_user32_key(int vk, int down)
     if (down) { int ch = vk_char(vk, (g_keys[0x10] | g_keys[0xA0]) & 0x80); if (ch) w64_user32_post_input(0x0102, (uint64_t)ch, lp); }
 }
 /* One input command: click:x:y  key:vk  down:vk  up:vk  move:dx:dy  text:abc  wait:ms
- * pad:buttons[:frames] (XInput bits)  hold:buttons:ms  stick:lx:ly[:ms] (-100..100)  enter:abc (text and Enter)  */
+ * pad:buttons[:frames] (XInput bits, 0x10000 = LT, 0x20000 = RT)  hold:buttons:ms  stick:lx:ly[:ms] (-100..100)  enter:abc (text and Enter)  */
 static void input_command(const char *t)
 {
     extern void w64_xinput_set(int idx, int connected, uint16_t buttons, uint8_t lt, uint8_t rt, int16_t lx, int16_t ly, int16_t rx, int16_t ry);
@@ -1054,12 +1055,12 @@ static void input_command(const char *t)
     else if (!strcmp(cmd, "move")) w64_user32_raw_mouse(a, b, 0, 0);
     else if (!strcmp(cmd, "wait")) usleep((useconds_t)a * 1000);
     else if (!strcmp(cmd, "pad")) {
-        w64_xinput_set(0, 1, (uint16_t)a, 0, 0, 0, 0, 0, 0);
+        w64_xinput_set(0, 1, (uint16_t)a, a & 0x10000 ? 255 : 0, a & 0x20000 ? 255 : 0, 0, 0, 0, 0);
         w64_user32_hold_frames(b > 0 ? b : 4);
         w64_xinput_set(0, 1, 0, 0, 0, 0, 0, 0, 0);
         w64_user32_hold_frames(2);
     } else if (!strcmp(cmd, "hold")) {
-        w64_xinput_set(0, 1, (uint16_t)a, 0, 0, 0, 0, 0, 0);
+        w64_xinput_set(0, 1, (uint16_t)a, a & 0x10000 ? 255 : 0, a & 0x20000 ? 255 : 0, 0, 0, 0, 0);
         for (int i = 0; i < b; i += 10) usleep(10000);
         w64_xinput_set(0, 1, 0, 0, 0, 0, 0, 0, 0);
     } else if (!strcmp(cmd, "stick")) {
