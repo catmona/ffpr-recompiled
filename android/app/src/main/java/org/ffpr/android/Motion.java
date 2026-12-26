@@ -11,6 +11,8 @@ import android.view.animation.AnimationUtils;
 final class Motion {
     /** In thousandths of a second: LEAVE is how long the games take to darken their own screen at a door. */
     static final int APPEAR = 150, GLIDE = 200, MAP = 350, LEAVE = 400;
+    /** The party's next step: a little longer than from one word of the game to the next, so that it walks evenly and does not stop between them. */
+    static final int STEP = 120;
     /** The picture of the mist: its side, and how far from its middle, as a part of the way to the edge, it is clear everywhere. */
     static final int SIDE = 256;
     static final float CLEAR = 0.45f;
@@ -31,14 +33,26 @@ final class Motion {
     }
     private static float even(long since, int length) { return since == 0 ? 1 : Math.max(0, Math.min(1, (now() - since) / (float) length)); }
 
+    static int mix(int a, int b, float k) {
+        float i = 1 - k;
+        return Color.argb(Math.round(Color.alpha(a) * i + Color.alpha(b) * k), Math.round(Color.red(a) * i + Color.red(b) * k), Math.round(Color.green(a) * i + Color.green(b) * k), Math.round(Color.blue(a) * i + Color.blue(b) * k));
+    }
     static int faded(int color, float much) { return Color.argb(Math.round(Color.alpha(color) * much), Color.red(color), Color.green(color), Color.blue(color)); }
 
     /** A value on its way to where it belongs. */
-    static final class Glide {
+    static class Glide {
         private float from, to;
         private long since;
         private int length;
+        private Object whose;
 
+        /** The same for what can change hands: it glides as long as it is of the same one, and of another one it is there at once. */
+        void of(Object who, float v, int ms) {
+            if (who.equals(whose)) { to(v, ms); return; }
+            whose = who;
+            set(v);
+        }
+        void forget() { whose = null; }
         void set(float v) { from = to = v; since = 0; }
         void to(float v, int ms) {
             if (v == to) return;
@@ -48,10 +62,15 @@ final class Motion {
             length = ms;
         }
         float at() {
-            float p = part(since, length);
+            float p = way(since, length);
             return p >= 1 ? to : from + (to - from) * p;
         }
-        boolean moving() { return part(since, length) < 1; }
+        boolean moving() { return way(since, length) < 1; }
+        float way(long since, int length) { return part(since, length); }
+    }
+    /** The same, as fast at its end as at its start: for what goes on. */
+    static final class Walk extends Glide {
+        @Override float way(long since, int length) { return even(since, length); }
     }
 
     /** What is seen through the mist: all in the middle, nothing at the edge, and clouds between them. */
