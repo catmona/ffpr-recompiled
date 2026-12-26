@@ -2,6 +2,7 @@ package org.ffpr.android;
 
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.hardware.input.InputManager;
 import android.os.Bundle;
@@ -176,6 +177,33 @@ public class GameActivity extends SDLActivity {
             notice().warn(getString(here ? R.string.guide_last_here : R.string.guide_last), what);
         });
     }
+    /** Called by android_main.c when a tap turns fast-forward on for the first time. The second screen shows it all the time. */
+    void speedTapped(float times) {
+        runOnUiThread(() -> {
+            if (running == null || mLayout == null || isDestroyed() || deck != null && deck.showing()) return;
+            String button = Speed.name(Speed.button(getSharedPreferences(Launcher.PREFS, MODE_PRIVATE), Speed.TAPPED));
+            notice().fast(getString(R.string.speed_on, Speed.say(times)), getString(R.string.speed_off, button));
+        });
+    }
+    /** Called by android_main.c: how it went with the save of its own (QUICK_... in w64.h). */
+    void quickSaid(int what) {
+        runOnUiThread(() -> {
+            if (running == null || mLayout == null || isDestroyed()) return;
+            SharedPreferences p = getSharedPreferences(Launcher.PREFS, MODE_PRIVATE);
+            String load = Speed.name(Speed.button(p, Speed.LOAD));
+            long when = new File(Games.userDir(this, running), what == 6 ? "quick.old" : "quick.sav").lastModified();
+            String title = getString(R.string.extras_quick), text;
+            switch (what) {
+            case 0: text = getString(R.string.quick_saved, load); break;
+            case 1: case 6: text = getString(R.string.quick_again, load, android.text.format.DateUtils.formatDateTime(this, when, android.text.format.DateUtils.FORMAT_SHOW_TIME | android.text.format.DateUtils.FORMAT_SHOW_DATE | android.text.format.DateUtils.FORMAT_ABBREV_ALL)); break;
+            case 2: text = getString(R.string.quick_none); break;
+            case 3: text = getString(R.string.quick_other); break;
+            case 4: text = getString(R.string.quick_not_here); break;
+            default: text = getString(R.string.quick_failed);
+            }
+            notice().quick(title, text);
+        });
+    }
     private EarnedNotice notice() {
         if (earned == null) {
             earned = new EarnedNotice(this, mLayout, getSharedPreferences(Launcher.PREFS, MODE_PRIVATE).getBoolean(Launcher.PREF_NOTICE_TOP, false));
@@ -294,6 +322,15 @@ public class GameActivity extends SDLActivity {
         nativeSetenv("NINAH_VK_DRIVER_LIB", vk.lib);
         nativeSetenv("NINAH_VK_DRIVER_NAME", vk.name);
         nativeSetenv("NINAH_VK_TEMP_DIR", VulkanDriverManager.tempDir(this).getAbsolutePath());
+        new File(Games.userDir(this, running), Packs.LACKS).delete();
+        String speed = Speed.env(getSharedPreferences(Launcher.PREFS, MODE_PRIVATE));
+        if (speed != null) nativeSetenv("W64_SPEED", speed);
+        if (getSharedPreferences(Launcher.PREFS, MODE_PRIVATE).getBoolean(Launcher.PREF_LOGOS, false)) nativeSetenv("W64_SKIP_LOGOS", "1");
+        if (getSharedPreferences(Launcher.PREFS, MODE_PRIVATE).getBoolean(Launcher.PREF_RUN, false)) nativeSetenv("W64_RUN", "1");
+        String quick = Speed.quick(getSharedPreferences(Launcher.PREFS, MODE_PRIVATE));
+        if (quick != null) nativeSetenv("W64_QUICK", quick);
+        String packs = Packs.env(getSharedPreferences(Launcher.PREFS, MODE_PRIVATE), new File(String.valueOf(getIntent().getStringExtra(EXTRA_DIR))), running);
+        if (packs != null) nativeSetenv("W64_PACKS", packs);
         nativeSetenv("W64_LANG", Locale.getDefault().stripExtensions().toLanguageTag());
         nativeSetenv("W64_STEAM_COUNTS", Steam.counts(this, Steam.app(running)).getAbsolutePath());
         nativeSetenv("W64_FONT_DIR", new File(getFilesDir(), "fonts").getAbsolutePath());

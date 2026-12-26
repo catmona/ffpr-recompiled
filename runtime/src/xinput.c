@@ -41,6 +41,7 @@ void w64_xinput_set(int idx, int connected, uint16_t buttons, uint8_t lt, uint8_
                     int16_t lx, int16_t ly, int16_t rx, int16_t ry)
 {
     if (idx < 0 || idx > 3) return;
+    if (idx == 0) { w64_speed_pad(&buttons, &lt, &rt); w64_quick_pad(&buttons, &lt, &rt); }
     pthread_mutex_lock(&g_mu);
     pad_t *p = &g_pads[idx];
     if (p->connected != connected || p->buttons != buttons || p->lt != lt || p->rt != rt ||
@@ -78,6 +79,7 @@ static void XInputGetState_(CPU *c)
     pad_t p = g_pads[i];
     pthread_mutex_unlock(&g_mu);
     if (!p.connected) RET(ERROR_DEVICE_NOT_CONNECTED);
+    if (w64_quick_shut()) { buttons = 0; p = (pad_t){ .packet = ~p.packet }; }
     uint64_t s = A(1);
     wr32(s, p.packet); wr16(s + 4, buttons); wr8(s + 6, p.lt); wr8(s + 7, p.rt);
     wr16(s + 8, (uint16_t)p.lx); wr16(s + 10, (uint16_t)p.ly); wr16(s + 12, (uint16_t)p.rx); wr16(s + 14, (uint16_t)p.ry);
@@ -112,6 +114,7 @@ static void XInputGetBatteryInformation_(CPU *c) { uint32_t i = AU(0); if (i > 3
 static const char HID_NAME[] = "Controller (XBOX 360 For Windows)";
 static const uint8_t g_preparsed[64] __attribute__((aligned(16)));
 
+uint16_t w64_pad_buttons(void) { return g_pads[0].buttons; }                  /* XInput bits, as the game sees them */
 int w64_pad_connected(int i) { return i >= 0 && i < 4 && g_pads[i].connected; }
 int w64_hid_index(uint64_t h) { return (h & ~3ull) == HID_HANDLE ? (int)(h & 3) : -1; }
 uint64_t w64_hid_raw(int i) { return HID_RAW + (unsigned)i; }

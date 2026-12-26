@@ -33,6 +33,11 @@ Each one loads five modules: the `.exe` (0x140000000), `UnityPlayer.dll` (0x1800
 | `runtime/src/k32_*.c`, `win_*.c`, `user32.c` | Windows: files, threads, waits, memory, windows, messages |
 | `runtime/src/wasapi.c`, `xinput.c`, `ime.c`, `steam.c` | Sound, gamepads, text box, Steam that says it is not there |
 | `runtime/src/achievements.c`, `Achievements.java` | The progress and the achievements that a Steam client would remember. The goals are read from the game |
+| `runtime/src/speed.c`, `Speed.java` | Fast-forward: the game's own clock and the buttons for it. Off, nothing of it runs. `ExtrasPage` is the page of this and the next two |
+| `runtime/src/logos.c` | Goes past the logos at the start, if the player asks for it (`W64_SKIP_LOGOS=1`) |
+| `runtime/src/quick.c` | A save of its own at the press of two buttons (`W64_QUICK="a0 60"`). The slots of the games are never touched. An extra that a version of a game cannot do says so in `<user dir>/extras.txt`, and the Extras page shows it |
+| `runtime/src/packs.c`, `packs_rule.c`, `Packs.java` | Packs made for Magicite: how the game's assets are seen when they arrive, and which files of a pack are harmless enough to take their place. Never loosen the rule without `packs_rule.c`'s reasons: older files lack instructions that set flags of the story |
+| `runtime/src/run.c` | Runs on the map of the world, if the player asks for it (`W64_RUN=1`) |
 | `SteamSync.java` | What goes to Steam and when, for the six games; its thread does all the work. `SteamLink` is one connection, `SteamLogin` one attempt to sign in, `SteamWire` the messages, `SteamSocket` the WebSocket, `SteamNet` TLS, `SteamStore` what is remembered, `QrCode`. None of them uses Android, so a PC can run them against a server of its own |
 | `Steam.java`, `SteamActivity.java` | The same in the app: the token under the Keystore, the question, the page. `Achievements.of` adds what the account has to the list, and the guide gets its goals from there. The files are in `no_backup/steam/`. `<app id>.txt` holds the counts that Steam has; `W64_STEAM_COUNTS` names it, and `w64_stat_get` gives the game that number and what was counted here since |
 | `runtime/src/guide.c`, `Guide*.java`, `assets/guide/` | The guide of the second screen (see "The guide"): what the game says of the progress, what to say of it, how it looks, our own data |
@@ -106,6 +111,7 @@ The program and the app read settings from the environment. On Android they come
 | `W64_PROF=1` | Samples all the threads to `prof.txt`; `tools/prof.py` reads it |
 | `W64_INPUT`, `W64_CTL=<file>` | Orders for the keyboard, mouse and gamepad: at the start, or added to a file while it runs |
 | `W64_RENDER_SIZE`, `W64_LANG`, `W64_CPUS` | Resolution, language, processors that the game sees |
+| `W64_SPEED="5 3 1.5 3 20000 20000"`, `W64_SPEED_LOG=1` | Fast-forward, as the app asks for it; every five seconds, how fast the game's clock really goes |
 | `W64_AHEAD=0` | Does not translate ahead |
 | `HP_DXVK_LACKS=<feature or extension>,…` | DXVK sees a graphics chip without them (`tools/test_failure.sh`) |
 | `W64_JIT_ORDER`, `NINAH_JIT_VERBOSE` | Memory order, messages of the translator |

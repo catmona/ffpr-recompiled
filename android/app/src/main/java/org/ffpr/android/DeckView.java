@@ -113,7 +113,7 @@ final class DeckView extends View {
     /** Texts stay as they are from one frame to the next, so they are kept. */
     private final Map<String, SparseArray<String>> numbers = new HashMap<>();
     private final Map<String, StaticLayout> laid = new HashMap<>();
-    private String gil = "", clock = "";
+    private String gil = "", clock = "", fast;
 
     /** The same window in the language of the app. WHY: Android gives a window on another screen the language of the device, also when the player
      *  has chosen another one for this app. */
@@ -188,6 +188,7 @@ final class DeckView extends View {
             hear(words);
         }
         if (s.gil != now.gil || gil.isEmpty()) gil = thousands.format(s.gil);
+        if (s.fast != now.fast) fast = s.fast > 0 ? Speed.say(s.fast) : null;
         if (s.seconds / 60 != now.seconds / 60 || clock.isEmpty()) clock = String.format(Locale.ROOT, "%d:%02d", s.seconds / 3600, s.seconds / 60 % 60);
         now = s;
     }
@@ -444,6 +445,7 @@ final class DeckView extends View {
         float w = write(c, word("gil"), head.right - pad, base, 3.4f * u, DIM, true, 1, head.width());
         w += write(c, gil, head.right - pad - w - 0.8f * u, base, 4.2f * u, INK, false, 1, head.width());
         w += write(c, clock, head.right - pad - w - 4 * u, base, 4.2f * u, INK, false, 1, head.width());
+        if (fast != null) w += 2.5f * u + write(c, fast, head.right - pad - w - 6.5f * u, base, 3.4f * u, DIM, true, 1, head.width());
         float k = appear(titleAt);
         write(c, k < 0.5f ? lastTitle : title, head.left + pad, base, 4.4f * u, Motion.faded(GOLD, Math.abs(2 * k - 1)), true, -1, head.width() - w - 12 * u);
         k = appear(sheetAt);

@@ -591,6 +591,8 @@ void w64_deck_poll(CPU *c)
     O = &g_now;
     O->n = 0;
     put("{\"state\":%d%.*s", state, (int)g_slow.n, g_slow.b);
+    float fast = w64_speed_shown();
+    if (fast > 0) put(",\"fast\":%.2g", (double)fast);
     if (ud) party(ud);
     if (ud && state == GS_BATTLE) foes();
     t3 = w64_now_ns();

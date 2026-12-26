@@ -65,7 +65,7 @@ MG uint64_t field(CPU *c, uint64_t obj, const char *name)
     return f ? rd64(obj + (uint32_t)w64_call(c, f_field_get_offset, 1, f)) : 0;
 }
 /* The state of the game proper (SubSceneManagerMainGame.State); -1 = not in it (title, loading the scene). */
-enum { GS_MAP = 1, GS_READY = 2, GS_PLAYER = 3, GS_RIDE = 4, GS_MENU = 5, GS_EVENT = 12, GS_BATTLE = 13, GS_TITLE = 14 };
+enum { GS_MAP = 1, GS_READY = 2, GS_PLAYER = 3, GS_RIDE = 4, GS_MENU = 5, GS_MESSAGE = 8, GS_EVENT = 12, GS_BATTLE = 13, GS_TITLE = 14 };
 MG int game_state(CPU *c)
 {
     static uint64_t mi, mc;
@@ -79,5 +79,12 @@ MG int game_state(CPU *c)
     if (strcmp(class_name(c, ks), "SubSceneManagerMainGame")) return -1;
     uint64_t box = invoke(c, method_of(c, ks, "GetCurrentState", 0), sub, NULL, NULL);
     return box ? (int)rd32(box + 16) : -1;
+}
+/* One of the extras does not work with this version of the game: <user dir>/extras.txt says it to the app, which empties it before each start. */
+MG void lacks(const char *what)
+{
+    char p[1100]; snprintf(p, sizeof p, "%s/extras.txt", w64_userdir);
+    FILE *f = fopen(p, "a");
+    if (f) { fprintf(f, "%s\n", what); fclose(f); }
 }
 #endif

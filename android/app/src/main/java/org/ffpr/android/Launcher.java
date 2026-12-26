@@ -31,7 +31,7 @@ import java.nio.charset.StandardCharsets;
  */
 public class Launcher extends Activity {
     private static final int PICK_FOLDER = 1, PICK_VK_DRIVER = 2, EXPORT_LOG = 3, SAVES_IN = 4, SAVES_OUT = 5;
-    static final String PREFS = "ffpr", PREF_LOW_RES = "low_res", PREF_TOUCH_PAD = "touch_pad", PREF_NOTICE_TOP = "notice_top", PREF_DECK = "second_screen", PREF_GUIDE = "guide", PREF_LAST = "last", PREF_TREE = "tree";
+    static final String PREFS = "ffpr", PREF_LOW_RES = "low_res", PREF_TOUCH_PAD = "touch_pad", PREF_NOTICE_TOP = "notice_top", PREF_DECK = "second_screen", PREF_GUIDE = "guide", PREF_LOGOS = "skip_logos", PREF_RUN = "run", PREF_LAST = "last", PREF_TREE = "tree";
     /** A game by its name or its folder, to open it without showing this list. */
     static final String EXTRA_PLAY = "play";
     /** A game whose copy is unfinished, to say so when a shortcut brings the list up. */
@@ -47,7 +47,7 @@ public class Launcher extends Activity {
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final java.util.concurrent.ExecutorService reader = java.util.concurrent.Executors.newSingleThreadExecutor();
 
-    private SharedPreferences prefs() { return getSharedPreferences(PREFS, MODE_PRIVATE); }
+    SharedPreferences prefs() { return getSharedPreferences(PREFS, MODE_PRIVATE); }
     boolean is(String pref) { return prefs().getBoolean(pref, false); }
     void set(String pref, boolean on) { prefs().edit().putBoolean(pref, on).apply(); }
     String last() { return prefs().getString(PREF_LAST, ""); }
@@ -70,7 +70,9 @@ public class Launcher extends Activity {
         int last = Games.order(last()) + 1;
         open(new AchievementsPage(this, game > 0 ? game : last <= 6 ? last : 1));
     }
-    void options() { open(new OptionsPage(this)); }
+    void options() { options(null); }
+    void options(String at) { open(new OptionsPage(this, at)); }
+    void extras() { open(new ExtrasPage(this)); }
     void importDriver() { openDocument(PICK_VK_DRIVER); }
     void help() {
         Question.on(this).setTitle(R.string.page_help).setMessage(getString(R.string.page_help_text, Games.root(this).getAbsolutePath(), new File(getExternalFilesDir(null), "user").getAbsolutePath())
@@ -93,14 +95,14 @@ public class Launcher extends Activity {
         shown = this;
         open(home = new Home(this));
         String was = b == null ? "" : b.getString("page", "");
-        if (was.equals("saves")) saves(); else if (was.equals("options")) options(); else if (was.equals("achievements")) achievements(0);
+        if (was.equals("saves")) saves(); else if (was.equals("options")) options(); else if (was.equals("extras")) extras(); else if (was.equals("achievements")) achievements(0);
         keepOn();
         sayUnfinished(getIntent());
     }
 
     @Override protected void onSaveInstanceState(Bundle b) {
         super.onSaveInstanceState(b);
-        if (page != null) b.putString("page", page instanceof SavesPage ? "saves" : page instanceof OptionsPage ? "options" : page instanceof AchievementsPage ? "achievements" : "");
+        if (page != null) b.putString("page", page instanceof SavesPage ? "saves" : page instanceof OptionsPage ? "options" : page instanceof ExtrasPage ? "extras" : page instanceof AchievementsPage ? "achievements" : "");
     }
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); if (!playFrom(i)) sayUnfinished(i); }
     @Override protected void onResume() {

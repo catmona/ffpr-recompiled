@@ -309,6 +309,51 @@ final class PageArt {
             ...nWWWnnnnsssn...
             ...nWWWnnnnsssn...
             ....nnnnnnnnnn....""";
+    static final String FAST = """
+            nn......nn......
+            nGn.....nGn.....
+            nGGn....nGGn....
+            nGGGn...nGGGn...
+            nGGGGn..nGGGGn..
+            nGGGGGn.nGGGGGn.
+            nGGGGGGnnGGGGGGn
+            nqqqqqn.nqqqqqn.
+            nqqqqn..nqqqqn..
+            nqqqn...nqqqn...
+            nqqn....nqqn....
+            nqn.....nqn.....
+            nn......nn......""";
+    /** A bookmark. */
+    static final String MARK = """
+            nnnnnnnnnn
+            nLGGGGGGqn
+            nLGGGGGGqn
+            nLGGGGGGqn
+            nLGGGGGGqn
+            nLGGGGGGqn
+            nLGGGGGGqn
+            nLGGGGGGqn
+            nLGGGGGGqn
+            nLGGGGGGqn
+            nLGGnnGGqn
+            nLGn..nGqn
+            nLn....nqn
+            nn......nn""";
+    /** Past the end of something. */
+    static final String PAST = """
+            nn.......nnnn
+            nGn......nGGn
+            nGGn.....nGGn
+            nGGGn....nGGn
+            nGGGGn...nGGn
+            nGGGGGn..nGGn
+            nGGGGGGn.nGGn
+            nqqqqqn..nqqn
+            nqqqqn...nqqn
+            nqqqn....nqqn
+            nqqn.....nqqn
+            nqn......nqqn
+            nn.......nnnn""";
     static final String BACK = """
             ....GG
             ...GG.

@@ -18,11 +18,12 @@ final class OptionsPage extends Page {
     private final RectF to = new RectF();
     private final Path round = new Path();
 
-    OptionsPage(Launcher app) {
+    /** at: where the hand begins, null: at the first choice. */
+    OptionsPage(Launcher app, String at) {
         super(app);
         this.app = app;
         paint.setFilterBitmap(false);
-        first = app.is(Launcher.PREF_NOTICE_TOP) ? "notice1" : "notice0";
+        first = at != null ? at : app.is(Launcher.PREF_NOTICE_TOP) ? "notice1" : "notice0";
     }
     @Override boolean told(int what, String result, boolean ok) { redo(); return false; }
 
@@ -33,12 +34,12 @@ final class OptionsPage extends Page {
         header(say(R.string.page_options), null, 0, say(R.string.page_version, BuildConfig.VERSION_NAME), true);
         boolean top = app.is(Launcher.PREF_NOTICE_TOP);
         example(top);
-        String[] art = { GuideArt.QUESTION, PageArt.LETTER, GuideArt.BOOK }, say = { say(R.string.page_help), say(R.string.page_log), say(R.string.btn_about) };
-        Runnable[] does = { app::help, app::exportLog, app::about };
+        String[] art = { PageArt.FAST, GuideArt.QUESTION, PageArt.LETTER, GuideArt.BOOK }, say = { say(R.string.page_extras_open), say(R.string.page_help), say(R.string.page_log), say(R.string.btn_about) };
+        Runnable[] does = { app::extras, app::help, app::exportLog, app::about };
         Words[] t = alike(S, false, 600, say);
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < 4; i++) {
             int n = i;
-            spot("list" + i, say[i], 72, h - 426 + i * 122, 760, 106, (c, s) -> {
+            spot("list" + i, say[i], 72, h - 548 + i * 122, 760, 106, (c, s) -> {
                 button(c, s, false);
                 PageArt.middle(c, art[n], 4, 64, s.h / 2);
                 t[n].draw(c, 132, (s.h - t[n].high()) / 2, INK);
@@ -55,7 +56,7 @@ final class OptionsPage extends Page {
     private void example(boolean top) {
         Library lib = app.home.library();
         Bitmap b = lib == null ? null : Home.chart(this, lib, again);
-        float high = h - 650;
+        float high = h - 772;
         draw(c -> {
             window(c, 24, 140, 856, h - 164, PLAIN);
             c.save();
