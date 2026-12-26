@@ -108,9 +108,10 @@
         <item quantity="one">Master %d job</item>
         <item quantity="other">Master %d jobs</item>
     </plurals>
-    <string name="ach_hidden_items">Find all the hidden items</string>
+    <string name="ach_hidden_items">Find all the hidden items, gifts and rewards included</string>
     <string name="ach_sealed">Get all the sealed weapons</string>
     <string name="ach_sealed_unmet">Get all the weapons of a rare set</string>
+    <string name="ach_guarded">Get all six guarded treasures of the last dungeon</string>
     <string name="ach_summons">Learn all the summons that are not secret</string>
     <string name="ach_all_summons">Learn all the summons</string>
     <string name="ach_secret_summons">Learn all the secret summons</string>
@@ -159,7 +160,12 @@
     </plurals>
     <string name="guide_not_met">not met yet</string>
     <string name="guide_found">%1$d of %2$d found</string>
+    <plurals name="guide_found_later">
+        <item quantity="one">%1$d of %2$d found, %3$d opens later</item>
+        <item quantity="other">%1$d of %2$d found, %3$d open later</item>
+    </plurals>
     <string name="guide_of">%1$d of %2$d</string>
+    <string name="guide_of_later">%1$d of %2$d, %3$d later</string>
     <string name="guide_of_chests">%1$d of %2$d chests</string>
     <plurals name="guide_hidden">
         <item quantity="one">%d hidden thing</item>
@@ -171,6 +177,10 @@
     </plurals>
     <string name="guide_both_left">%1$s, %2$s left</string>
     <string name="guide_found_hidden">%1$d of %2$d found</string>
+    <plurals name="guide_found_hidden_later">
+        <item quantity="one">%1$d of %2$d found, %3$d comes later</item>
+        <item quantity="other">%1$d of %2$d found, %3$d come later</item>
+    </plurals>
     <string name="guide_of_hidden">%1$d of %2$d hidden</string>
     <string name="guide_of_hidden_things">%1$d of %2$d hidden things</string>
     <plurals name="guide_hidden_later">
