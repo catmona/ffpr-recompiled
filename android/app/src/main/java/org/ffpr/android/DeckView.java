@@ -225,7 +225,6 @@ final class DeckView extends View {
         body.set(wide ? party.right + gap : gap, head.bottom + gap, w - gap, wide ? bar.top - gap : party.top - gap);
         RectF[] all = { head, party, body, bar };
         for (int i = 0; i < 4; i++) paints[i] = new LinearGradient(0, all[i].top, 0, all[i].bottom, TOP, BOTTOM, Shader.TileMode.CLAMP);
-        line.setStrokeWidth(Math.max(2, 0.35f * u));
         arrow.reset();
         arrow.moveTo(0, -2.1f * u);
         arrow.lineTo(1.6f * u, 1.7f * u);
@@ -244,6 +243,7 @@ final class DeckView extends View {
         fill.setShader(null);
         if (lit > 0) { fill.setColor(Motion.faded(SHADE, lit)); c.drawRoundRect(r, 1.4f * u, 1.4f * u, fill); }
         line.setColor(Motion.mix(EDGE, GOLD, lit));
+        line.setStrokeWidth(Math.max(2, 0.35f * u));
         tmp.set(r);
         tmp.inset(line.getStrokeWidth() / 2, line.getStrokeWidth() / 2);
         c.drawRoundRect(tmp, 1.2f * u, 1.2f * u, line);
@@ -530,7 +530,6 @@ final class DeckView extends View {
         c.drawPath(arrow, line);
         c.restore();
         c.restore();
-        line.setStrokeWidth(Math.max(2, 0.35f * u));
     }
     /** How the map of another place comes, over the one that was there: how far, from 0 to 1. The look of it is decided here and nowhere else.
      *  Out of the mist, from the party outwards; for a place where the party was a moment ago, only all at once. */
