@@ -29,6 +29,8 @@ final class Question extends AlertDialog {
         void answered(Question q);
     }
     private static final class Choice { String art, label; Runnable does; }
+    /** So many letters never fit; they are not measured, which would take long for a file. */
+    private static final int MUCH = 4000;
     private static final int[] ORDER = { BUTTON_NEUTRAL, BUTTON_NEGATIVE, BUTTON_POSITIVE };
 
     static AlertDialog.Builder on(Context c) { return new Maker(c, true); }
@@ -186,9 +188,10 @@ final class Question extends AlertDialog {
             float most = h - 48 - 60 - 64 - 104 - 40;           // (what the text may take, with the title)
             Words t = title == null ? null : words(title.toString(), XL, true, wide - 136, 190);
             float room = most - (t == null ? 0 : t.high() + 20);
-            Words m = words(say, M, false, wide - 136, 9999);
-            if (m.high() > 420 || long_()) { wide = Math.min(w - 96, 1640); t = title == null ? null : words(title.toString(), XL, true, wide - 136, 190); room = most - (t == null ? 0 : t.high() + 20); m = words(say, S, false, wide - 136, 9999); }
-            boolean scrolls = m.high() > room;
+            boolean much = say.length() > MUCH;
+            Words m = much ? null : words(say, M, false, wide - 136, 9999);
+            if (much || m.high() > 420 || say.length() > 700) { wide = Math.min(w - 96, 1640); t = title == null ? null : words(title.toString(), XL, true, wide - 136, 190); room = most - (t == null ? 0 : t.high() + 20); if (!much) m = words(say, S, false, wide - 136, 9999); }
+            boolean scrolls = much || m.high() > room;
             float text = scrolls ? room : m.high(), head = t == null ? 0 : t.high() + 20;
             high = 60 + head + text + 60 + 104 + 44;
             x = Math.round((w - wide) / 2);
@@ -203,7 +206,6 @@ final class Question extends AlertDialog {
             if (scrolls) reader(x + 44, y + 56 + head, wide - 88, text);
             choices(this, x + 68, y + high - 148, wide - 136, 104);
         }
-        private boolean long_() { return message != null && message.length() > 700; }
         /** More than there is room for: the pad and the finger move it. */
         private void reader(float x, float y, float wide, float high) {
             float px = scale();

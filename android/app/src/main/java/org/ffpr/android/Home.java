@@ -246,8 +246,13 @@ final class Home extends Page {
         boolean bar = total > 0;
         Words gb = bar ? word(say(R.string.page_gb, have / 1e9, total / 1e9), S, false, room - 348) : null, name = word(e.name, M, true, room);
         float part = bar ? have / (float) total : 0;
-        Stack s = new Stack().add(eye.isEmpty() ? null : word(eye, S, true, room), GOLD, 0).add(name, INK, 2);
-        if (bar) s.add(gb.line, 8, (c, tx, ty) -> { trail(c, tx, ty + gb.line / 2 - 6, 320, part, 6); gb.draw(c, tx + 334, ty, INK); });
+        Words over = eye.isEmpty() ? null : word(eye, S, true, room);
+        float below = 216 - name.high() - (over == null ? 0 : over.high() + 2);
+        if (over != null && !bar && eye.equals(say(R.string.page_last)) && words(low, S, false, room, 999).high() > below) over = null;
+        Stack s = new Stack().add(over, GOLD, 0).add(name, INK, 2);
+        boolean close = bar && !low.isEmpty() && gb.high() + 47 > below;
+        if (close) { s.add(word(say(R.string.page_gb, have / 1e9, total / 1e9) + ". " + low, S, false, room), INK, 8); low = ""; }
+        else if (bar) s.add(gb.line, 8, (c, tx, ty) -> { trail(c, tx, ty + gb.line / 2 - 6, 320, part, 6); gb.draw(c, tx + 334, ty, INK); });
         if (!low.isEmpty()) s.add(words(low, S, false, room, 224 - s.high), INK, bar ? 0 : 8);
         draw(c -> s.draw(c, 72, y + 124 - s.high / 2));
         Library.Entry it = e;

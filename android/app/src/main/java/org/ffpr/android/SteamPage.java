@@ -7,6 +7,7 @@ import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.RectF;
 import android.graphics.Shader;
+import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.text.Editable;
 import android.text.InputType;
@@ -123,6 +124,7 @@ final class SteamPage extends Page {
         e.setSingleLine(true);
         e.setInputType(InputType.TYPE_CLASS_TEXT | type);
         e.setImeOptions((done == null ? EditorInfo.IME_ACTION_NEXT : EditorInfo.IME_ACTION_DONE) | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
+        e.setTypeface(Typeface.SANS_SERIF);
         e.setTextColor(INK);
         e.setHintTextColor(DIM);
         e.setSaveEnabled(false);
@@ -147,9 +149,9 @@ final class SteamPage extends Page {
     private void scan() {
         header(say(R.string.steam_title), GuideArt.GLASS, 3, say(R.string.page_steam_waits), false);
         if (!v.qr.equals(qr)) { picture = picture(v.qr); qr = v.qr; }
-        float side = h - 164, x = 24 + side + 16, wide = w - 24 - x;
+        float high = h - 164, side = Math.min(high, w * 0.48f), x = 24 + side + 16, wide = w - 24 - x;
         Bitmap b = picture;
-        float dot = (float) Math.floor((side - 8) / b.getWidth()), size = dot * b.getWidth();
+        float dot = (float) Math.floor((side - 96) / b.getWidth()), size = dot * b.getWidth();
         Words t = word(say(R.string.page_steam_scan), XL, true, wide - 124);
         String[] art = { PageArt.PHONE, PageArt.LOCK, PageArt.PHONEYES }, say = { say(R.string.page_steam_scan_1), say(R.string.page_steam_scan_2), say(R.string.page_steam_scan_3) };
         int[] k = { 4, 6, 4 };
@@ -157,12 +159,12 @@ final class SteamPage extends Page {
         Words here = words(say(R.string.page_steam_here), S, false, wide - 124, 48);
         float y = h - 192;
         draw(c -> {
-            window(c, 24, 140, side, side, PLAIN);
-            float left = 24 + (side - size) / 2, top = 140 + (side - size) / 2;
+            window(c, 24, 140, side, high, PLAIN);
+            float left = 24 + (side - size) / 2, top = 140 + (high - size) / 2;
             field(c, left, top, size, size, 8, INK);
             at.set(left, top, left + size, top + size);
             c.drawBitmap(b, null, at, paint);
-            window(c, x, 140, wide, side, PLAIN);
+            window(c, x, 140, wide, high, PLAIN);
             t.draw(c, x + 64, 200, INK);
             for (int i = 0; i < 3; i++) { float my = 312 + 132 * i + 66; PageArt.middle(c, art[i], k[i], x + 116, my); row[i].draw(c, x + 204, my - row[i].high() / 2, INK); }
             field(c, x + 64, y - 96, wide - 128, 3, 0, SOFT);
@@ -275,14 +277,15 @@ final class SteamPage extends Page {
         int n = l == null ? 0 : Math.min(3, l.held());
         String number = l == null ? null : PageArt.number((l.app - SteamSync.APPS[0]) / 10 + 1, false);
         Words t = words(asked.title(), XL, true, wide, 90), more = words(asked.message(), M, false, wide, 424 - 188 - t.high() - 12);
+        float y = Math.min(188, 404 - 12 - t.high() - more.high());
         float size = 7 * PageArt.width(GuideArt.MEDAL), row = size + (Math.max(1, n) - 1) * (size - 14);
         draw(c -> {
             window(c, 24, 140, w - 48, 436, GOLDEN);
             for (int i = 0; i < n; i++) PageArt.draw(c, GuideArt.MEDAL, 7, 239.5f - row / 2 + i * (size - 14), 200);
             if (n == 0) PageArt.middle(c, GuideArt.CHEST, 7, 240, 255);
             if (number != null) PageArt.middle(c, number, 5, 240, 411);
-            t.draw(c, x, 188, INK);
-            more.draw(c, x, 188 + t.high() + 12, INK);
+            t.draw(c, x, y, INK);
+            more.draw(c, x, y + t.high() + 12, INK);
         });
         asked.choices(this, x, 428, wide, 104);
     }
@@ -313,13 +316,13 @@ final class SteamPage extends Page {
     private void trouble() {
         boolean off = v.say == SteamSync.Say.RETRYING || v.say == SteamSync.Say.LOST || quiet();
         if (quiet() && v.status == Status.CONNECTING) { sea(false, say(R.string.steam_connecting), say(R.string.page_steam_off_help)); return; }
-        sea(false, say(off ? R.string.page_steam_no : v.say == SteamSync.Say.ELSEWHERE ? R.string.page_steam_elsewhere : v.say == SteamSync.Say.REFUSED ? R.string.page_steam_refused : R.string.steam_title), off && v.say != SteamSync.Say.LOST ? say(R.string.page_steam_off_help) : app.said(v));
+        sea(false, say(off ? R.string.page_steam_no : v.say == SteamSync.Say.ELSEWHERE ? R.string.page_steam_elsewhere : v.say == SteamSync.Say.REFUSED ? R.string.page_steam_no : R.string.steam_title), off && v.say != SteamSync.Say.LOST ? say(R.string.page_steam_off_help) : app.said(v));
     }
     private void sea(boolean on, String title, String text) {
         int cw = (int) Math.ceil((w - 56) / 5);
         Bitmap b = Scene.get("sea" + on + cw, () -> Scene.lighthouse(cw, 86, on, on ? 0.08f : 0.06f, !on), again);
         float x = 672, wide = w - 92 - x;
-        Words t = words(title, XL, true, wide, 170), more = words(text, M, false, wide, 180);
+        Words t = words(title, XL, true, wide, 170), more = words(text, M, false, wide, 380 - t.high());
         draw(c -> {
             window(c, 24, 140, w - 48, 436, PLAIN);
             if (b != null) {
@@ -361,7 +364,7 @@ final class SteamPage extends Page {
     }
     private void medals(int waiting, boolean on, boolean playing) {
         float high = h - 616;
-        Words t = words(waiting > 0 ? getResources().getQuantityString(R.plurals.page_steam_wait_here, waiting, waiting) : say(R.string.page_steam_none), M, true, 604, 120), more = words(say(on ? R.string.page_steam_by_itself : R.string.page_steam_when_back) + (playing ? "\n" + say(R.string.page_steam_playing, Steam.name(v.playing)) : ""), S, false, 604, 160);
+        Words t = words(waiting > 0 ? getResources().getQuantityString(R.plurals.page_steam_wait_here, waiting, waiting) : say(R.string.page_steam_none), M, true, 604, 120), more = words(say(on ? R.string.page_steam_by_itself : waiting > 0 ? R.string.page_steam_when_back : R.string.page_steam_none_back) + (playing ? "\n" + say(R.string.page_steam_playing, Steam.name(v.playing)) : ""), S, false, 604, 160);
         draw(c -> {
             window(c, 24, 592, 700, high, PLAIN);
             for (int i = 0; i < Math.max(1, Math.min(3, waiting)); i++) PageArt.draw(c, waiting > 0 ? GuideArt.MEDAL : GuideArt.CHECK, 8, 72 + i * 140, 644);
@@ -379,9 +382,9 @@ final class SteamPage extends Page {
         for (int n = 1; n <= 6; n++) {
             Line l = v.game(SteamSync.APPS[n - 1]);
             main[n - 1] = l == null ? say(R.string.page_steam_no_game) : l.notOwned ? say(R.string.page_steam_not_owned) : l.onSteam < 0 ? say(R.string.page_steam_have, number(l.here)) : say(R.string.page_of, number(l.onSteam), number(l.total));
-            sub[n - 1] = l == null || l.notOwned ? "" : l.test ? say(R.string.page_steam_test) : l.waiting > 0 ? say(R.string.page_steam_wait, number(l.waiting)) : l.held() > 0 ? say(R.string.page_steam_to_decide, number(l.held())) : l.items.isEmpty() ? "" : say(R.string.page_steam_to_decide, say(R.string.page_steam_counts_short));
+            sub[n - 1] = l == null || l.notOwned ? "" : l.test ? say(R.string.page_steam_test) : l.waiting > 0 ? say(R.string.page_steam_wait, number(l.waiting)) : l.held() > 0 ? say(R.string.page_steam_to_decide, number(l.held())) : l.items.isEmpty() ? "" : say(R.string.page_steam_counts_short);
         }
-        Words[] a = alike(M, false, each - 142, main), b = alike(S, true, each - 142, sub), plain = alike(S, false, each - 142, sub);
+        Words[] a = alike(M, false, each - 134, main), b = alike(S, true, each - 134, sub), plain = alike(S, false, each - 134, sub);
         for (int n = 1; n <= 6; n++) {
             Line l = v.game(SteamSync.APPS[n - 1]);
             int i = n - 1;

@@ -41,7 +41,7 @@
     <string name="page_looking">Looking at the folder</string>
     <string name="page_looking_help">The copy starts in a moment.</string>
     <string name="page_copying">Copying. Keep the app open.</string>
-    <string name="page_stopping">Stopping …</string>
+    <string name="page_stopping">Stopping the copy</string>
     <string name="page_stop">Stop the copy</string>
     <string name="page_other_copy">Another copy is running.</string>
     <plurals name="page_minutes">
@@ -116,8 +116,7 @@
     <string name="page_steam_off">%1$s, no connection</string>
     <string name="page_steam_no">No connection to Steam</string>
     <string name="page_steam_off_help">The app tries again by itself. Nothing you earn is lost.</string>
-    <string name="page_steam_refused">Steam did not let us in</string>
-    <string name="page_steam_elsewhere">Your account plays on another device</string>
+    <string name="page_steam_elsewhere">Paused on this device</string>
     <string name="page_steam_nothing_sent">Nothing is sent right now</string>
     <string name="page_steam_connected">Connected to Steam</string>
     <string name="page_steam_playing">Playing %1$s</string>
@@ -127,10 +126,11 @@
     <string name="page_steam_decide">These wait for your yes</string>
     <string name="page_steam_decide_help">Out of a save or from before you signed in. Nothing of it goes without you.</string>
     <string name="page_steam_counts">Only its counts</string>
-    <string name="page_steam_counts_short">counts</string>
+    <string name="page_steam_counts_short">to decide</string>
     <string name="page_steam_none">Nothing waits here</string>
     <string name="page_steam_by_itself">What you earn by playing goes to Steam by itself.</string>
     <string name="page_steam_when_back">They go to Steam when you are back online.</string>
+    <string name="page_steam_none_back">What you earn goes to Steam when you are back online.</string>
     <string name="page_steam_there">On Steam</string>
     <string name="page_steam_checked">On Steam, checked at %1$s</string>
     <string name="page_steam_seen">On Steam, last seen at %1$s</string>

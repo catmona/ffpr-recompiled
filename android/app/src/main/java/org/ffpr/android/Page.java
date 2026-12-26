@@ -310,9 +310,11 @@ abstract class Page extends ViewGroup {
         return all;
     }
     private Words shorter(Words t, String text, float wide, float high) {
-        for (int n = text.length() - 1; n > 0; n--) {
+        int fits = 0;
+        for (int over = text.length(); over - fits > 1; ) {
+            int n = (fits + over) / 2;
             Words s = new Words(text.substring(0, n).trim() + "…", t.size, t.bold, wide);
-            if (s.wide <= wide && s.high() <= high + 1) return s;
+            if (s.wide <= wide && s.high() <= high + 1) { fits = n; t = s; } else over = n;
         }
         return t;
     }

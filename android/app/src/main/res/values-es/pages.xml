@@ -40,7 +40,7 @@
     <string name="page_looking">Mirando la carpeta</string>
     <string name="page_looking_help">La copia empieza enseguida.</string>
     <string name="page_copying">Copiando. No cierres la app.</string>
-    <string name="page_stopping">Parando …</string>
+    <string name="page_stopping">Parando la copia</string>
     <string name="page_stop">Parar la copia</string>
     <string name="page_other_copy">Hay otra copia en marcha.</string>
     <plurals name="page_minutes">
@@ -115,8 +115,7 @@
     <string name="page_steam_off">%1$s, sin conexión</string>
     <string name="page_steam_no">Sin conexión con Steam</string>
     <string name="page_steam_off_help">La app lo intenta otra vez sola. No se pierde nada de lo conseguido.</string>
-    <string name="page_steam_refused">Steam no nos ha dejado entrar</string>
-    <string name="page_steam_elsewhere">Tu cuenta juega en otro dispositivo</string>
+    <string name="page_steam_elsewhere">En pausa en este dispositivo</string>
     <string name="page_steam_nothing_sent">Ahora no se envía nada</string>
     <string name="page_steam_connected">Con conexión a Steam</string>
     <string name="page_steam_playing">Jugando a %1$s</string>
@@ -126,10 +125,11 @@
     <string name="page_steam_decide">Esperan que digas que sí</string>
     <string name="page_steam_decide_help">De una partida o de antes de iniciar sesión. Sin ti no se envía nada de esto.</string>
     <string name="page_steam_counts">Solo sus contadores</string>
-    <string name="page_steam_counts_short">contadores</string>
+    <string name="page_steam_counts_short">a decidir</string>
     <string name="page_steam_none">Aquí no espera nada</string>
     <string name="page_steam_by_itself">Lo que consigas jugando va solo a Steam.</string>
     <string name="page_steam_when_back">Irán a Steam cuando vuelva la conexión.</string>
+    <string name="page_steam_none_back">Lo que consigas irá a Steam cuando vuelva la conexión.</string>
     <string name="page_steam_there">En Steam</string>
     <string name="page_steam_checked">En Steam, comprobado a las %1$s</string>
     <string name="page_steam_seen">En Steam, visto a las %1$s</string>
@@ -138,7 +138,7 @@
     <string name="page_steam_have">%1$s aquí</string>
     <string name="page_steam_test">Una prueba</string>
     <string name="page_steam_wait">%1$s esperan</string>
-    <string name="page_steam_to_decide">%1$s por decidir</string>
+    <string name="page_steam_to_decide">%1$s a decidir</string>
     <string name="page_steam_try">Probar ahora</string>
     <plurals name="page_steam_new">
         <item quantity="one">%d logro</item>

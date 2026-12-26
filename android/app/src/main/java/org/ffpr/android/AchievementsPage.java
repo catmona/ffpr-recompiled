@@ -123,7 +123,7 @@ final class AchievementsPage extends Page {
 
     private void rows(Library lib) {
         String[] say = new String[6];
-        for (int i = 0; i < 6; i++) { Library.Entry e = lib.six[i]; say[i] = !e.goals.isEmpty() ? say(R.string.page_of, number(e.earned), number(e.goals.size())) : say(e.here() ? R.string.page_new : R.string.page_not_here_short); }
+        for (int i = 0; i < 6; i++) { Library.Entry e = lib.six[i]; say[i] = !e.goals.isEmpty() ? say(R.string.page_of, number(e.earned), number(e.goals.size())) : say(!e.here() ? R.string.page_not_here_short : e.game.complete ? R.string.page_new : R.string.page_part_plate); }
         Words[] normal = alike(M, false, 194, say), strong = alike(M, true, 194, say);
         float step = (h - 164 - 40) / 6;
         for (int n = 1; n <= 6; n++) {
