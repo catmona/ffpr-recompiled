@@ -138,6 +138,11 @@ void w64_speed_away(int away);                                                /*
 float w64_speed_shown(void);                                                  /* how many times as fast now, 0 = as always */
 extern void (*w64_speed_tapped)(float times);                                 /* it goes on with a tap, the first time */
 
+/* ---- a save of its own (quick.c) ---- */
+enum { QUICK_SAVED, QUICK_AGAIN, QUICK_NONE, QUICK_OTHER, QUICK_NOT_HERE, QUICK_FAILED };
+void w64_quick_pad(uint16_t *buttons, uint8_t *lt, uint8_t *rt);
+extern void (*w64_quick_said)(int what);
+
 /* ---- progress and achievements (achievements.c): what a Steam client would remember ---- */
 int  w64_stat_get(const char *name, int *value);              /* 0 = it was never set. With a sign-in, what the account has of a count */
 void w64_stat_set(const char *name, int value);

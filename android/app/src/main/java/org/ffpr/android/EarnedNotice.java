@@ -103,6 +103,19 @@ final class EarnedNotice extends LinearLayout {
     void warn(String heading, String what) { say(R.drawable.ic_hourglass, heading, what, 1.29f); }
     /** Fast-forward has gone on. */
     void fast(String heading, String what) { say(R.drawable.ic_fast, heading, what, 1); }
+    /** What came of a press of the save of its own: it takes the place of the last one, so that nobody waits for it. */
+    void quick(String heading, String what) {
+        next.removeIf(n -> n.icon == R.drawable.ic_quick);
+        if (now == null || now.icon != R.drawable.ic_quick) { say(R.drawable.ic_quick, heading, what, 1); return; }
+        now.heading = heading;
+        now.what = what;
+        title.setText(heading);
+        text.setText(what);
+        place();
+        announceForAccessibility(heading + ": " + what);
+        removeCallbacks(leave);
+        postDelayed(leave, STAY_MS);
+    }
     private void say(int icon, String heading, String what, float size) {
         Note n = new Note();
         n.icon = icon;

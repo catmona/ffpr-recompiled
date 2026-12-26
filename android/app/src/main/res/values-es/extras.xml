@@ -4,16 +4,16 @@
     <string name="page_extras_open">Extras: avance rápido y más</string>
     <string name="extras_when">Desde el próximo inicio de un juego</string>
     <string name="extras_speed">Avance rápido</string>
-    <string name="extras_speed_what">Mantén un botón, o púlsalo para seguir rápido. En combate, los enemigos también.</string>
+    <string name="extras_speed_what">Mantén un botón, o púlsalo.</string>
     <string name="extras_logos">Saltar los logotipos</string>
     <string name="extras_logos_what">El juego se abre en su título.</string>
     <string name="extras_run">Correr en el mapa</string>
-    <string name="extras_run_what">En el del mundo, como en los pueblos: con B corres, o andas si siempre corres.</string>
+    <string name="extras_run_what">Con B, como en los pueblos.</string>
     <string name="extras_held">Mientras mantienes</string>
     <string name="extras_tapped">Sí o no con una pulsación</string>
     <string name="extras_battle">En combate</string>
     <string name="extras_auto">En combate automático (el del juego es 1,5x)</string>
-    <string name="extras_not">No en menús, en minijuegos ni con un límite de tiempo.</string>
+    <string name="extras_not">No en menús, minijuegos ni con límite de tiempo. En combate, los enemigos también van rápido.</string>
     <string name="extras_button">Botón</string>
     <string name="extras_no_button">Ninguno</string>
     <string name="extras_which_held">Rápido mientras mantienes</string>
@@ -22,7 +22,7 @@
     <string name="speed_on">Avance rápido %1$s</string>
     <string name="speed_off">%1$s otra vez para parar</string>
     <string name="extras_packs">Paquetes</string>
-    <string name="extras_packs_what">Los de Magicite en la carpeta de un juego: colores, ventanas.</string>
+    <string name="extras_packs_what">De Magicite, los de tu juego.</string>
     <string name="extras_packs_none">Ninguno de tus juegos tiene.</string>
     <string name="extras_packs_of">Los paquetes de</string>
     <string name="extras_packs_how">Los paquetes de Magicite vienen al copiar un juego del PC. Cópialo otra vez para traer nuevos.</string>
@@ -35,4 +35,16 @@
     <string name="extras_no_size">otro tamaño</string>
     <string name="extras_no_file">roto</string>
     <string name="extras_no_kind">otra cosa</string>
+    <string name="extras_quick">Guardado rápido</string>
+    <string name="extras_quick_what">Dos botones y un lugar propio.</string>
+    <string name="extras_quick_save">Guardar</string>
+    <string name="extras_quick_load">Cargar, pulsado dos veces</string>
+    <string name="extras_quick_how">Donde el juego abriría su menú, y a pie. Hay uno por juego. No toca las partidas del juego, y ellas no saben de él.</string>
+    <string name="extras_buttons_quick">Si otro extra tiene ese botón, se los cambian. En la pantalla, Select es Back.</string>
+    <string name="quick_saved">Guardado. Con %1$s vuelves aquí.</string>
+    <string name="quick_again">%1$s otra vez para volver a %2$s</string>
+    <string name="quick_none">Todavía no hay ninguno.</string>
+    <string name="quick_other">Es de otra versión del juego.</string>
+    <string name="quick_not_here">Aquí no, o ahora no.</string>
+    <string name="quick_failed">No ha funcionado.</string>
 </resources>

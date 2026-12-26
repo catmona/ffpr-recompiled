@@ -41,7 +41,7 @@ void w64_xinput_set(int idx, int connected, uint16_t buttons, uint8_t lt, uint8_
                     int16_t lx, int16_t ly, int16_t rx, int16_t ry)
 {
     if (idx < 0 || idx > 3) return;
-    if (idx == 0) w64_speed_pad(&buttons, &lt, &rt);
+    if (idx == 0) { w64_speed_pad(&buttons, &lt, &rt); w64_quick_pad(&buttons, &lt, &rt); }
     pthread_mutex_lock(&g_mu);
     pad_t *p = &g_pads[idx];
     if (p->connected != connected || p->buttons != buttons || p->lt != lt || p->rt != rt ||

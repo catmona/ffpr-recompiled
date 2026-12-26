@@ -323,6 +323,22 @@ final class PageArt {
             nqqn....nqqn....
             nqn.....nqn.....
             nn......nn......""";
+    /** A bookmark. */
+    static final String MARK = """
+            nnnnnnnnnn
+            nLGGGGGGqn
+            nLGGGGGGqn
+            nLGGGGGGqn
+            nLGGGGGGqn
+            nLGGGGGGqn
+            nLGGGGGGqn
+            nLGGGGGGqn
+            nLGGGGGGqn
+            nLGGGGGGqn
+            nLGGnnGGqn
+            nLGn..nGqn
+            nLn....nqn
+            nn......nn""";
     /** Past the end of something. */
     static final String PAST = """
             nn.......nnnn

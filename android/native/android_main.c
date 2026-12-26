@@ -401,6 +401,21 @@ static void speed_tapped(float times)               /* (a thread of the game, as
     SDL_Event e = { .user = { .type = g_speed_event, .code = (int)(times * 10 + 0.5f) } };
     SDL_PushEvent(&e);
 }
+/* ---- the save of its own: how it went (runtime/src/quick.c) ---- */
+static uint32_t g_quick_event;
+static void quick_said(int what) { SDL_Event e = { .user = { .type = g_quick_event, .code = what } }; SDL_PushEvent(&e); }
+static void quick_said_java(int what)
+{
+    JNIEnv *env = SDL_GetAndroidJNIEnv();
+    jobject act = SDL_GetAndroidActivity();
+    if (!env || !act) return;
+    jclass cls = (*env)->GetObjectClass(env, act);
+    jmethodID m = (*env)->GetMethodID(env, cls, "quickSaid", "(I)V");
+    if (m) (*env)->CallVoidMethod(env, act, m, (jint)what);
+    if ((*env)->ExceptionCheck(env)) (*env)->ExceptionClear(env);
+    (*env)->DeleteLocalRef(env, cls);
+    (*env)->DeleteLocalRef(env, act);
+}
 static void speed_tapped_java(int tenths)
 {
     JNIEnv *env = SDL_GetAndroidJNIEnv();
@@ -569,6 +584,8 @@ __attribute__((visibility("default"))) int SDL_main(int argc, char *argv[])
     w64_achievement_earned = achievement_earned;
     g_speed_event = SDL_RegisterEvents(1);
     w64_speed_tapped = speed_tapped;
+    g_quick_event = SDL_RegisterEvents(1);
+    w64_quick_said = quick_said;
 
     pthread_attr_t at;
     pthread_attr_init(&at);
@@ -609,6 +626,7 @@ __attribute__((visibility("default"))) int SDL_main(int argc, char *argv[])
         default:
             if (e.type == g_text_event) text_input_java(e.user.code);
             else if (e.type == g_speed_event) speed_tapped_java(e.user.code);
+            else if (e.type == g_quick_event) quick_said_java(e.user.code);
             else if (e.type == g_earned_event) achievement_earned_java(e.user.data1, (int)(intptr_t)e.user.data2, e.user.code);
             break;
         }
