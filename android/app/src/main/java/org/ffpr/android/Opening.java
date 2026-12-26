@@ -11,6 +11,8 @@ import android.os.HandlerThread;
 import android.os.Looper;
 import android.os.Process;
 import android.util.Log;
+import android.view.InputDevice;
+import android.view.KeyEvent;
 import android.view.PixelCopy;
 import android.view.View;
 import android.view.ViewGroup;
@@ -24,20 +26,22 @@ final class Opening extends View {
     /** Makes a small copy of what the game shows, as PixelCopy does. */
     interface Eye { void copy(Bitmap to, PixelCopy.OnPixelCopyFinishedListener done, Handler on); }
 
-    /** In thousandths of a second: from one look to the next, and how long it stays at most after the first image. */
-    static final int LOOK = 200, MOST = 8000;
+    /** In thousandths of a second: from one look to the next, from the moment the game is in front again to the next look (it needs a new surface
+     *  first), and how long this stays at most after the first image. */
+    static final int LOOK = 200, BACK = 1000, MOST = 8000;
     private static final int W = 64, H = 36;
     /** How far apart the pixels of one colour can be, and from where on a colour is white: the first logo stands on it. */
     private static final int ALIKE = 24, WHITE = 230;
 
     private final Handler main = new Handler(Looper.getMainLooper());
+    private final Runnable look = this::look;
     private HandlerThread aside;
     private Handler looker;
     private Eye eye;
     private Bitmap small;
     private int[] pixels;
     private int failed;
-    private boolean gone;
+    private boolean gone, away;
 
     private final Paint pen = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final String name, art;
@@ -76,7 +80,7 @@ final class Opening extends View {
         aside.start();
         looker = new Handler(aside.getLooper());
         main.postDelayed(() -> leave("no picture so far"), MOST);
-        looker.post(this::look);
+        if (!away) looker.post(look);
     }
     private void look() {
         try {
@@ -103,10 +107,39 @@ final class Opening extends View {
     }
     private void say(boolean copied, boolean picture) {
         main.post(() -> {
-            if (gone) return;
+            if (gone || away) return;
             if (!copied) failed++;
-            if (picture || failed == 2) leave(picture ? "a picture" : "no copy"); else looker.postDelayed(this::look, LOOK);
+            if (picture || failed == 2) leave(picture ? "a picture" : "no copy"); else next(LOOK);
         });
+    }
+
+    private void next(int ms) {
+        looker.removeCallbacks(look);
+        looker.postDelayed(look, ms);
+    }
+
+    /** While the game is not in front it has no surface, so there is nothing to look at. */
+    void away(boolean on) {
+        if (away == on) return;
+        away = on;
+        if (gone || eye == null) return;
+        failed = 0;
+        if (on) looker.removeCallbacks(look); else next(BACK);
+    }
+
+    /** Whether the player goes on with that: a button or the cross of a pad, Enter or Space. */
+    static boolean pressed(KeyEvent e) {
+        if (e.getAction() != KeyEvent.ACTION_DOWN || e.getRepeatCount() != 0) return false;
+        switch (e.getKeyCode()) {
+            case KeyEvent.KEYCODE_ENTER: case KeyEvent.KEYCODE_NUMPAD_ENTER: case KeyEvent.KEYCODE_SPACE:
+                return true;
+            case KeyEvent.KEYCODE_DPAD_UP: case KeyEvent.KEYCODE_DPAD_DOWN: case KeyEvent.KEYCODE_DPAD_LEFT: case KeyEvent.KEYCODE_DPAD_RIGHT:
+                return e.isFromSource(InputDevice.SOURCE_GAMEPAD);
+            case KeyEvent.KEYCODE_BUTTON_MODE:              // (the system's own button on a pad)
+                return false;
+            default:
+                return KeyEvent.isGamepadButton(e.getKeyCode());
+        }
     }
 
     /** Goes, in one short fade. */

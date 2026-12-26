@@ -103,7 +103,7 @@ public class GameActivity extends SDLActivity {
 
     /** With the panel open, the pad only accepts (A, Start) or leaves (B). SDL still has to see every event. */
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
-        if (opening != null && e.getAction() == KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0) opening.leave("a button");
+        if (opening != null && Opening.pressed(e)) opening.leave("a button");
         if (panel == null) return super.dispatchKeyEvent(e);
         int key = e.getKeyCode();
         boolean pad = KeyEvent.isGamepadButton(key) || e.isFromSource(InputDevice.SOURCE_GAMEPAD);
@@ -282,6 +282,7 @@ public class GameActivity extends SDLActivity {
     @Override protected void onResume() {
         super.onResume();
         inFront = true;
+        if (opening != null) opening.away(false);
         if (deck != null) deck.resume();
         if (running == null) return;
         Steam.won = this::sayEarned;
@@ -291,6 +292,7 @@ public class GameActivity extends SDLActivity {
 
     @Override protected void onPause() {
         inFront = false;
+        if (opening != null) opening.away(true);
         if (deck != null) deck.pause();
         Steam.won = null;
         Steam.unwatch(steamWatch);

@@ -21,7 +21,7 @@
         android:largeHeap="true"
         android:allowNativeHeapPointerTagging="false"
         android:hardwareAccelerated="true"
-        android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+        android:theme="@style/App">
         <profileable android:shell="true" />
         <activity
             android:name=".Launcher"
@@ -38,7 +38,7 @@
             android:exported="false"
             android:launchMode="singleTask"
             android:screenOrientation="sensorLandscape"
-            android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen"
+            android:theme="@style/App.Game"
             android:configChanges="layoutDirection|locale|grammaticalGender|fontScale|fontWeightAdjustment|orientation|uiMode|screenLayout|screenSize|smallestScreenSize|keyboard|keyboardHidden|navigation"
             android:preferMinimalPostProcessing="true" />
         <!-- What a shortcut opens. Apart from the list and the games, so that it works whatever is open. -->
@@ -47,7 +47,7 @@
             android:exported="false"
             android:taskAffinity=""
             android:excludeFromRecents="true"
-            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+            android:theme="@style/App.Passing" />
         <activity
             android:name=".SteamActivity"
             android:exported="false"
@@ -58,7 +58,7 @@
             android:process=":restart"
             android:taskAffinity=""
             android:excludeFromRecents="true"
-            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+            android:theme="@style/App.Passing" />
         <!-- RecompLauncher's save door (docs/DEVELOPERS.md of elripalda/RecompLauncher, GPL-3.0): cloud saves for
              RecompLauncher only. The saves of the six games and nothing else, in the order I to VI. -->
         <provider
