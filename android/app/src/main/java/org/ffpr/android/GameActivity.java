@@ -6,6 +6,7 @@ import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.hardware.input.InputManager;
 import android.os.Bundle;
+import android.os.Handler;
 import android.os.Process;
 import android.util.DisplayMetrics;
 import android.util.Log;
@@ -13,6 +14,9 @@ import android.view.Display;
 import android.view.InputDevice;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
+import android.view.PixelCopy;
+import android.view.SurfaceView;
+import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.widget.RelativeLayout;
@@ -99,6 +103,7 @@ public class GameActivity extends SDLActivity {
 
     /** With the panel open, the pad only accepts (A, Start) or leaves (B). SDL still has to see every event. */
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
+        if (opening != null && e.getAction() == KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0) opening.leave("a button");
         if (panel == null) return super.dispatchKeyEvent(e);
         int key = e.getKeyCode();
         boolean pad = KeyEvent.isGamepadButton(key) || e.isFromSource(InputDevice.SOURCE_GAMEPAD);
@@ -115,6 +120,7 @@ public class GameActivity extends SDLActivity {
     }
 
     @Override public boolean dispatchGenericMotionEvent(MotionEvent e) {
+        if (opening != null && (e.getAxisValue(MotionEvent.AXIS_HAT_X) != 0 || e.getAxisValue(MotionEvent.AXIS_HAT_Y) != 0)) opening.leave("a button");
         if (panel != null && e.isFromSource(InputDevice.SOURCE_JOYSTICK)) return SDLControllerManager.handleJoystickMotionEvent(e);
         return super.dispatchGenericMotionEvent(e);
     }
@@ -147,9 +153,13 @@ public class GameActivity extends SDLActivity {
     /** Called by android_main.c when the game shows its first image. */
     void firstImage() {
         runOnUiThread(() -> {
-            if (opening != null) mLayout.removeView(opening);
-            opening = null;
+            SurfaceView game = mSurface;
+            if (opening != null) opening.watch((to, done, on) -> PixelCopy.request(game, to, done, on));
         });
+    }
+    @Override public boolean dispatchTouchEvent(MotionEvent e) {
+        if (opening != null && e.getActionMasked() == MotionEvent.ACTION_DOWN) opening.leave("a touch");
+        return super.dispatchTouchEvent(e);
     }
 
     /** Called by android_main.c when the game gives an achievement, or several at once (a save brought from a PC): the first is named.
@@ -296,6 +306,14 @@ public class GameActivity extends SDLActivity {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
     }
 
+    /** As SDL does it for a window that fills the screen, so that nothing moves when it does. */
+    private void hideBars() {
+        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
+        getWindow().clearFlags(WindowManager.LayoutParams.FLAG_FORCE_NOT_FULLSCREEN);
+    }
+
     @Override protected void onDestroy() {
         if (deck != null) deck.close();
         getSystemService(InputManager.class).unregisterInputDeviceListener(padWatch);
@@ -310,6 +328,8 @@ public class GameActivity extends SDLActivity {
         // (Android paints a strip behind each system bar, and the upper one can stay over the game after the bar has gone)
         getWindow().setStatusBarColor(Color.TRANSPARENT);
         getWindow().setNavigationBarColor(Color.TRANSPARENT);
+        // WHY: SDL's onCreate leaves a message that shows the bars, until its window exists; this one comes after it and before the first drawing
+        new Handler(getMainLooper()).post(this::hideBars);
         askFor60Hz();
         showTouchPad();
         if (running != null) mLayout.addView(opening = new Opening(this, running), mLayout.indexOfChild(mSurface) + 1,
@@ -334,7 +354,7 @@ public class GameActivity extends SDLActivity {
         nativeSetenv("W64_LANG", Locale.getDefault().stripExtensions().toLanguageTag());
         nativeSetenv("W64_STEAM_COUNTS", Steam.counts(this, Steam.app(running)).getAbsolutePath());
         nativeSetenv("W64_FONT_DIR", new File(getFilesDir(), "fonts").getAbsolutePath());
-        // The whole display, not the view's size at this point: the system bars are still visible now.
+        // The whole display: the view has no size yet.
         DisplayMetrics dm = new DisplayMetrics();
         getWindowManager().getDefaultDisplay().getRealMetrics(dm);
         int w = Math.max(dm.widthPixels, dm.heightPixels), h = Math.min(dm.widthPixels, dm.heightPixels);
