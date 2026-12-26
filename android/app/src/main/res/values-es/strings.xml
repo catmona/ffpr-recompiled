@@ -208,6 +208,7 @@
     <string name="guide_all_elsewhere">Todo en otros pisos</string>
     <string name="guide_where">Mostrar dónde</string>
     <string name="guide_where_help">Te dice en qué piso</string>
+    <string name="guide_where_town">Te dice en qué parte</string>
     <string name="guide_mark">Ver en el mapa</string>
     <string name="guide_mark_help">Marca el sitio exacto</string>
     <string name="guide_mark_far">El mapa puede marcar un cofre cuando estés en su piso.</string>
