@@ -4,6 +4,7 @@ import android.app.AlertDialog;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.graphics.Color;
+import android.graphics.Rect;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
@@ -226,6 +227,7 @@ final class Question extends AlertDialog {
                 s.setOnFocusChangeListener((f, on) -> at.setStroke(Math.round(6 * px), on ? GOLD : Color.TRANSPARENT));
                 return s;
             });
+            v.setClipBounds(new Rect(0, 0, Math.round(wide * px), Math.round(high * px)));       // (the page does not cut what is on it)
             TextView t = (TextView) v.getChildAt(0);
             t.setPadding(Math.round(36 * px), Math.round(24 * px), Math.round(36 * px), Math.round(24 * px));
             t.setTextSize(TypedValue.COMPLEX_UNIT_PX, small() * px);

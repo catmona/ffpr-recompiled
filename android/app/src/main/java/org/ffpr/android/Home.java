@@ -251,9 +251,9 @@ final class Home extends Page {
         if (over != null && !bar && eye.equals(say(R.string.page_last)) && words(low, S, false, room, 999).high() > below) over = null;
         Stack s = new Stack().add(over, GOLD, 0).add(name, INK, 2);
         boolean close = bar && !low.isEmpty() && gb.high() + 47 > below;
-        if (close) { s.add(word(say(R.string.page_gb, have / 1e9, total / 1e9) + ". " + low, S, false, room), INK, 8); low = ""; }
+        if (close) s.add(word(low, S, false, room), INK, 8);
         else if (bar) s.add(gb.line, 8, (c, tx, ty) -> { trail(c, tx, ty + gb.line / 2 - 6, 320, part, 6); gb.draw(c, tx + 334, ty, INK); });
-        if (!low.isEmpty()) s.add(words(low, S, false, room, 224 - s.high), INK, bar ? 0 : 8);
+        if (!close && !low.isEmpty()) s.add(words(low, S, false, room, 224 - s.high), INK, bar ? 0 : 8);
         draw(c -> s.draw(c, 72, y + 124 - s.high / 2));
         Library.Entry it = e;
         if (mine || looking) {

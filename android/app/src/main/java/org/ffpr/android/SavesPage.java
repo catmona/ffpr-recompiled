@@ -38,16 +38,20 @@ final class SavesPage extends Page {
         boolean said = done == what && Launcher.busy != what, busy = Launcher.busy == what;
         float high = h - 164, foot = 140 + high - 168;
         Words t = word(say(!said ? title : ok ? R.string.page_saves_done : R.string.page_saves_failed), XL, true, wide - 152);
-        Words more = words(said ? result : say(busy ? R.string.page_saves_wait : help), M, false, wide - 148, foot - 40 - 430 - t.high() - 20);
+        String text = said ? result : say(busy ? R.string.page_saves_wait : help);
+        float room = foot - 40 - t.high() - 20;
+        Words beside = words(text, M, false, wide - 148, room - 430);
+        boolean art = !beside.cut;
+        Words more = art ? beside : words(text, M, false, wide - 148, room - 188);
         float y = Math.min(508, foot - 40 - more.high() - 20 - t.high());
         draw(c -> {
             window(c, x, 140, wide, high, PLAIN);
             float all = 11 * PageArt.width(a) + 44 + 7 * PageArt.width(PageArt.GO) + 44 + 11 * PageArt.width(b), at = x + (wide - all) / 2, mid = 309;
-            PageArt.draw(c, a, 11, at, mid - 5.5f * PageArt.height(a));
+            if (art) PageArt.draw(c, a, 11, at, mid - 5.5f * PageArt.height(a));
             at += 11 * PageArt.width(a) + 44;
-            PageArt.draw(c, PageArt.GO, 7, at, mid - 3.5f * PageArt.height(PageArt.GO));
+            if (art) PageArt.draw(c, PageArt.GO, 7, at, mid - 3.5f * PageArt.height(PageArt.GO));
             at += 7 * PageArt.width(PageArt.GO) + 44;
-            PageArt.draw(c, b, 11, at, mid - 5.5f * PageArt.height(b));
+            if (art) PageArt.draw(c, b, 11, at, mid - 5.5f * PageArt.height(b));
             t.draw(c, x + 76, y, said ? GOLD : INK);
             more.draw(c, x + 76, y + t.high() + 20, INK);
         });

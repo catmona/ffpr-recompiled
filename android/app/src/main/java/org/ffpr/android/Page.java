@@ -266,7 +266,10 @@ abstract class Page extends ViewGroup {
         final float size, line;
         final boolean bold;
         float wide;
-        private Words(String text, float size, boolean bold, float room) {
+        /** There was no room for all of it. */
+        boolean cut;
+        /** split: a word that is longer than a line, as a folder's name can be, goes on in the next one. */
+        private Words(String text, float size, boolean bold, float room, boolean split) {
             this.size = size;
             this.bold = bold;
             line = Math.round(size * (size > 60 ? 1.17f : 1.24f));
@@ -276,6 +279,7 @@ abstract class Page extends ViewGroup {
                 for (String word : part.split(" ")) {
                     String more = now.isEmpty() ? word : now + " " + word;
                     if (!now.isEmpty() && pen.measureText(more) > room) { lines.add(now); now = word; } else now = more;
+                    for (int n; split && (n = pen.breakText(now, true, room, null)) > 0 && n < now.length(); now = now.substring(n)) lines.add(now.substring(0, n));
                 }
                 lines.add(now);
             }
@@ -292,30 +296,32 @@ abstract class Page extends ViewGroup {
             for (String l : lines) { c.drawText(l, side == LEFT ? x : x - pen.measureText(l) / (side == MIDDLE ? 2 : 1), at, pen); at += line; }
         }
     }
-    Words words(String text, int size, boolean bold, float wide, float high) {
+    Words words(String text, int size, boolean bold, float wide, float high) { return words(text, size, bold, wide, high, true); }
+    private Words words(String text, int size, boolean bold, float wide, float high, boolean split) {
         for (int i = size + 1; ; i--) {
-            Words t = new Words(text, sizes[i], bold, wide);
+            Words t = new Words(text, sizes[i], bold, wide, split && i == 0);
             if (t.wide <= wide && t.high() <= high + 1) return t;
-            if (i == 0) return shorter(t, text, wide, high);
+            if (i == 0) return shorter(t, text, wide, high, split);
         }
     }
     /** One line. */
-    Words word(String text, int size, boolean bold, float wide) { return words(text.replace(' ', '\u00a0'), size, bold, wide, 200); }
+    Words word(String text, int size, boolean bold, float wide) { return words(text.replace(' ', '\u00a0'), size, bold, wide, 200, false); }
     /** One line each, all of the same size. */
     Words[] alike(int size, boolean bold, float wide, String... text) {
         Words[] all = new Words[text.length];
         float least = 999;
         for (int i = 0; i < text.length; i++) least = Math.min(least, (all[i] = word(text[i], size, bold, wide)).size);
-        for (int i = 0; i < text.length; i++) if (all[i].size != least) all[i] = new Words(text[i].replace(' ', '\u00a0'), least, bold, wide);
+        for (int i = 0; i < text.length; i++) if (all[i].size != least) all[i] = new Words(text[i].replace(' ', '\u00a0'), least, bold, wide, false);
         return all;
     }
-    private Words shorter(Words t, String text, float wide, float high) {
+    private Words shorter(Words t, String text, float wide, float high, boolean split) {
         int fits = 0;
         for (int over = text.length(); over - fits > 1; ) {
             int n = (fits + over) / 2;
-            Words s = new Words(text.substring(0, n).trim() + "…", t.size, t.bold, wide);
+            Words s = new Words(text.substring(0, n).trim() + "…", t.size, t.bold, wide, split);
             if (s.wide <= wide && s.high() <= high + 1) { fits = n; t = s; } else over = n;
         }
+        t.cut = true;
         return t;
     }
 
