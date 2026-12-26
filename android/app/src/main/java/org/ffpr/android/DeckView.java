@@ -294,9 +294,7 @@ final class DeckView extends View {
         else if (tab == HELPS) drawHelps(c);
         else drawItems(c, tab == ITEMS ? items : keys);
         if (tab == GUIDE) {
-            fill.setColor(Color.argb(128, 4, 6, 30));
-            c.drawRoundRect(body, 1.4f * u, 1.4f * u, fill);
-            box(c, note, 5, false, true);
+            box(c, note, 5);
             guide.note(c, note, guideScale());
         }
         drawBar(c);
@@ -393,25 +391,6 @@ final class DeckView extends View {
 
     // ---- the map ----
 
-    private static String sign(int type) {
-        switch (type) {
-        case 2: return "🚪";
-        case 3: return "🌍";
-        case 4: return "➡️";
-        case 6: return "🧪";
-        case 7: return "⚔️";
-        case 8: return "🛡️";
-        case 9: return "✨";
-        case 10: return "🔮";
-        case 11: return "🛏️";
-        case 12: return "⛪";
-        case 13: return "🍺";
-        case 14: return "💍";
-        case 15: return "🐤";
-        default: return "❔";
-        }
-    }
-
     private boolean stripped() { return tab == MAP && guide.strip(); }
     private void drawMap(Canvas c) {
         if (stripped()) guide.strip(c, body.left, body.bottom - GuideView.STRIP * guideScale(), body.width(), guideScale());
@@ -450,12 +429,12 @@ final class DeckView extends View {
         c.restore();
         for (DeckState.Icon i : now.icons) {
             float sx = (i.x - left) * zoom, sy = (i.y - top) * zoom;
-            fill.setColor(Color.argb(190, 10, 14, 60));
-            c.drawCircle(sx, sy, 2.4f * u, fill);
+            fill.setColor(Color.argb(216, 10, 14, 60));
+            c.drawCircle(sx, sy, 2.5f * u, fill);
             line.setColor(EDGE);
             line.setStrokeWidth(0.2f * u);
-            c.drawCircle(sx, sy, 2.4f * u, line);
-            write(c, sign(i.type), sx, sy + u, 2.9f * u, INK, false, 0, 9 * u);
+            c.drawCircle(sx, sy, 2.5f * u, line);
+            GuideArt.draw(c, GuideArt.sign(i.type), u / 3.6f, sx - 6 * u / 3.6f, sy - 6 * u / 3.6f, 1);
         }
         for (DeckState.Town i : now.towns) {
             float sx = (i.x - left) * zoom, sy = (i.y - top) * zoom, r = (near ? 1.1f : 0.7f) * u;
@@ -470,6 +449,9 @@ final class DeckView extends View {
         c.save();
         c.translate((x - left) * zoom, (y - top) * zoom);
         c.rotate((float) Math.toDegrees(Math.atan2(now.dx, -now.dy)));
+        line.setColor(BOTTOM);                          // (its own dark edge, so that it stands out on a sign too)
+        line.setStrokeWidth(1.1f * u);
+        c.drawPath(arrow, line);
         fill.setColor(RED);
         c.drawPath(arrow, fill);
         line.setColor(INK);
@@ -566,7 +548,11 @@ final class DeckView extends View {
 
     // ---- the player's finger ----
 
-    @Override public boolean onTouchEvent(MotionEvent e) { return touch.onTouchEvent(e); }
+    @Override public boolean onTouchEvent(MotionEvent e) {
+        boolean taken = touch.onTouchEvent(e);
+        if (tab == GUIDE && (e.getActionMasked() == MotionEvent.ACTION_UP || e.getActionMasked() == MotionEvent.ACTION_CANCEL)) guide.settle();
+        return taken;
+    }
 
     private void tap(float tx, float ty) {
         for (int i = 0; i < buttons.size(); i++) if (buttons.get(i).contains(tx, ty)) { order(orders.get(i)); return; }

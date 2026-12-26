@@ -192,20 +192,20 @@
     <string name="guide_missed_some_any">Some of this can be found elsewhere too.</string>
     <string name="guide_mark_far_any">The map can mark things once you are on their floor.</string>
     <string name="guide_nothing">nothing</string>
-    <string name="guide_somebody">Somebody has:</string>
+    <string name="guide_somebody">Someone has it</string>
     <string name="guide_marks_here">here</string>
     <string name="guide_marks_more">here, more elsewhere</string>
     <string name="guide_rest_elsewhere">the rest elsewhere</string>
     <string name="guide_all_elsewhere">All on other floors</string>
     <string name="guide_where">Show where</string>
-    <string name="guide_where_help">Says if it is on this floor</string>
+    <string name="guide_where_help">Tells you which floor</string>
     <string name="guide_mark">Show on map</string>
     <string name="guide_mark_help">Marks the exact spots</string>
     <string name="guide_mark_far">The map can mark a chest once you are on its floor.</string>
     <string name="guide_unmark">Hide marks</string>
-    <string name="guide_this_floor">This floor:</string>
-    <string name="guide_other_floor">Another floor:</string>
-    <string name="guide_other_floors">Other floors:</string>
+    <string name="guide_this_floor">On this floor</string>
+    <string name="guide_other_floor">On another floor</string>
+    <string name="guide_other_floors">On other floors</string>
     <string name="guide_none">none</string>
     <string name="guide_on_floors">%1$s on %2$d floors</string>
     <string name="guide_here">%d here</string>
@@ -221,8 +221,6 @@
     <string name="guide_stuck">Stuck?</string>
     <string name="guide_nudge">Show a nudge</string>
     <string name="guide_nudge_close">Close the nudge</string>
-    <string name="guide_step">Step %1$d of 2</string>
-    <string name="guide_answer">The answer itself</string>
     <string name="guide_tell">Tell me the place</string>
     <string name="guide_tell_help">This gives it away</string>
     <string name="guide_back">Look back</string>
@@ -232,7 +230,6 @@
         <item quantity="one">%d missed for good</item>
         <item quantity="other">%d missed for good</item>
     </plurals>
-    <string name="guide_missed_sub">Missed for good.</string>
     <string name="guide_missed_chest">The chest is gone, but other chests hold the same.</string>
     <string name="guide_missed_some">Some of this is in other chests too.</string>
     <plurals name="guide_later">
@@ -243,25 +240,20 @@
         <item quantity="one">%d chest opens later in the story.</item>
         <item quantity="other">%d chests open later in the story.</item>
     </plurals>
-    <plurals name="guide_older">
-        <item quantity="one">An older save from before you left still has it.</item>
-        <item quantity="other">An older save from before you left still has them.</item>
-    </plurals>
     <plurals name="guide_can_open">
         <item quantity="one">%d chest is still there</item>
         <item quantity="other">%d chests are still there</item>
     </plurals>
-    <string name="guide_can_open_sub">You can still open what is left.</string>
     <string name="guide_all_found">Nothing missed here.</string>
     <string name="guide_can_meet">You can still meet them.</string>
     <string name="guide_goals">Goals</string>
     <string name="guide_so_far">so far</string>
-    <string name="guide_goal_app">in this app</string>
+    <string name="guide_goal_app">counted here</string>
     <string name="guide_goal_found">found</string>
     <string name="guide_goal_filled">filled in</string>
     <string name="guide_goal_now">now</string>
     <string name="guide_goal_of">of %1$s</string>
-    <string name="guide_goal_of_app">of %1$s in this app</string>
+    <string name="guide_goal_of_app">of %1$s counted here</string>
     <string name="guide_earned">Earned</string>
     <string name="guide_not_yet">Not yet</string>
     <string name="guide_settings">Guide settings</string>
@@ -276,4 +268,25 @@
     <string name="guide_text">Text size</string>
     <string name="guide_normal">Normal</string>
     <string name="guide_large">Large</string>
+    <plurals name="guide_older">
+        <item quantity="one">Missed for good. An older save may have it.</item>
+        <item quantity="other">Missed for good. An older save may have them.</item>
+    </plurals>
+    <plurals name="guide_go_back">
+        <item quantity="one">You can go back for it.</item>
+        <item quantity="other">You can go back for them.</item>
+    </plurals>
+    <plurals name="guide_and_hidden">
+        <item quantity="one">%d hidden</item>
+        <item quantity="other">%d hidden</item>
+    </plurals>
+    <string name="guide_on_this_floor">%1$s on this floor</string>
+    <string name="guide_on_other_floor">%1$s on another floor</string>
+    <string name="guide_on_other_floors">%1$s on other floors</string>
+    <string name="guide_mark_rest">The others once you are on their floor.</string>
+    <string name="guide_somebody_help">Talk to everyone here.</string>
+    <string name="guide_first">A nudge</string>
+    <string name="guide_second">The answer</string>
+    <string name="guide_still_stuck">Still stuck?</string>
+    <string name="guide_slash">%1$d/%2$d</string>
 </resources>

@@ -463,7 +463,7 @@ final class Guide {
         }
         if (s.last) s.lastOf = lastOf(last);
         if (s.last) s.strip = say.getString("last").replace("{list}", s.lastOf);
-        else if (s.left > 0 && s.hiddenLeft > 0) s.strip = say.getString("both_here").replace("{list}", kind(CHEST, s.left) + ", " + kind(HIDDEN, s.hiddenLeft));
+        else if (s.left > 0 && s.hiddenLeft > 0) s.strip = kind(CHEST, s.left) + ", " + count(say.getJSONArray("hidden_too"), s.hiddenLeft);
         else if (s.left > 0) s.strip = count(say.getJSONArray("here"), s.left);
         else if (s.hiddenLeft > 0) s.strip = count(say.getJSONArray("hidden_here"), s.hiddenLeft);
         return s;
@@ -551,7 +551,7 @@ final class Guide {
         for (int k : new int[] { CHEST, HIDDEN, ENEMY, SEA, WORD, TODO, PLACE }) {
             if (of[k] == 0) continue;
             if (kinds++ == most) return say.getString("more").replace("{list}", b);
-            b.append(b.length() > 0 ? ", " : "").append(kind(k, of[k]));
+            b.append(b.length() > 0 ? ", " : "").append(k == HIDDEN && b.length() > 0 ? count(say.getJSONArray("hidden_too"), of[k]) : kind(k, of[k]));
         }
         return b.toString();
     }
