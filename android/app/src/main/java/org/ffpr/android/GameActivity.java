@@ -295,6 +295,8 @@ public class GameActivity extends SDLActivity {
         if (speed != null) nativeSetenv("W64_SPEED", speed);
         if (getSharedPreferences(Launcher.PREFS, MODE_PRIVATE).getBoolean(Launcher.PREF_LOGOS, false)) nativeSetenv("W64_SKIP_LOGOS", "1");
         if (getSharedPreferences(Launcher.PREFS, MODE_PRIVATE).getBoolean(Launcher.PREF_RUN, false)) nativeSetenv("W64_RUN", "1");
+        String packs = Packs.env(getSharedPreferences(Launcher.PREFS, MODE_PRIVATE), new File(String.valueOf(getIntent().getStringExtra(EXTRA_DIR))), running);
+        if (packs != null) nativeSetenv("W64_PACKS", packs);
         nativeSetenv("W64_LANG", Locale.getDefault().stripExtensions().toLanguageTag());
         nativeSetenv("W64_STEAM_COUNTS", Steam.counts(this, Steam.app(running)).getAbsolutePath());
         nativeSetenv("W64_FONT_DIR", new File(getFilesDir(), "fonts").getAbsolutePath());

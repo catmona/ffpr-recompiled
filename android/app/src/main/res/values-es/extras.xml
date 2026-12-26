@@ -18,7 +18,21 @@
     <string name="extras_no_button">Ninguno</string>
     <string name="extras_which_held">Rápido mientras mantienes</string>
     <string name="extras_which_tapped">Sí o no al pulsar</string>
-    <string name="extras_buttons_what">El mismo botón puede hacer las dos cosas. En menús y combates RT y LT hacen lo suyo, y en todas partes con Select. En la pantalla, Select es Back.</string>
+    <string name="extras_buttons_what">Un botón puede hacer las dos cosas. Con Select, RT y LT son siempre del juego. En la pantalla, Select es Back.</string>
     <string name="speed_on">Avance rápido %1$s</string>
     <string name="speed_off">%1$s otra vez para parar</string>
+    <string name="extras_packs">Paquetes</string>
+    <string name="extras_packs_what">Los de Magicite en la carpeta de un juego: colores, ventanas.</string>
+    <string name="extras_packs_none">Ninguno de tus juegos tiene.</string>
+    <string name="extras_packs_of">Los paquetes de</string>
+    <string name="extras_packs_how">Los paquetes de Magicite vienen al copiar un juego del PC. Cópialo otra vez para traer nuevos.</string>
+    <string name="extras_pack_new">Desde el próximo inicio</string>
+    <string name="extras_pack_is">%1$d puestos, %2$d iguales</string>
+    <string name="extras_pack_no">%1$d no: %2$s</string>
+    <string name="extras_no_script">escena vieja</string>
+    <string name="extras_no_map">otro mapa</string>
+    <string name="extras_no_table">datos</string>
+    <string name="extras_no_size">otro tamaño</string>
+    <string name="extras_no_file">roto</string>
+    <string name="extras_no_kind">otra cosa</string>
 </resources>

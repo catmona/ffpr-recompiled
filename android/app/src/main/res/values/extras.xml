@@ -18,7 +18,21 @@
     <string name="extras_no_button">None</string>
     <string name="extras_which_held">Fast while you hold</string>
     <string name="extras_which_tapped">On and off with a tap of</string>
-    <string name="extras_buttons_what">The same button can do both. In menus and battles RT and LT still do what they do in the game, and with Select held anywhere. On the screen, Select is Back.</string>
+    <string name="extras_buttons_what">One button can do both. With Select held, RT and LT are always the game\'s. On the screen, Select is Back.</string>
     <string name="speed_on">Fast-forward %1$s</string>
     <string name="speed_off">%1$s again to stop</string>
+    <string name="extras_packs">Packs</string>
+    <string name="extras_packs_what">Those for Magicite in a game\'s folder: colours, text windows.</string>
+    <string name="extras_packs_none">None of your games has any.</string>
+    <string name="extras_packs_of">The packs of</string>
+    <string name="extras_packs_how">Packs for Magicite come along when a game is copied from the PC. Copy it again to bring new ones.</string>
+    <string name="extras_pack_new">From the next start</string>
+    <string name="extras_pack_is">%1$d taken, %2$d the same</string>
+    <string name="extras_pack_no">%1$d not: %2$s</string>
+    <string name="extras_no_script">older scene</string>
+    <string name="extras_no_map">other map</string>
+    <string name="extras_no_table">game data</string>
+    <string name="extras_no_size">other size</string>
+    <string name="extras_no_file">broken</string>
+    <string name="extras_no_kind">unknown</string>
 </resources>
