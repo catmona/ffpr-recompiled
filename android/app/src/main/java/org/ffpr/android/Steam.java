@@ -118,11 +118,11 @@ final class Steam implements SteamSync.Host {
                 .create();
         d.setCanceledOnTouchOutside(false);
         d.show();
-        Button yes = d.getButton(DialogInterface.BUTTON_POSITIVE), no = d.getButton(DialogInterface.BUTTON_NEGATIVE);
+        Button yes = d.getButton(DialogInterface.BUTTON_POSITIVE), no = d.getButton(DialogInterface.BUTTON_NEGATIVE), later = d.getButton(DialogInterface.BUTTON_NEUTRAL);
         yes.setEnabled(false);
         no.setEnabled(false);
-        d.getButton(DialogInterface.BUTTON_NEUTRAL).requestFocus();
-        UI.postDelayed(() -> { yes.setEnabled(true); no.setEnabled(true); }, 1000);
+        later.requestFocus();
+        UI.postDelayed(() -> { yes.setEnabled(true); no.setEnabled(true); later.requestFocus(); }, 1000);        // (nobody can have left it yet, but Android can)
         return d;
     }
 
