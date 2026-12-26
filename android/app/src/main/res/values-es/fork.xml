@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fork_about">FFPR Recomp Steam %1$s es una versión derivada, de catmona. No es la app oficial: esa es FFPR Recomp, de ElKiro1311. Esta añade un inicio de sesión opcional en Steam y una guía en la segunda pantalla. Si algo falla aquí, cuéntalo en esta versión, no en el proyecto original.\n\nEsta versión: %2$s\nEl original: %3$s</string>
+    <string name="fork_open">Esta versión</string>
+    <string name="fork_original">El original</string>
+    <string name="fork_no_browser">Nada en este dispositivo puede abrir %1$s</string>
+</resources>

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">FFPR Recomp</string>
+    <string name="app_name">FFPR Recomp Steam</string>
     <string name="subtitle">Native Android runtime for your own PC copies · %1$s</string>
     <string name="btn_add_game">Add a game (choose its PC folder)</string>
     <string name="btn_shortcut">Create shortcut</string>

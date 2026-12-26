@@ -121,7 +121,7 @@ final class Steam implements SteamSync.Host {
         for (int a : SteamSync.APPS) if (!out.contains(a) && progress(a) != null) out.add(a);
         return out;
     }
-    @Override public String device() { return "FFPR Recomp (" + Build.MODEL + ")"; }
+    @Override public String device() { return ctx.getString(R.string.app_name) + " (" + Build.MODEL + ")"; }
     @Override public boolean orders(int app) {
         StringBuilder all = new StringBuilder();
         File f = new File(Games.userDir(ctx, name(app)), "debug.env");

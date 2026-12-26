@@ -45,7 +45,7 @@ import java.util.List;
 
 /**
  * Start screen: the installed games, adding one from a folder, and the settings.
- * For front ends: am start -n org.ffpr.android/.Launcher --es play "FINAL FANTASY IV"
+ * For front ends: am start -n org.ffpr.android.steam/org.ffpr.android.Launcher --es play "FINAL FANTASY IV"
  */
 public class Launcher extends Activity {
     private static final int PICK_FOLDER = 1, PICK_VK_DRIVER = 2, EXPORT_LOG = 3, SAVES_IN = 4, SAVES_OUT = 5;
@@ -465,13 +465,19 @@ public class Launcher extends Activity {
         startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), req);
     }
     private void showAbout() {
-        StringBuilder t = new StringBuilder(getString(R.string.about)).append("\n\n");
+        StringBuilder t = new StringBuilder(getString(R.string.fork_about, BuildConfig.VERSION_NAME, FORK, ORIGINAL)).append("\n\n").append(getString(R.string.about)).append("\n\n");
         try (java.io.InputStream in = getAssets().open("licenses.txt"); java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream()) {
             byte[] b = new byte[8192];
             for (int n; (n = in.read(b)) > 0; ) out.write(b, 0, n);
             t.append(out.toString("UTF-8"));
         } catch (java.io.IOException e) { t.append(e.getMessage()); }
-        new android.app.AlertDialog.Builder(this).setTitle(R.string.btn_about).setMessage(t).setPositiveButton(android.R.string.ok, null).show();
+        new android.app.AlertDialog.Builder(this).setTitle(R.string.btn_about).setMessage(t).setPositiveButton(android.R.string.ok, null)
+                .setNegativeButton(R.string.fork_open, (d, w) -> browse(FORK)).setNeutralButton(R.string.fork_original, (d, w) -> browse(ORIGINAL)).show();
+    }
+    private static final String FORK = "https://github.com/catmona/ffpr-recompiled", ORIGINAL = "https://github.com/ElKiro1311/ffpr-recompiled";
+    private void browse(String page) {
+        try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(page))); }
+        catch (android.content.ActivityNotFoundException e) { Toast.makeText(this, getString(R.string.fork_no_browser, page), Toast.LENGTH_LONG).show(); }
     }
 
     private void exportLog() {
