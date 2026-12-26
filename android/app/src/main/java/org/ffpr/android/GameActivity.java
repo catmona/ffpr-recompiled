@@ -265,6 +265,7 @@ public class GameActivity extends SDLActivity {
         nativeSetenv("NINAH_VK_TEMP_DIR", VulkanDriverManager.tempDir(this).getAbsolutePath());
         String speed = Speed.env(getSharedPreferences(Launcher.PREFS, MODE_PRIVATE));
         if (speed != null) nativeSetenv("W64_SPEED", speed);
+        if (getSharedPreferences(Launcher.PREFS, MODE_PRIVATE).getBoolean(Launcher.PREF_LOGOS, false)) nativeSetenv("W64_SKIP_LOGOS", "1");
         nativeSetenv("W64_LANG", Locale.getDefault().stripExtensions().toLanguageTag());
         nativeSetenv("W64_FONT_DIR", new File(getFilesDir(), "fonts").getAbsolutePath());
         // The whole display, not the view's size at this point: the system bars are still visible now.

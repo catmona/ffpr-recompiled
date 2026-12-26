@@ -29,6 +29,7 @@
     <string name="speed_no_button">No button</string>
     <string name="speed_on">Fast-forward %1$s</string>
     <string name="speed_off">%1$s again to stop</string>
+    <string name="opt_logos">Skip the logos when a game starts</string>
     <string name="opt_deck">Dual-screen mode</string>
     <string name="opt_deck_help">The game on the top screen; the map, your party, the items and the boosts on the other one. For all six games. Choose it before opening one.</string>
     <string name="deck_map">Map</string>
