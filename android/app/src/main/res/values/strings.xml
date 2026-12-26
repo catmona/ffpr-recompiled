@@ -296,7 +296,7 @@
     <string name="guide_nudge">Show a nudge</string>
     <string name="guide_nudge_close">Close the nudge</string>
     <string name="guide_tell">Tell me the place</string>
-    <string name="guide_tell_help">This gives it away</string>
+    <string name="guide_tell_help">Gives it away</string>
     <string name="guide_back">Look back</string>
     <string name="guide_back_title">Looking back</string>
     <string name="guide_you">You are here</string>
