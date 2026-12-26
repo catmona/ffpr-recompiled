@@ -2,6 +2,7 @@ package org.ffpr.android;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.BitmapShader;
 import android.graphics.Canvas;
@@ -20,6 +21,7 @@ import android.text.Layout;
 import android.text.StaticLayout;
 import android.text.TextPaint;
 import android.text.TextUtils;
+import android.util.SparseArray;
 import android.view.GestureDetector;
 import android.view.MotionEvent;
 import android.view.View;
@@ -27,8 +29,10 @@ import android.widget.OverScroller;
 
 import java.text.NumberFormat;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * What the second screen shows: the party, and beside it the map (in battle, the enemies), the items or the helps
@@ -46,7 +50,9 @@ final class DeckView extends View {
     private static final int MAP = 0, ITEMS = 1, KEYS = 2, HELPS = 3, HIDE = 4;
     static final int TOP = Color.rgb(34, 48, 150), BOTTOM = Color.rgb(8, 12, 64), EDGE = Color.rgb(214, 220, 240), INK = Color.WHITE, DIM = Color.rgb(160, 176, 224),
             GOLD = Color.rgb(255, 214, 110), GREEN = Color.rgb(112, 222, 126), BLUE = Color.rgb(112, 172, 255), RED = Color.rgb(255, 104, 96), SHADE = Color.argb(70, 255, 255, 255);
+    private static final int[] TABS = { R.string.deck_map, R.string.deck_items, R.string.deck_keys, R.string.deck_helps, R.string.deck_hide };
     private static final float[] RATES = { 0, 0.5f, 1, 2, 4 };
+    private static final String[] RATE = { "0", "0.5", "1", "2", "4" }, RATE_WORD = { "x0", "x0.5", "x1", "x2", "x4" }, YES_NO = { "1", "0" };
     private static final String PREF_FOES = "deck_foes";
 
     private final Listener listener;
@@ -82,8 +88,15 @@ final class DeckView extends View {
     private float u;                                // 1 % of the short side
     private final RectF head = new RectF(), body = new RectF(), party = new RectF(), bar = new RectF(), list = new RectF(), tmp = new RectF();
     private final LinearGradient[] paints = new LinearGradient[4];
-    private final List<RectF> buttons = new ArrayList<>();
-    private final List<String> orders = new ArrayList<>();
+    /** What can be touched: where, and the order that it gives, in two parts. Made once and used again in every frame. */
+    private static final class Button { final RectF at = new RectF(); String what, choice; }
+    private final List<Button> buttons = new ArrayList<>();
+    private int touchable;
+    private final String[] rates = new String[RATES.length], yesNo = new String[2];
+    /** Texts stay as they are from one frame to the next, so they are kept. */
+    private final SparseArray<String> numbers = new SparseArray<>();
+    private final Map<String, StaticLayout> laid = new HashMap<>();
+    private String gil = "", clock = "";
 
     DeckView(Context c, Listener l) {
         super(c);
@@ -123,6 +136,8 @@ final class DeckView extends View {
             here = s;
             shade.to(0, Motion.GLIDE);
         } else if (s.state != DeckState.BATTLE) shade.to(1, Motion.LEAVE);
+        if (s.gil != now.gil || gil.isEmpty()) gil = thousands.format(s.gil);
+        if (s.seconds / 60 != now.seconds / 60 || clock.isEmpty()) clock = String.format(Locale.ROOT, "%d:%02d", s.seconds / 3600, s.seconds / 60 % 60);
         now = s;
     }
     void showMap(int id, Bitmap b, Rect part) {
@@ -204,7 +219,9 @@ final class DeckView extends View {
         arrow.lineTo(0, 0.8f * u);
         arrow.lineTo(-1.6f * u, 1.7f * u);
         arrow.close();
+        laid.clear();
     }
+    @Override protected void onConfigurationChanged(Configuration c) { laid.clear(); }
 
     private void box(Canvas c, RectF r, int which) { box(c, r, which, false); }
     private void box(Canvas c, RectF r, int which, boolean lit) {
@@ -238,11 +255,22 @@ final class DeckView extends View {
         return w;
     }
     private String word(String key) { return now.words.optString(key); }
+    private String number(int n) {
+        String s = numbers.get(n);
+        if (s != null) return s;
+        if (numbers.size() > 500) numbers.clear();
+        numbers.put(n, s = String.valueOf(n));
+        return s;
+    }
     private void paragraph(Canvas c, String s, RectF in, float size, int color) {
         pen.setTypeface(plain);
         pen.setTextSize(size);
         pen.setColor(color);
-        StaticLayout l = StaticLayout.Builder.obtain(s, 0, s.length(), pen, (int) in.width()).setAlignment(Layout.Alignment.ALIGN_CENTER).build();
+        StaticLayout l = laid.get(s);
+        if (l == null || l.getWidth() != (int) in.width()) {
+            if (laid.size() > 50) laid.clear();
+            laid.put(s, l = StaticLayout.Builder.obtain(s, 0, s.length(), pen, (int) in.width()).setAlignment(Layout.Alignment.ALIGN_CENTER).build());
+        }
         c.save();
         c.translate(in.left, in.centerY() - l.getHeight() / 2f);
         l.draw(c);
@@ -254,7 +282,9 @@ final class DeckView extends View {
         pen.setTextSize(3.5f * u);
         pen.setColor(DIM);
         if (pen.measureText(s) > w) pen.setTextSize(3.1f * u);
-        StaticLayout y = StaticLayout.Builder.obtain(s, 0, s.length(), pen, (int) w).setMaxLines(2).setEllipsize(TextUtils.TruncateAt.END).setIncludePad(false).build();
+        StaticLayout y = laid.get(s);
+        if (y == null || y.getWidth() != (int) w)
+            laid.put(s, y = StaticLayout.Builder.obtain(s, 0, s.length(), pen, (int) w).setMaxLines(2).setEllipsize(TextUtils.TruncateAt.END).setIncludePad(false).build());
         c.save();
         c.translate(l, t + (h - y.getHeight()) / 2);
         y.draw(c);
@@ -277,8 +307,7 @@ final class DeckView extends View {
     }
     private void drawAll(Canvas c) {
         c.drawColor(Color.BLACK);
-        buttons.clear();
-        orders.clear();
+        touchable = 0;
         if (!now.playing()) {
             RectF r = new RectF(8 * u, body.centerY() - 20 * u, getWidth() - 8 * u, body.centerY() + 12 * u);
             box(c, r, 2);
@@ -291,8 +320,8 @@ final class DeckView extends View {
         box(c, head, 0);
         float base = head.centerY() + 1.5f * u, pad = 2.5f * u;
         float w = write(c, word("gil"), head.right - pad, base, 3.4f * u, DIM, true, 1, head.width());
-        w += write(c, thousands.format(now.gil), head.right - pad - w - 0.8f * u, base, 4.2f * u, INK, false, 1, head.width());
-        w += write(c, String.format(Locale.ROOT, "%d:%02d", now.seconds / 3600, now.seconds / 60 % 60), head.right - pad - w - 4 * u, base, 4.2f * u, INK, false, 1, head.width());
+        w += write(c, gil, head.right - pad - w - 0.8f * u, base, 4.2f * u, INK, false, 1, head.width());
+        w += write(c, clock, head.right - pad - w - 4 * u, base, 4.2f * u, INK, false, 1, head.width());
         write(c, now.place, head.left + pad, base, 4.4f * u, GOLD, true, -1, head.width() - w - 12 * u);
         drawParty(c);
         box(c, body, 2);
@@ -304,19 +333,22 @@ final class DeckView extends View {
     }
 
     private void drawBar(Canvas c) {
-        int[] names = { now.state == DeckState.BATTLE ? R.string.deck_battle : R.string.deck_map, R.string.deck_items, R.string.deck_keys, R.string.deck_helps, R.string.deck_hide };
         int first = now.playing() ? MAP : HIDE;
         float gap = u, w = (bar.width() - 4 * gap) / 5;
         for (int i = first; i <= HIDE; i++) {
-            RectF r = new RectF(bar.left + i * (w + gap), bar.top, bar.left + i * (w + gap) + w, bar.bottom);
+            RectF r = button(bar.left + i * (w + gap), bar.top, bar.left + i * (w + gap) + w, bar.bottom, "tab", number(i));
             box(c, r, 3, i == tab);
-            write(c, i == KEYS && !word("keys").isEmpty() ? word("keys") : getContext().getString(names[i]), r.centerX(), r.centerY() + 1.4f * u, 3.8f * u, i == tab ? GOLD : i == HIDE ? DIM : INK, i == tab, 0, w - 2 * u);
-            button(r, "tab " + i);
+            String name = getContext().getString(i == MAP && now.state == DeckState.BATTLE ? R.string.deck_battle : TABS[i]);
+            write(c, i == KEYS && !word("keys").isEmpty() ? word("keys") : name, r.centerX(), r.centerY() + 1.4f * u, 3.8f * u, i == tab ? GOLD : i == HIDE ? DIM : INK, i == tab, 0, w - 2 * u);
         }
     }
-    private void button(RectF r, String order) {
-        buttons.add(r);
-        orders.add(order);
+    private RectF button(float l, float t, float r, float b, String what, String choice) {
+        if (touchable == buttons.size()) buttons.add(new Button());
+        Button n = buttons.get(touchable++);
+        n.at.set(l, t, r, b);
+        n.what = what;
+        n.choice = choice;
+        return n.at;
     }
 
     // ---- the party and the enemies ----
@@ -332,7 +364,8 @@ final class DeckView extends View {
             DeckState.Unit p = now.party.get(i);
             float l = party.left + i % cols * w + pad, r = party.left + (i % cols + 1) * w - pad, t = party.top + u / 2 + i / cols * h;
             String level = now.words.optString("lv");
-            float side = write(c, !p.ailments.isEmpty() ? p.ailments : level.isEmpty() ? "" : level + " " + p.level, r, t + 4.9f * f, 3.3f * f, p.ailments.isEmpty() ? DIM : GOLD, false, 1, (r - l) * 0.55f);
+            float side = write(c, !p.ailments.isEmpty() ? p.ailments : level.isEmpty() ? "" : number(p.level), r, t + 4.9f * f, 3.3f * f, p.ailments.isEmpty() ? DIM : GOLD, false, 1, (r - l) * 0.55f);
+            if (p.ailments.isEmpty() && !level.isEmpty()) side += write(c, level, r - side - f, t + 4.9f * f, 3.3f * f, DIM, false, 1, (r - l) * 0.3f) + f;
             write(c, p.name, l, t + 4.9f * f, 4.2f * f, p.hp <= 0 ? RED : INK, true, -1, r - l - side - u);
             amount(c, word("hp"), p.hp, p.maxHp, l, r, t + 9.6f * f, 3.7f * f, lifeColor(p));
             gauge(c, l, t + 10.5f * f, r, p.maxHp > 0 ? (float) p.hp / p.maxHp : 0, p.hp * 4 <= p.maxHp ? GOLD : GREEN);
@@ -349,8 +382,9 @@ final class DeckView extends View {
     }
     private void amount(Canvas c, String label, int have, int most, float l, float r, float base, float size, int color) {
         write(c, label, l, base, size * 0.85f, DIM, true, -1, r - l);
-        float w = write(c, "/" + most, r, base, size * 0.85f, DIM, false, 1, r - l);
-        write(c, String.valueOf(have), r - w, base, size, color, true, 1, r - l);
+        float w = write(c, number(most), r, base, size * 0.85f, DIM, false, 1, r - l);
+        w += write(c, "/", r - w, base, size * 0.85f, DIM, false, 1, r - l);
+        write(c, number(have), r - w, base, size, color, true, 1, r - l);
     }
     /** Magic in uses per level: what is left of each of the eight. */
     private void uses(Canvas c, DeckState.Unit p, float l, float r, float base, float f) {
@@ -358,7 +392,7 @@ final class DeckView extends View {
         boolean many = false;
         for (int i : p.uses) many |= i > 9;
         for (int i = 0; i + 1 < p.uses.length; i += 2)
-            write(c, String.valueOf(p.uses[i]), at + (i / 2 + 0.5f) * step, base, (many ? 2.7f : 3.5f) * f, p.uses[i + 1] == 0 ? SHADE : p.uses[i] == 0 ? RED : INK, p.uses[i] > 0, 0, step);
+            write(c, number(p.uses[i]), at + (i / 2 + 0.5f) * step, base, (many ? 2.7f : 3.5f) * f, p.uses[i + 1] == 0 ? SHADE : p.uses[i] == 0 ? RED : INK, p.uses[i] > 0, 0, step);
     }
 
     private void drawFoes(Canvas c) {
@@ -488,7 +522,8 @@ final class DeckView extends View {
         photo.setFilterBitmap(zoom < 2);
         c.drawBitmap(map, 0, 0, photo);
         c.restore();
-        for (DeckState.Icon i : here.icons) {
+        for (int n = 0; n < here.icons.size(); n++) {
+            DeckState.Icon i = here.icons.get(n);
             float sx = (i.x - left) * zoom, sy = (i.y - top) * zoom;
             fill.setColor(Color.argb(190, 10, 14, 60));
             c.drawCircle(sx, sy, 2.4f * u, fill);
@@ -497,7 +532,8 @@ final class DeckView extends View {
             c.drawCircle(sx, sy, 2.4f * u, line);
             write(c, sign(i.type), sx, sy + u, 2.9f * u, INK, false, 0, 9 * u);
         }
-        for (DeckState.Town i : here.towns) {
+        for (int n = 0; n < here.towns.size(); n++) {
+            DeckState.Town i = here.towns.get(n);
             float sx = (i.x - left) * zoom, sy = (i.y - top) * zoom, r = (near ? 1.1f : 0.7f) * u;
             fill.setColor(i.visited ? GOLD : DIM);
             c.drawCircle(sx, sy, r, fill);
@@ -541,7 +577,7 @@ final class DeckView extends View {
                 tmp.set(l + u, t, l + w - u, t + row - 0.4f * u);
                 c.drawRoundRect(tmp, u, u, fill);
             }
-            float n = write(c, String.valueOf(o.count), l + w - pad, t + 4.9f * u, 3.6f * u, GOLD, true, 1, w);
+            float n = write(c, number(o.count), l + w - pad, t + 4.9f * u, 3.6f * u, GOLD, true, 1, w);
             write(c, o.name, l + pad, t + 4.9f * u, 3.6f * u, INK, false, -1, w - 2 * pad - n - u);
         }
         c.restore();
@@ -557,38 +593,37 @@ final class DeckView extends View {
     private void drawHelps(Canvas c) {
         int n = now.boosts.size() + 1;
         float h = Math.min(16 * u, (body.height() - 3 * u) / n), t = body.top + 1.5f * u;
-        for (DeckState.Boost b : now.boosts) {
+        for (int k = 0; k < n - 1; k++) {
+            DeckState.Boost b = now.boosts.get(k);
             if (b.onOff) yesNo(c, t, h, b.name, b.id, b.value != 0);
             else {
-                String[] names = new String[RATES.length], order = new String[RATES.length];
                 int on = -1;
                 for (int i = 0; i < RATES.length; i++) {
-                    String v = RATES[i] == 0.5f ? "0.5" : String.valueOf((int) RATES[i]);
-                    names[i] = now.words.optString("x" + v, "×" + v);
-                    order[i] = b.id + " " + v;
+                    rates[i] = word(RATE_WORD[i]).isEmpty() ? "×" + RATE[i] : word(RATE_WORD[i]);
                     if (Math.abs(RATES[i] - b.value) < 0.01f) on = i;
                 }
-                choices(c, t, h, b.name, names, order, on);
+                choices(c, t, h, b.name, rates, b.id, RATE, on);
             }
             t += h;
         }
         yesNo(c, t, h, getContext().getString(R.string.deck_foes), "foes", foesLife);
     }
     private void yesNo(Canvas c, float t, float h, String label, String what, boolean on) {
-        choices(c, t, h, label, new String[] { getContext().getString(R.string.deck_on), getContext().getString(R.string.deck_off) }, new String[] { what + " 1", what + " 0" }, on ? 0 : 1);
+        yesNo[0] = getContext().getString(R.string.deck_on);
+        yesNo[1] = getContext().getString(R.string.deck_off);
+        choices(c, t, h, label, yesNo, what, YES_NO, on ? 0 : 1);
     }
-    private void choices(Canvas c, float t, float h, String label, String[] names, String[] order, int on) {
+    private void choices(Canvas c, float t, float h, String label, String[] names, String what, String[] choice, int on) {
         float l = body.left + 2.5f * u, r = body.right - 2.5f * u, gap = u, from = l, top = t + 5.4f * u;
         boolean beside = h < 13 * u;
         if (beside) { from = l + (r - l) * 0.36f; top = t + 0.7f * u; }
         label(c, label, l, beside ? top : t + 0.6f * u, beside ? (r - l) * 0.34f : r - l, beside ? h - 1.6f * u : 4.4f * u);
         float w = (r - from - gap * (names.length - 1)) / names.length;
         for (int i = 0; i < names.length; i++) {
-            RectF b = new RectF(from + i * (w + gap), top, from + i * (w + gap) + w, t + h - 0.9f * u);
+            RectF b = button(from + i * (w + gap), top, from + i * (w + gap) + w, t + h - 0.9f * u, what, choice[i]);
             fill.setColor(i == on ? GOLD : SHADE);
             c.drawRoundRect(b, u, u, fill);
             write(c, names[i], b.centerX(), b.centerY() + 1.3f * u, 3.7f * u, i == on ? BOTTOM : INK, true, 0, w - 0.6f * u);
-            button(b, order[i]);
         }
     }
 
@@ -597,7 +632,10 @@ final class DeckView extends View {
     @Override public boolean onTouchEvent(MotionEvent e) { return touch.onTouchEvent(e); }
 
     private void tap(float tx, float ty) {
-        for (int i = 0; i < buttons.size(); i++) if (buttons.get(i).contains(tx, ty)) { order(orders.get(i)); return; }
+        for (int i = 0; i < touchable; i++) {
+            Button b = buttons.get(i);
+            if (b.at.contains(tx, ty)) { order(b.what + " " + b.choice); return; }
+        }
         if (!now.playing() || !body.contains(tx, ty)) return;
         if (tab == MAP && !here.towns.isEmpty()) {       // a place of the world: its name; anywhere else, closer or farther
             DeckState.Town best = null;
