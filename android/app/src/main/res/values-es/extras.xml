@@ -7,8 +7,8 @@
     <string name="extras_speed_what">Mantén un botón, o púlsalo para seguir rápido. En combate, los enemigos también.</string>
     <string name="extras_logos">Saltar los logotipos</string>
     <string name="extras_logos_what">El juego se abre en su título.</string>
-    <string name="extras_run">Correr por el mundo</string>
-    <string name="extras_run_what">Como en los pueblos: con B corres, o andas si siempre corres.</string>
+    <string name="extras_run">Correr en el mapa</string>
+    <string name="extras_run_what">En el del mundo, como en los pueblos: con B corres, o andas si siempre corres.</string>
     <string name="extras_held">Mientras mantienes</string>
     <string name="extras_tapped">Sí o no con una pulsación</string>
     <string name="extras_battle">En combate</string>

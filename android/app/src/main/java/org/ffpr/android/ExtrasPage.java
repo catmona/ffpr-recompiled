@@ -35,9 +35,10 @@ final class ExtrasPage extends Page {
         header(say(R.string.page_extras), null, 0, say(R.string.extras_when), true);
         draw(c -> window(c, 24, 140, 856, h - 164, PLAIN));
         float each = (h - 164 - 96 - 32) / 3;
-        extra(0, "speed", Speed.PREF_ON, PageArt.FAST, R.string.extras_speed, R.string.extras_speed_what, each);
-        extra(1, "logos", Launcher.PREF_LOGOS, PageArt.PAST, R.string.extras_logos, R.string.extras_logos_what, each);
-        extra(2, "run", Launcher.PREF_RUN, GuideArt.WORLD, R.string.extras_run, R.string.extras_run_what, each);
+        String[] key = { "speed", "logos", "run" }, pref = { Speed.PREF_ON, Launcher.PREF_LOGOS, Launcher.PREF_RUN }, art = { PageArt.FAST, PageArt.PAST, GuideArt.WORLD },
+                name = { say(R.string.extras_speed), say(R.string.extras_logos), say(R.string.extras_run) }, what = { say(R.string.extras_speed_what), say(R.string.extras_logos_what), say(R.string.extras_run_what) };
+        Words[] t = alike(M, true, 604 - 24 - 190, name), more = alike(S, false, 604, each - 48 - t[0].high() - 10, what);
+        for (int i = 0; i < 3; i++) extra(key[i], pref[i], art[i], name[i], what[i], t[i], more[i], 188 + i * (each + 16), each);
         float x = 896, wide = w - 24 - x;
         draw(c -> window(c, x, 140, wide, h - 164, PLAIN));
         if (choosing >= 0) { buttons(); return; }
@@ -46,15 +47,15 @@ final class ExtrasPage extends Page {
         speeds(Speed.TAPPED, R.string.extras_tapped, 180 + step);
         speeds(Speed.BATTLE, R.string.extras_battle, 180 + 2 * step);
         speeds(Speed.AUTO, R.string.extras_auto, 180 + 3 * step);
-        Words t = words(say(R.string.extras_not), S, false, w - 72 - 944, h - 48 - (180 + 3 * step + 170));
-        draw(c -> t.draw(c, 944, h - 52 - t.high(), DIM));
+        Words not = words(say(R.string.extras_not), S, false, w - 72 - 944, h - 48 - (180 + 3 * step + 170));
+        draw(c -> not.draw(c, 944, h - 52 - not.high(), DIM));
     }
 
     /** One that can be on or off. */
-    private void extra(int n, String key, String pref, String art, int name, int what, float each) {
+    private void extra(String key, String pref, String art, String name, String what, Words t, Words more, float y, float each) {
         boolean on = app.is(pref);
-        Words state = word(say(on ? R.string.page_on : R.string.page_off), S, on, 150), t = word(say(name), M, true, 604 - 24 - 190), more = words(say(what), S, false, 604, each - 48 - t.high() - 10);
-        spot(key, say(name) + ", " + say(on ? R.string.page_on : R.string.page_off) + ". " + say(what), 72, 188 + n * (each + 16), 760, each, (c, s) -> {
+        Words state = word(say(on ? R.string.page_on : R.string.page_off), S, on, 150);
+        spot(key, name + ", " + say(on ? R.string.page_on : R.string.page_off) + ". " + what, 72, y, 760, each, (c, s) -> {
             button(c, s, false);
             PageArt.middle(c, art, 4, 64, s.h / 2);
             float top = (s.h - t.high() - 10 - more.high()) / 2, tick = on ? 14 + 3 * PageArt.width(GuideArt.TICK) : 0, wide = tick + state.wide + 40, left = s.w - 24 - wide;
@@ -72,7 +73,7 @@ final class ExtrasPage extends Page {
         float[] f = Speed.choices(which);
         float x = 944, own = button ? 236 : 0, each = (w - 72 - x - (button ? own + 16 : 0) - 16 * (f.length - 1)) / f.length, now = Speed.times(prefs, which);
         Words t = word(say(name), S, false, w - 72 - x);
-        draw(c -> t.draw(c, x, y, DIM));
+        draw(c -> t.draw(c, x, y + 50 - t.high(), DIM));
         if (button) {
             Words b = word(named(Speed.button(prefs, which)), S, false, own - 24);
             spot("button" + which, say(R.string.extras_button) + ", " + say(name) + ": " + named(Speed.button(prefs, which)), x, y + 58, own, 96, (c, s) -> {
@@ -105,7 +106,7 @@ final class ExtrasPage extends Page {
         float x = 944, each = (w - 72 - x - 32) / 3;
         int now = place(choosing), which = choosing;
         Words t = word(say(which == Speed.HELD ? R.string.extras_which_held : R.string.extras_which_tapped), S, false, w - 72 - x);
-        draw(c -> t.draw(c, x, 180, DIM));
+        draw(c -> t.draw(c, x, 230 - t.high(), DIM));
         for (int i = 0; i < Speed.BUTTONS.length; i++) {
             int b = Speed.BUTTONS[i];
             pick("pick" + i, named(b), named(b), i == now, x + i % 3 * (each + 16), 238 + i / 3 * 112, each, () -> { Speed.give(prefs, which, b); chosen(); });

@@ -314,6 +314,14 @@ abstract class Page extends ViewGroup {
         for (int i = 0; i < text.length; i++) if (all[i].size != least) all[i] = new Words(text[i].replace(' ', '\u00a0'), least, bold, wide, false);
         return all;
     }
+    /** Some lines each, all of the same size. */
+    Words[] alike(int size, boolean bold, float wide, float high, String... text) {
+        Words[] all = new Words[text.length];
+        float least = 999;
+        for (int i = 0; i < text.length; i++) least = Math.min(least, (all[i] = words(text[i], size, bold, wide, high)).size);
+        for (int i = 0; i < text.length; i++) if (all[i].size != least) all[i] = new Words(text[i], least, bold, wide, false);
+        return all;
+    }
     private Words shorter(Words t, String text, float wide, float high, boolean split) {
         int fits = 0;
         for (int over = text.length(); over - fits > 1; ) {

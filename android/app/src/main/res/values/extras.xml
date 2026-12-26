@@ -7,8 +7,8 @@
     <string name="extras_speed_what">Hold a button, or tap it to stay fast. In battle the enemies are faster too.</string>
     <string name="extras_logos">Skip the logos</string>
     <string name="extras_logos_what">A game opens at its title.</string>
-    <string name="extras_run">Run on the world map</string>
-    <string name="extras_run_what">As in towns: hold B to run, or to walk if you always run.</string>
+    <string name="extras_run">Run on the map</string>
+    <string name="extras_run_what">The world map as in towns: hold B to run, or to walk if you always run.</string>
     <string name="extras_held">While you hold</string>
     <string name="extras_tapped">On and off with a tap</string>
     <string name="extras_battle">In battle</string>
