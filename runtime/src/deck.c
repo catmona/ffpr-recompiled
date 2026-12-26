@@ -323,8 +323,10 @@ static uint64_t method_with(uint64_t klass, const char *name, int n, const char 
 static uint64_t unity(const char *name) { return class_of(C, "UnityEngine.CoreModule", "UnityEngine", name); }
 
 /* Reads a part of what is drawn on a target (x, y from below, as Unity counts) and keeps it as the picture of the map.
- * Its number, 0 = not possible. */
-static int keep(uint64_t rt, float x, float y, int w, int h, int see_through)
+ * Its number, 0 = not possible. A SPRITE lets the ground through. A picture taken EARLY may be of a screen that is still
+ * empty. One taken AGAIN only takes the place of the first if the panel would show a difference. */
+enum { SPRITE = 1, EARLY = 2, AGAIN = 4 };
+static int keep(uint64_t rt, float x, float y, int w, int h, int how)
 {
     API(object_new);
     static int id; static uint64_t kr, kt, ko, create;
@@ -343,13 +345,26 @@ static int keep(uint64_t rt, float x, float y, int w, int h, int see_through)
     const uint8_t *s = box ? (const uint8_t *)(uintptr_t)rd64(box + 16) : NULL;
     uint32_t *px = s ? malloc((size_t)w * (size_t)h * 4) : NULL;
     for (int row = h - 1; px && row >= 0; row--)
-        for (uint32_t *d = px + (size_t)row * (size_t)w, *e = d + w; d < e; d++, s += 4) *d = on_blue(s[0], s[1], s[2], see_through ? s[3] : 255);
+        for (uint32_t *d = px + (size_t)row * (size_t)w, *e = d + w; d < e; d++, s += 4) *d = on_blue(s[0], s[1], s[2], how & SPRITE ? s[3] : 255);
     invoke(C, method(ko, "Destroy", 1), 0, self, NULL);
     if (!px) return 0;
-    if (see_through) {                                        /* one colour all over: the drawing has not reached the graphics memory yet */
-        size_t i = 1, n = (size_t)w * (size_t)h;
+    size_t n = (size_t)w * (size_t)h, i = 1;
+    if (how & (SPRITE | EARLY)) {                             /* one colour all over: the drawing has not reached the graphics memory yet */
         while (i < n && px[i] == px[0]) i++;
         if (i == n) { free(px); return 0; }
+    }
+    if (how & AGAIN && g_pic.px && g_pic.w == w && g_pic.h == h) {
+        size_t other = 0; int l = w, t = h, r = -1, b = -1;
+        for (i = 0; i < n; i++) if ((px[i] ^ g_pic.px[i]) & 0xF8FCF8) {        /* (what is left in 16 bits) */
+            int at_x = (int)(i % (size_t)w), at_y = (int)(i / (size_t)w);
+            other++;
+            if (at_x < l) l = at_x;
+            if (at_x > r) r = at_x;
+            if (at_y < t) t = at_y;
+            b = at_y;
+        }
+        if (!other) { w64_log("[deck] taken again: the same"); free(px); return g_pic.id; }
+        w64_log("[deck] taken again: %zu of %zu pixels are different, from %d,%d to %d,%d", other, n, l, t, r, b);
     }
     pthread_mutex_lock(&g_mu);
     free(g_pic.px);
@@ -358,7 +373,7 @@ static int keep(uint64_t rt, float x, float y, int w, int h, int see_through)
     return id;
 }
 /* The whole place, as the game takes it for its map screen: both cameras to the middle, the shot, and back. */
-static int shoot(uint64_t fc, int w, int h)
+static int shoot(uint64_t fc, int w, int h, int how)
 {
     uint64_t cams = ask("Last.Camera", "CommonCamera", "get_Instance", 0, NULL);
     uint64_t field_cam = get(cams, "get_CameraFieldMain"), tiles = get(cams, "get_CameraFieldTileMap"), mini = get(cams, "get_CameraFieldMinimapRT");
@@ -379,7 +394,7 @@ static int shoot(uint64_t fc, int w, int h)
     move(mini, p1);
     get(fc, "UpdateVisualInstancePosition");
     get(fc, "UpdateCamera");
-    id = keep(rt, (float)((int)ceilf(full * aspect) / 2) - (float)w / 2, (float)((int)ceilf(full) / 2) - (float)h / 2, w, h, 0);
+    id = keep(rt, (float)((int)ceilf(full * aspect) / 2) - (float)w / 2, (float)((int)ceilf(full) / 2) - (float)h / 2, w, h, how);
     get(rt, "Release");
     return id;
 }
@@ -394,7 +409,7 @@ static int keep_sprite(uint64_t sprite, int *w, int *h)
     memcpy(part, (void *)(uintptr_t)(box + 16), 16);
     void *blit[2] = { (void *)(uintptr_t)tex, (void *)(uintptr_t)rt }, *done[1] = { (void *)(uintptr_t)rt };
     invoke(C, method(unity("Graphics"), "Blit", 2), 0, blit, NULL);
-    id = keep(rt, part[0], part[1], *w = (int)part[2], *h = (int)part[3], 1);
+    id = keep(rt, part[0], part[1], *w = (int)part[2], *h = (int)part[3], SPRITE);
     invoke(C, method(kr, "ReleaseTemporary", 1), 0, done, NULL);
     return id;
 }
@@ -414,22 +429,29 @@ static void towns(uint64_t ui, int w, int h)
 }
 static void map(uint64_t ud, int state)
 {
-    static int at_map = -1, w, h, pic, pw, ph, wait, tries, out;
+    static int at_map = -1, w, h, pic, pw, ph, wait, tries, out, early;    /* early: 0 = not tried, 1 = taken before the place was shown, 2 = it is right */
     uint64_t proc = ask("Last.Map", "MapScreenShotProcedure", "get_Instance", 0, NULL), fc = fld(proc, "fieldController");
     uint64_t ui = ask("Last.Map", "MapUIManager", "get_Instance", 0, NULL), box, it, who;
     int id = num(ud, "get_CurrentMapId");
     if (!fc) return;
-    if (id != at_map) { at_map = id; pic = 0; wait = 2; tries = 60; }
-    if (state == GS_PLAYER && !pic && tries && wait-- <= 0) {
+    if (id != at_map) { at_map = id; pic = 0; wait = 2; tries = 60; early = 0; }
+    /* The place is complete while the screen is still black (GS_READY), a second before the player may move: the picture is
+     * taken then, and once more as soon as the player may move, in case something has changed. */
+    int soon = state == GS_READY && !pic && !early;
+    if (soon || (state == GS_PLAYER && (!pic || early == 1) && tries && wait-- <= 0)) {
         uint64_t t0 = w64_now_ns();
         w = 16 * open_num(get(fc, "GetCollisionLayerWidth")); h = 16 * open_num(get(fc, "GetCollisionLayerHeight"));
         box = get(ui, "CheckCurrentWorldMap");
         out = box && *(uint8_t *)(uintptr_t)(box + 16);
         if (out) pic = keep_sprite(world(ui), &pw, &ph);
-        else if (w > 0 && h > 0 && w <= 2560 && h <= 2560) pic = shoot(fc, pw = w, ph = h);
-        if (pic || !out || tries == 1) w64_log("[deck] map %d, %dx%d%s: picture %d (%dx%d) in %.1f ms", id, w, h, out ? ", world" : "", pic, pw, ph, (double)(w64_now_ns() - t0) / 1e6);
-        wait = 5; tries--;                                    /* (the drawing of the world may still be loading: again in half a second) */
-        if (!out) tries = 0;
+        else if (w > 0 && h > 0 && w <= 2560 && h <= 2560) {
+            int got = shoot(fc, pw = w, ph = h, soon ? EARLY : pic ? AGAIN : 0);
+            if (got) pic = got;
+        }
+        if (pic || !out || tries == 1) w64_log("[deck] map %d, %dx%d%s%s: picture %d (%dx%d) in %.1f ms", id, w, h, out ? ", world" : "", soon ? ", early" : "", pic, pw, ph, (double)(w64_now_ns() - t0) / 1e6);
+        early = soon && !(out && pic) ? 1 : 2;
+        if (!soon) { wait = 5; tries--; }                     /* (the drawing of the world may still be loading: again in half a second) */
+        if (!soon && !out) tries = 0;
     }
     float p[3], dir[2] = { 0, 0 };
     if (!pic || !(who = get(fc, "GetPlayerEntity")) || !place(who, p)) return;

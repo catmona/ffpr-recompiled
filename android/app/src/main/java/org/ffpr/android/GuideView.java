@@ -63,6 +63,8 @@ final class GuideView {
     private Guide.Screen now = new Guide.Screen();
     private Map<Integer, Integer> looks = new HashMap<>();
     private int page = HOME, before = HOME, opened, area = -1;
+    /** Another number as soon as it can look another way. */
+    int changed;
     /** marked: the player wants the marks on the map; unmarked: does not, although they show unasked. */
     private boolean marked, unmarked, told, seek;
     private float scroll, most, passed;               // passed: where the way back was when a place of it was opened
@@ -82,6 +84,7 @@ final class GuideView {
     // ---- what the player and the game say ----
 
     void show(Guide.Screen g) {
+        changed++;
         boolean none = g.left + g.hiddenLeft == 0;
         if (g.area != area || none) marked = unmarked = false;
         if (page == WHERE && g.area != area) go(HOME);
@@ -95,7 +98,7 @@ final class GuideView {
         return page == NUDGE ? now.hint != null : page == WHERE ? now.left + now.hiddenLeft > 0 : page == BACK || page == PLACE ? !now.back.isEmpty() : page != GOALS || !now.goals.isEmpty();
     }
     /** How each place is drawn on the way back (GuideArt.place), by its area. */
-    void looks(Map<Integer, Integer> byArea) { looks = byArea; }
+    void looks(Map<Integer, Integer> byArea) { looks = byArea; changed++; }
     boolean ready() { return now.ready; }
     boolean last() { return now.ready && now.last; }
     boolean strip() { return now.ready && (marks() || now.strip != null); }
@@ -112,6 +115,7 @@ final class GuideView {
     boolean sure() { return now.lines.isEmpty() && now.left + now.hiddenLeft == 0; }
 
     private void go(int to) {
+        changed++;
         if (!there(to)) to = HOME;
         if (to == NUDGE) before = page;
         if (to == PLACE) passed = scroll;
@@ -123,17 +127,18 @@ final class GuideView {
         scroller.forceFinished(true);
     }
 
-    /** Before each drawing of the screen: nothing to touch yet. */
+    /** Before each drawing of it: nothing to touch yet. */
     void clear() {
         targets.clear();
         acts.clear();
     }
     boolean tap(float x, float y) {
-        for (int i = targets.size() - 1; i >= 0; i--) if (targets.get(i).contains(x, y)) { acts.get(i).run(); return true; }
+        for (int i = targets.size() - 1; i >= 0; i--) if (targets.get(i).contains(x, y)) { changed++; acts.get(i).run(); return true; }
         return false;
     }
     void hold() { scroller.forceFinished(true); }
-    void drag(float dy) { scroll = Math.max(0, Math.min(most, scroll + dy / s)); }
+    void drag(float dy) { scroll = Math.max(0, Math.min(most, scroll + dy / s)); changed++; }
+    boolean rolls() { return !scroller.isFinished(); }
     void fling(float v) {
         scroller.fling(0, (int) scroll, 0, (int) (-v / s), 0, 0, 0, (int) most);
         if (page == BACK) rest(scroller.getFinalY(), 450);
@@ -1461,20 +1466,31 @@ final class GuideView {
             line.setStrokeCap(Paint.Cap.BUTT);
         }
     }
+    /** Those of this map, where they are in the game, and how near two of them are. */
+    private final List<float[]> shown = new ArrayList<>();
+    private int shownOf = -1, shownOn;
+    private float near;
     /** The chests and the hidden things that are left on this map of the game, on its picture: zoom = screen for each pixel of the game; left, top = what is at the corner. */
     void marks(Canvas canvas, int map, float left, float top, float zoom, float scale) {
         open(canvas, 0, 0, 0, 0, scale);
-        List<float[]> all = new ArrayList<>();
-        float near = 1000;                                  // side by side they get smaller, so that each one is seen
-        for (Heap i : heaps()) for (Guide.Spot p : i.spots) if (p.map == map) {
-            float[] a = { (p.x - left) * zoom / scale, (p.y - top) * zoom / scale, i.kind };
-            for (float[] b : all) near = Math.min(near, Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1])));
-            all.add(a);
+        if (shownOf != changed || shownOn != map) {
+            shownOf = changed;
+            shownOn = map;
+            shown.clear();
+            near = 1000;
+            for (Heap i : heaps()) for (Guide.Spot p : i.spots) if (p.map == map) {
+                float[] a = { p.x, p.y, i.kind };
+                for (float[] b : shown) near = Math.min(near, Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1])));
+                shown.add(a);
+            }
         }
-        float r = Math.max(15, Math.min(42, near / 2 - 14));
-        for (float[] a : all) {
-            artAt(art((int) a[2]), r > 36 ? 3 : r > 16.5f ? 2 : 1, a[0], a[1], 1);
-            ring(a[0], a[1], r);
+        zoom /= scale;
+        float r = Math.max(15, Math.min(42, near * zoom / 2 - 14));     // (side by side they get smaller, so that each one is seen)
+        for (int i = 0; i < shown.size(); i++) {
+            float[] a = shown.get(i);
+            float x = (a[0] - left) * zoom, y = (a[1] - top) * zoom;
+            artAt(art((int) a[2]), r > 36 ? 3 : r > 16.5f ? 2 : 1, x, y, 1);
+            ring(x, y, r);
         }
         c.restore();
     }
