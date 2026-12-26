@@ -8,7 +8,7 @@
     <string name="extras_logos">Saltar los logotipos</string>
     <string name="extras_logos_what">El juego se abre en su título.</string>
     <string name="extras_run">Correr en el mapa</string>
-    <string name="extras_run_what">Con B, como en los pueblos.</string>
+    <string name="extras_run_what">Con B, también en el mapamundi.</string>
     <string name="extras_held">Mientras mantienes</string>
     <string name="extras_tapped">Sí o no con una pulsación</string>
     <string name="extras_battle">En combate</string>
@@ -36,7 +36,7 @@
     <string name="extras_no_file">roto</string>
     <string name="extras_no_kind">otra cosa</string>
     <string name="extras_quick">Guardado rápido</string>
-    <string name="extras_quick_what">Dos botones y un lugar propio.</string>
+    <string name="extras_quick_what">Guarda y carga con dos botones.</string>
     <string name="extras_quick_save">Guardar</string>
     <string name="extras_quick_load">Cargar, pulsado dos veces</string>
     <string name="extras_quick_how">Donde el juego abriría su menú, y a pie. Hay uno por juego. No toca las partidas del juego, y ellas no saben de él.</string>

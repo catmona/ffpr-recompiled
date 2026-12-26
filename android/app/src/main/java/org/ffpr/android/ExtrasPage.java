@@ -76,7 +76,7 @@ final class ExtrasPage extends Page {
         }
         int on = 0;
         for (int i = 0; i < 6; i++) for (String p : have.get(i)) if (Packs.on(prefs, Games.KNOWN[i]).contains(p)) on++;
-        extra("packs", on > 0, String.valueOf(on), art[4], name[4], what[4], t[4], more[4], 188 + 4 * (each + 14), each, () -> { side(PACKS); aim("game" + game); });
+        extra("packs", on > 0, String.valueOf(on), art[4], name[4], what[4], t[4], more[4], 188 + 4 * (each + 14), each, () -> { side(PACKS); if (game > 0) aim("game" + game); });
         float x = 896, wide = w - 24 - x;
         draw(c -> window(c, x, 140, wide, h - 164, PLAIN));
         if (choosing >= 0) { buttons(); return; }
@@ -119,7 +119,7 @@ final class ExtrasPage extends Page {
             Words l = word(NUMBERS[i], S, open, each);
             spot("game" + n, Games.KNOWN[i] + (open ? ", " + say(R.string.page_on) : ""), x + i * (each + 12), 238, each, 96, (c, s) -> {
                 button(c, s, open);
-                l.draw(c, 20, (s.h - l.high()) / 2, open ? DARK : s.isEnabled() ? INK : DIM);      // (the hand on the next one lies over the right half)
+                l.draw(c, 30, (s.h - l.high()) / 2, open ? DARK : s.isEnabled() ? INK : DIM);      // (between the finger of the hand on this one and the hand on the next)
             }, () -> { game = n; look(); redo(); }).setEnabled(!have.get(i).isEmpty());
         }
         for (int i = 5; i >= 0; i--) if (!have.get(i).isEmpty()) { for (int k = i + 1; k < 6; k++) way("game" + (k + 1), View.FOCUS_LEFT, "game" + (i + 1)); way("game" + (i + 1), View.FOCUS_LEFT, "packs"); }

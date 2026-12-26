@@ -8,7 +8,7 @@
     <string name="extras_logos">Skip the logos</string>
     <string name="extras_logos_what">A game opens at its title.</string>
     <string name="extras_run">Run on the map</string>
-    <string name="extras_run_what">B runs there as it does in towns.</string>
+    <string name="extras_run_what">B runs on the world map too.</string>
     <string name="extras_held">While you hold</string>
     <string name="extras_tapped">On and off with a tap</string>
     <string name="extras_battle">In battle</string>
@@ -36,7 +36,7 @@
     <string name="extras_no_file">broken</string>
     <string name="extras_no_kind">unknown</string>
     <string name="extras_quick">Quick save</string>
-    <string name="extras_quick_what">Two buttons, one place of its own.</string>
+    <string name="extras_quick_what">Save and load with two buttons.</string>
     <string name="extras_quick_save">Save</string>
     <string name="extras_quick_load">Load, pressed twice</string>
     <string name="extras_quick_how">Wherever the game would open its menu, on foot. There is one for each game. It never touches the game\'s own saves, and they do not know about it.</string>
