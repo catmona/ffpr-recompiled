@@ -75,10 +75,10 @@ static uint64_t ask(int way, uint64_t obj, void **args)
     return invoke(C, g_way[way].m, obj, args, NULL);
 }
 static int ask_num(int way, uint64_t obj) { uint64_t box = ask(way, obj, NULL); return box ? (int)rd32(box + 16) : 0; }
-enum { SCENARIO, TREASURE, BITS, ITEMS, SIZE, ENTRIES, COUNT, SLOTS, LAST, FIELDS };
+enum { SCENARIO, TREASURE, BITS, ITEMS, SIZE, ENTRIES, COUNT, SLOTS, LAST, GLOBAL, FIELDS };
 static struct { const char *name; uint32_t at; } g_field[FIELDS] = {
     [SCENARIO] = { "scenario", 0 }, [TREASURE] = { "treasure", 0 }, [BITS] = { "bits", 0 }, [ITEMS] = { "_items", 0 }, [SIZE] = { "_size", 0 },
-    [ENTRIES] = { "entries", 0 }, [COUNT] = { "count", 0 }, [SLOTS] = { "_slots", 0 }, [LAST] = { "_lastIndex", 0 },
+    [ENTRIES] = { "entries", 0 }, [COUNT] = { "count", 0 }, [SLOTS] = { "_slots", 0 }, [LAST] = { "_lastIndex", 0 }, [GLOBAL] = { "global", 0 },
 };
 static uint64_t fld(uint64_t obj, int f)
 {
@@ -229,8 +229,8 @@ static void to_file(void)
 /* Called each time the main thread looks for messages: once per frame. */
 void w64_guide_poll(CPU *c)
 {
-    static uint64_t main_thread; static int inside, warm, frame, loaded, walks, last = -1, turn, more; static char want[ASK_MAX];
-    static double sum, worst; static int turns;
+    static uint64_t main_thread; static int inside, warm, frame, loaded, walks, last = -1, turn, more, loads; static char want[ASK_MAX];
+    static double sum, worst; static int turns; static uint64_t global;
     if (!main_thread) main_thread = w64_thread_id();
     if (w64_thread_id() != main_thread || inside || g_off) return;
 #ifdef W64_TOUR
@@ -251,6 +251,8 @@ void w64_guide_poll(CPU *c)
     walks = store && user && begun(store) && (walks || state == GS_PLAYER || state == GS_RIDE);      /* nothing is said before that */
     if (walks && !g_off) {
         int fresh = !loaded, other;
+        uint64_t now = fld(store, GLOBAL);                    /* only a load brings a new one (DataStorage.Deserialize), also of the same save */
+        if (now != global) { global = now; loads++; }
         if (fresh) g_names.n = g_items.n = 0;
         if (fresh || (last == GS_MENU && state != last)) {      /* the language may be another one: until all are there the old ones hold */
             g_asking.n = g_asking_items.n = 0; g_nknown = 0; more = 1;
@@ -267,7 +269,7 @@ void w64_guide_poll(CPU *c)
         }
         if (more && state != GS_BATTLE && !(more = names(want))) { g_names = g_asking; g_items = g_asking_items; }
         O = &g_now; O->n = 0;
-        put("{\"game\":%d,\"loaded\":true,\"map\":%d,\"area\":%d", w64_deck_game(), ask_num(MAP, user), ask_num(AREA, user));
+        put("{\"game\":%d,\"loaded\":true,\"load\":%d,\"map\":%d,\"area\":%d", w64_deck_game(), loads, ask_num(MAP, user), ask_num(AREA, user));
         flags("s", store, SCENARIO);
         flags("t", store, TREASURE);
         put("%.*s%.*s,\"areas\":{%.*s},\"lost\":{%.*s}}", (int)g_beaten.n, g_beaten.b, (int)g_slow.n, g_slow.b, (int)g_names.n, g_names.b,

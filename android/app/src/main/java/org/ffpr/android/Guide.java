@@ -53,6 +53,8 @@ final class Guide {
         boolean ready;
         /** The number of the place where the party is, also while the game has not named it. */
         int area = -1;
+        /** Another number after each load, also of the same save. */
+        int load;
         /** A last chance is on. */
         boolean last;
         int level;
@@ -82,17 +84,18 @@ final class Guide {
         /** What the last chances are about, only counts; null: none. */
         String lastOf;
     }
-    /** When to say over the game that a last chance has begun: once for each, and not before the map has been seen for a while. */
+    /** When to say over the game that a last chance has begun: once for each and for each load, and not before the map has been seen for a while. */
     static final class Call {
         private static final long CALM_MS = 3000;
         private static final int WALKING = 3, RIDING = 4;       // DeckState.state: on the map, with nothing going on
         private final Set<String> said = new HashSet<>();
         private long since = -1;
+        private int load;
 
         /** Asked again and again; now in milliseconds. true: say it now. */
         synchronized boolean due(Screen s, int state, long now) {
             if (s == null) return false;
-            if (!s.ready) said.clear();                         // (the next one is another save, or the same from the start)
+            if (!s.ready || s.load != load) { said.clear(); since = -1; load = s.load; }       // (another save, or the same from the start)
             if (!s.ready || state != WALKING && state != RIDING) { since = -1; return false; }
             if (since < 0) since = now;
             if (now - since < CALM_MS) return false;
@@ -430,6 +433,7 @@ final class Guide {
         bag = set(o, "i");
         map = o.getInt("map");
         area = s.area = o.getInt("area");
+        s.load = o.optInt("load");
 
         cards(s);
         List<Missing> last = new ArrayList<>();
