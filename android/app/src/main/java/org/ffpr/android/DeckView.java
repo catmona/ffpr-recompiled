@@ -502,7 +502,7 @@ final class DeckView extends View {
         layer(c, note, appear(wordsAt));
         speak(c, FOES, note);
         c.restore();
-        shade(c, note.left + 1.2f * u, note.top + 1.2f * u, note.right - 1.2f * u, note.bottom - 1.2f * u, dark);
+        shade(c, note.left + 1.2f * u, note.top + 1.2f * u, note.right - 1.2f * u, note.bottom - 1.2f * u, mapless == 0 ? dark : 0);
         c.restore();
         boolean owl = guide.sure() && now.state != DeckState.BATTLE && !leaving && came == 0;
         if (owl && !asleep) owlAt = Motion.now();       // (it sits on the edge of the map: it comes when the map is there, and has gone when that goes)
@@ -629,7 +629,7 @@ final class DeckView extends View {
             layer(c, tmp, appear(wordsAt));
             speak(c, MAP, tmp);
             c.restore();
-            shade(c, body.left + 1.2f * u, foot - 0.6f * u, body.right - 1.2f * u, body.bottom - 1.2f * u, dark);
+            shade(c, body.left + 1.2f * u, foot - 0.6f * u, body.right - 1.2f * u, body.bottom - 1.2f * u, mapless == 0 ? dark : 0);
         }
         if (mapless != 0) postInvalidateDelayed(500);
         if (unseen()) {
