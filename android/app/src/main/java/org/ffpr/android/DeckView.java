@@ -88,8 +88,8 @@ final class DeckView extends View {
     private int spokenOf = -1, notedOf = -1;
     private boolean moved, spoke;
     private Picture old;                            // the map of the place that the party has left, while the new one comes
-    private long came;                              // since when it comes
-    private boolean gone = true, brief, busy;       // no map belongs to this moment; the party was there a moment ago; something moves
+    private long came, late;                        // since when it comes, and since when a new place waits for its picture
+    private boolean brief, busy;                    // the party was there a moment ago; something moves
     private boolean leaving;                        // the party has left the place whose map is still shown
     private Guide.Screen words;                     // what the guide says of the next place meanwhile: the marks and the words go with their map
     private float oldShade, fromX, fromY, partyX, partyY, mapW, mapH;
@@ -161,17 +161,16 @@ final class DeckView extends View {
 
     void show(DeckState s) {
         invalidate();
-        if (unseen()) { gone = true; old = null; }
         if (s.state == DeckState.MOVING && now.playing()) {     // through a door: the game says nothing else until the other place is there
-            leaving = true;
+            leaving = here.picture != 0;
             mapless = 0;
-            shade.to(1, Motion.LEAVE);
+            if (leaving) shade.to(1, Motion.LEAVE);
             return;
         }
-        if (!s.playing()) { gone = true; leaving = false; old = null; }
+        if (!s.playing()) forget();
         long before = came;
-        if (s.picture != 0 && (nextMap != null && s.picture == nextId || gone && s.picture == mapId)) arrive(s);
-        if (s.picture != 0 || !s.playing()) mapless = 0; else if (mapless == 0 && s.state == DeckState.PLAYER) mapless = Motion.now();
+        if (s.picture != 0 && (nextMap != null && s.picture == nextId || here.picture == 0 && s.picture == mapId)) arrive(s);
+        if (s.picture != 0 || s.state != DeckState.PLAYER) mapless = 0; else if (mapless == 0) mapless = Motion.now();
         if (s.picture != 0 && s.picture == mapId) {
             if (Math.abs(s.x - x) + Math.abs(s.y - y) > 96 * s.scale) { walkX.set(s.x); walkY.set(s.y); }
             else { walkX.to(s.x, Motion.STEP); walkY.to(s.y, Motion.STEP); }
@@ -179,11 +178,13 @@ final class DeckView extends View {
             if (s.dx != here.dx || s.dy != here.dy) turn.to(turn.at() + (way > 180 ? way - 360 : way < -180 ? way + 360 : way), Motion.STEP);
             if (s.x != here.x || s.y != here.y) if (!listed()) panX = panY = 0;
             here = s;
+            late = 0;
             leaving = false;
             shade.to(0, Motion.GLIDE);
         } else {
-            if (s.state != DeckState.BATTLE) shade.to(1, Motion.LEAVE);
-            if (s.state == DeckState.BATTLE || mapless != 0) leaving = false;
+            leaving = here.picture != 0 && (leaving || s.state != DeckState.BATTLE);
+            if (leaving) shade.to(1, Motion.LEAVE);
+            if (leaving && late == 0) late = Motion.now();
         }
         if (!leaving && words != null) {
             if (came != before) wordsAt = came;
@@ -194,6 +195,18 @@ final class DeckView extends View {
         if (s.seconds / 60 != now.seconds / 60 || clock.isEmpty()) clock = String.format(Locale.ROOT, "%d:%02d", s.seconds / 3600, s.seconds / 60 % 60);
         now = s;
     }
+    /**
+     * One place at a time, all of it: its name, its map with the marks and the arrow, what the guide says. The one that the party has left stays until there
+     * is a picture of the next, but no longer than Motion.LATE after the first word of it, whatever the game does then; from there on it is as if it had never been.
+     */
+    private void forget() {
+        here = new DeckState();
+        old = null;
+        came = late = 0;
+        leaving = false;
+        shade.set(0);
+        if (words != null) hear(words);
+    }
     private static float looks(DeckState s) { return (float) Math.toDegrees(Math.atan2(s.dx, -s.dy)); }
     void showMap(int id, Bitmap b, Rect part) {
         nextMap = b;
@@ -202,9 +215,9 @@ final class DeckView extends View {
     }
     /** Another picture. Of another place, it comes over the one that was there; of the same place, it only takes its place. */
     private void arrive(DeckState s) {
-        if (gone || s.mapId != here.mapId) {
+        if (here.picture == 0 || s.mapId != here.mapId) {
             old = null;
-            if (!gone && sheet == MAP && mapH > 0) try {
+            if (here.picture != 0 && sheet == MAP && mapH > 0) try {
                 Picture p = new Picture();
                 drawPlace(p.beginRecording((int) mapW + 1, (int) mapH + 1));
                 p.endRecording();
@@ -214,7 +227,6 @@ final class DeckView extends View {
                 fromY = partyY;
             } catch (RuntimeException e) { broken(e); }
             shade.set(0);
-            gone = false;
             came = Motion.now();
             brief = lately.remove((Integer) s.mapId);
             lately.add(0, s.mapId);
@@ -392,6 +404,10 @@ final class DeckView extends View {
     @Override protected void onDraw(Canvas c) {
         moved = busy;
         busy = spoke = false;
+        if (late != 0) {
+            long left = late + Motion.LATE - Motion.now();
+            if (left > 0) postInvalidateDelayed(left); else forget();
+        }
         changes();
         int saved = c.getSaveCount();
         try {
@@ -410,7 +426,7 @@ final class DeckView extends View {
     /** What is not the same as in the frame before begins to appear. */
     private void changes() {
         long t = Motion.now();
-        String name = leaving && !gone ? here.place : now.place;
+        String name = leaving ? here.place : now.place;
         boolean noting = tab == GUIDE && !guide.whole(), all = lit == 0 || on != now.playing();
         int p = tab != MAP && !noting ? tab : now.state == DeckState.BATTLE ? FOES : MAP;
         if (all) lit = t;
@@ -509,7 +525,7 @@ final class DeckView extends View {
         layer(c, note, appear(wordsAt));
         speak(c, FOES, note);
         c.restore();
-        shade(c, note.left + 1.2f * u, note.top + 1.2f * u, note.right - 1.2f * u, note.bottom - 1.2f * u, mapless == 0 ? dark : 0);
+        shade(c, note.left + 1.2f * u, note.top + 1.2f * u, note.right - 1.2f * u, note.bottom - 1.2f * u, dark);
         c.restore();
         boolean owl = guide.sure() && now.state != DeckState.BATTLE && !leaving && came == 0;
         if (owl && !asleep) owlAt = Motion.now();       // (it sits on the edge of the map: it comes when the map is there, and has gone when that goes)
@@ -625,8 +641,6 @@ final class DeckView extends View {
 
     // ---- the map ----
 
-    /** The game has had time enough to give a picture of this place: there is none. */
-    private boolean unseen() { return mapless != 0 && Motion.now() - mapless > 1500; }
     private boolean stripped() { return tab == MAP && guide.strip(); }
 
     private void drawMap(Canvas c) {
@@ -636,16 +650,17 @@ final class DeckView extends View {
             layer(c, tmp, appear(wordsAt));
             speak(c, MAP, tmp);
             c.restore();
-            shade(c, body.left + 1.2f * u, foot - 0.6f * u, body.right - 1.2f * u, body.bottom - 1.2f * u, mapless == 0 ? dark : 0);
+            shade(c, body.left + 1.2f * u, foot - 0.6f * u, body.right - 1.2f * u, body.bottom - 1.2f * u, dark);
         }
-        if (mapless != 0) postInvalidateDelayed(500);
-        if (unseen()) {
-            tmp.set(body);
-            tmp.inset(6 * u, 0);
-            paragraph(c, getContext().getString(R.string.deck_no_map), tmp, 3.8f * u, DIM);
+        if (here.picture == 0) {
+            if (mapless == 0) return;
+            if (Motion.now() - mapless > Motion.LATE) {
+                tmp.set(body);
+                tmp.inset(6 * u, 0);
+                paragraph(c, getContext().getString(R.string.deck_no_map), tmp, 3.8f * u, DIM);
+            } else postInvalidateDelayed(500);
             return;
         }
-        if (gone) return;
         x = at(walkX);
         y = at(walkY);
         float come = brief ? Motion.part(came, Motion.APPEAR) : Motion.gently(came, Motion.MAP), walk = Motion.part(came, brief ? Motion.APPEAR : Motion.GLIDE);

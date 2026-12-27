@@ -10,8 +10,8 @@ import android.view.animation.AnimationUtils;
  * belongs. Each one answers something that has happened, and ends by itself. Nothing is made while they run.
  */
 final class Motion {
-    /** In thousandths of a second: LEAVE is how long the games take to darken their own screen at a door. */
-    static final int APPEAR = 150, GLIDE = 200, MAP = 350, LEAVE = 400;
+    /** In thousandths of a second: LEAVE is how long the games take to darken their own screen at a door, LATE how long a picture may keep one waiting. */
+    static final int APPEAR = 150, GLIDE = 200, MAP = 350, LEAVE = 400, LATE = 1500;
     /** The party's next step: a little longer than from one word of the game to the next, so that it walks evenly and does not stop between them. */
     static final int STEP = 120;
     /** The picture of the mist: its side, and how far from its middle, as a part of the way to the edge, it is clear everywhere. */
