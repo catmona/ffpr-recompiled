@@ -93,7 +93,7 @@ final class DeckView extends View {
     private boolean leaving;                        // the party has left the place whose map is still shown
     private Guide.Screen words;                     // what the guide says of the next place meanwhile: the marks and the words go with their map
     private float oldShade, fromX, fromY, partyX, partyY, mapW, mapH;
-    private final int[] lately = new int[4];
+    private final List<Integer> lately = new ArrayList<>();     // the place where the party is, and the last four others
     private final Motion.Glide shade = new Motion.Glide(), closer = new Motion.Glide(), walkX = new Motion.Walk(), walkY = new Motion.Walk(), turn = new Motion.Walk();
     private final Motion.Glide[] life = new Motion.Glide[16], foeLife = new Motion.Glide[12];
     private int sheet;                              // what the window shows: a tab, or in battle FOES
@@ -161,15 +161,17 @@ final class DeckView extends View {
 
     void show(DeckState s) {
         invalidate();
+        if (unseen()) { gone = true; old = null; }
         if (s.state == DeckState.MOVING && now.playing()) {     // through a door: the game says nothing else until the other place is there
             leaving = true;
+            mapless = 0;
             shade.to(1, Motion.LEAVE);
             return;
         }
         if (!s.playing()) { gone = true; leaving = false; old = null; }
         long before = came;
         if (s.picture != 0 && (nextMap != null && s.picture == nextId || gone && s.picture == mapId)) arrive(s);
-        if (s.picture != 0 || s.state != DeckState.PLAYER) mapless = 0; else if (mapless == 0) mapless = Motion.now();
+        if (s.picture != 0 || !s.playing()) mapless = 0; else if (mapless == 0 && s.state == DeckState.PLAYER) mapless = Motion.now();
         if (s.picture != 0 && s.picture == mapId) {
             if (Math.abs(s.x - x) + Math.abs(s.y - y) > 96 * s.scale) { walkX.set(s.x); walkY.set(s.y); }
             else { walkX.to(s.x, Motion.STEP); walkY.to(s.y, Motion.STEP); }
@@ -202,21 +204,21 @@ final class DeckView extends View {
     private void arrive(DeckState s) {
         if (gone || s.mapId != here.mapId) {
             old = null;
-            if (!gone && sheet == MAP && mapH > 0 && !unseen()) {
-                old = new Picture();
-                drawPlace(old.beginRecording((int) mapW + 1, (int) mapH + 1));
-                old.endRecording();
+            if (!gone && sheet == MAP && mapH > 0) try {
+                Picture p = new Picture();
+                drawPlace(p.beginRecording((int) mapW + 1, (int) mapH + 1));
+                p.endRecording();
+                old = p;
                 oldShade = shade.at();
                 fromX = partyX;
                 fromY = partyY;
-            }
+            } catch (RuntimeException e) { broken(e); }
             shade.set(0);
             gone = false;
             came = Motion.now();
-            brief = false;
-            for (int i : lately) brief |= i == s.mapId;
-            System.arraycopy(lately, 0, lately, 1, lately.length - 1);
-            lately[0] = s.mapId;
+            brief = lately.remove((Integer) s.mapId);
+            lately.add(0, s.mapId);
+            if (lately.size() > 5) lately.remove(5);
             walkX.set(s.x);
             walkY.set(s.y);
             turn.set(looks(s));
@@ -250,6 +252,12 @@ final class DeckView extends View {
     void guideOff() {
         guideFailed = true;
         hear(new Guide.Screen());
+    }
+    /** The guide goes if it cannot be drawn; any other fault is not its own. */
+    private void broken(RuntimeException e) {
+        if (!guide.ready()) throw e;
+        Log.w(Deck.TAG, "the guide is off, it cannot be drawn: " + e);
+        guideOff();
     }
     boolean guideFailed() { return guideFailed; }
     void showGuide(Guide.Screen s) {
@@ -389,10 +397,8 @@ final class DeckView extends View {
         try {
             drawAll(c);
         } catch (RuntimeException e) {
-            if (!guide.ready()) throw e;
-            Log.w(Deck.TAG, "the guide is off, it cannot be drawn: " + e);
+            broken(e);
             c.restoreToCount(saved);
-            guideOff();
             changes();
             drawAll(c);
         }
@@ -404,17 +410,18 @@ final class DeckView extends View {
     /** What is not the same as in the frame before begins to appear. */
     private void changes() {
         long t = Motion.now();
+        String name = leaving && !gone ? here.place : now.place;
         boolean noting = tab == GUIDE && !guide.whole(), all = lit == 0 || on != now.playing();
         int p = tab != MAP && !noting ? tab : now.state == DeckState.BATTLE ? FOES : MAP;
         if (all) lit = t;
         if (all || p != sheet && (p == GUIDE || sheet == GUIDE)) for (Motion.Glide i : life) i.forget();
         if (all || p != sheet) { sheetAt = all ? 0 : t; for (Motion.Glide i : foeLife) i.forget(); }
         if (all || noting != noted) noteAt = all ? 0 : t;
-        if (all || !now.place.equals(title)) { titleAt = all ? 0 : t; lastTitle = title; }
+        if (all || !name.equals(title)) { titleAt = all ? 0 : t; lastTitle = title; }
         on = now.playing();
         sheet = p;
         noted = noting;
-        title = now.place;
+        title = name;
     }
     /** How far it has come, what appears since then. As long as something is on its way, there is another frame. */
     private float appear(long since) {
