@@ -354,6 +354,10 @@ public class GameActivity extends SDLActivity {
         String packs = Packs.env(getSharedPreferences(Launcher.PREFS, MODE_PRIVATE), new File(String.valueOf(getIntent().getStringExtra(EXTRA_DIR))), running);
         if (packs != null) nativeSetenv("W64_PACKS", packs);
         nativeSetenv("W64_LANG", Locale.getDefault().stripExtensions().toLanguageTag());
+        if (Games.KNOWN[0].equalsIgnoreCase(running)) {
+            String walk = getSharedPreferences(Launcher.PREFS, MODE_PRIVATE).getString(Launcher.PREF_WALK, "");
+            if (walk.equals("60") || walk.equals("80") || walk.equals("120")) nativeSetenv("W64_WALK", walk);
+        }
         nativeSetenv("W64_STEAM_COUNTS", Steam.counts(this, Steam.app(running)).getAbsolutePath());
         nativeSetenv("W64_FONT_DIR", new File(getFilesDir(), "fonts").getAbsolutePath());
         // The whole display: the view has no size yet.

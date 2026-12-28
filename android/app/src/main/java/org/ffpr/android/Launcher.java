@@ -31,7 +31,7 @@ import java.nio.charset.StandardCharsets;
  */
 public class Launcher extends Activity {
     private static final int PICK_FOLDER = 1, PICK_VK_DRIVER = 2, EXPORT_LOG = 3, SAVES_IN = 4, SAVES_OUT = 5;
-    static final String PREFS = "ffpr", PREF_LOW_RES = "low_res", PREF_TOUCH_PAD = "touch_pad", PREF_NOTICE_TOP = "notice_top", PREF_DECK = "second_screen", PREF_GUIDE = "guide", PREF_LOGOS = "skip_logos", PREF_RUN = "run", PREF_LAST = "last", PREF_TREE = "tree";
+    static final String PREFS = "ffpr", PREF_LOW_RES = "low_res", PREF_TOUCH_PAD = "touch_pad", PREF_NOTICE_TOP = "notice_top", PREF_DECK = "second_screen", PREF_GUIDE = "guide", PREF_LOGOS = "skip_logos", PREF_RUN = "run", PREF_LAST = "last", PREF_TREE = "tree", PREF_WALK = "walk_speed";
     /** A game by its name or its folder, to open it without showing this list. */
     static final String EXTRA_PLAY = "play";
     /** A game whose copy is unfinished, to say so when a shortcut brings the list up. */
@@ -259,8 +259,9 @@ public class Launcher extends Activity {
     }
 
     void exportLog() {
+        String name = "ffpr-log-" + new java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.US).format(new java.util.Date()) + ".txt";
         startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("text/plain")
-                .putExtra(Intent.EXTRA_TITLE, "ffpr-log.txt"), EXPORT_LOG);
+                .putExtra(Intent.EXTRA_TITLE, name), EXPORT_LOG);
     }
 
     /** Device, driver and the end of the last game's runtime.log; the folder names in it are the app's own. */

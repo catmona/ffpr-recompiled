@@ -163,7 +163,7 @@ final class DeckView extends View {
         invalidate();
         if (s.state == DeckState.MOVING && now.playing()) {     // through a door: the game says nothing else until the other place is there
             leaving = here.picture != 0;
-            mapless = 0;
+            mapless = late = 0;
             if (leaving) shade.to(1, Motion.LEAVE);
             return;
         }
@@ -664,6 +664,7 @@ final class DeckView extends View {
         x = at(walkX);
         y = at(walkY);
         float come = brief ? Motion.part(came, Motion.APPEAR) : Motion.gently(came, Motion.MAP), walk = Motion.part(came, brief ? Motion.APPEAR : Motion.GLIDE);
+        float seen = brief && old == null ? come : 1;
         if (come >= 1) { came = 0; old = null; } else busy = true;
         tmp.set(body);
         tmp.inset(1.2f * u, 1.2f * u);
@@ -687,12 +688,12 @@ final class DeckView extends View {
         c.save();
         c.translate(partyX, partyY);
         c.rotate(at(turn));
-        line.setColor(BOTTOM);                          // (its own dark edge, so that it stands out on a sign too)
+        line.setColor(Motion.faded(BOTTOM, seen));      // (its own dark edge, so that it stands out on a sign too)
         line.setStrokeWidth(1.1f * u);
         c.drawPath(arrow, line);
-        fill.setColor(RED);
+        fill.setColor(Motion.faded(RED, seen));
         c.drawPath(arrow, fill);
-        line.setColor(INK);
+        line.setColor(Motion.faded(INK, seen));
         line.setStrokeWidth(0.45f * u);
         c.drawPath(arrow, line);
         c.restore();
