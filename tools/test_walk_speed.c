@@ -3,7 +3,9 @@
  *
  * A party walks, runs, sails and flies over tiles as FieldEntity.UpdateEntity does it with the bytes of walk.c, and begins and ends to
  * run at any moment. Every tile must be seen in one frame at least at half of it or later and before its end, at any speed and with frames
- * of 14 to 29 ms. Then what the second screen says at 60 images per second. Exit 0 only if every check passes.
+ * of 14 to 29 ms, whether the game waits for the next image before it looks for messages or after it (then speed.c only knows how long
+ * the last frame was), and with single frames of up to 29 ms among those of 60 images per second. Then the speed at 60 images per second,
+ * and that the second screen says it. Exit 0 only if every check passes.
  */
 #define W64_MANAGED_H
 #include "../runtime/src/walk.c" /* for g_sites */
@@ -14,7 +16,7 @@
 #define PTR(p) ((uint64_t)(uintptr_t)(p))
 #define API(n) uint64_t f_##n = api("il2cpp_" #n)
 enum { GS_MAP = 1, GS_READY = 2, GS_PLAYER = 3, GS_RIDE = 4, GS_MENU = 5, GS_MESSAGE = 8, GS_EVENT = 12, GS_BATTLE = 13, GS_TITLE = 14 };
-enum { AT_TILE = 0x70, AT_SPEED = 0xA4, AT_WAY = 0x190 };
+enum { AT_TILE = 0x70, AT_TIMER = 0x74, AT_SPEED = 0xA4, AT_WAY = 0x190 };
 
 typedef struct { uint64_t code; const char *name; } method_t;
 static method_t g_m[64];
@@ -54,7 +56,7 @@ uint64_t w64_call(CPU *c, uint64_t fn, int n, ...)
     else if (!strcmp(s, "il2cpp_field_get_offset")) return a[0];
     else if (!strcmp(s, "il2cpp_class_get_field_from_name")) {
         const char *f = (const char *)(uintptr_t)a[1];
-        return !strcmp(f, "moveTime") ? AT_TILE : !strcmp(f, "entityMoveMagnification") ? AT_SPEED : !strcmp(f, "moveState") ? AT_WAY : 0;
+        return !strcmp(f, "moveTime") ? AT_TILE : !strcmp(f, "moveTimer") ? AT_TIMER : !strcmp(f, "entityMoveMagnification") ? AT_SPEED : !strcmp(f, "moveState") ? AT_WAY : 0;
     }
     return 0;
 }
@@ -64,7 +66,8 @@ uint64_t w64_callv(CPU *c, uint64_t fn, int n, const uint64_t *a, unsigned mask)
 
 enum { ON_FOOT, RUNS, FLIES, SAILS };
 static float g_foot, g_run, g_tile, g_timer;
-static int g_option, g_saw, g_tiles, g_skipped;
+static double g_game;
+static int g_after, g_option, g_saw, g_tiles, g_skipped;
 
 static float of_site(uint32_t rva)
 {
@@ -95,17 +98,22 @@ static void step(float dt)
         g_skipped += !g_saw;
         g_tile = 0;
     } else if (g_timer >= g_tile / 2) g_saw = 1;
+    if (g_tile == 0) g_timer = 0;
     memcpy(g_player + AT_TILE, &g_tile, 4);
+    memcpy(g_player + AT_TIMER, &g_timer, 4);
 }
 /* The game looks for messages twice, reads the clock, and only then the player's hand changes the way of moving. */
 static void frame(CPU *c, uint64_t ns, int way)
 {
-    g_ns += ns - 200000;
+    uint64_t wait = g_after ? ns - 3000000 : 0;
+    g_ns += ns - wait - 200000;
     w64_speed_poll(c);
     g_ns += 200000;
     w64_speed_poll(c);
+    g_ns += wait;
     float dt = (float)(g_ns - g_read) / 1e9f * g_clock;
     g_read = g_ns;
+    g_game += dt;
     g_count++;
     go(way);
     step(dt);
@@ -115,36 +123,41 @@ int main(void)
 {
     static CPU c;
     static const int options[] = { 60, 80, 120 };
-    static const float times[] = { 1.5f, 2, 3, 5 }, says[3][4] = { { 5, 3.93f, 1.8f, 3.93f }, { 5, 3, 1.8f, 3 }, { 3.54f, 1.94f, 1.8f, 1.94f } };
+    static const float times[] = { 1.5f, 2, 3, 5 }, goes[3][4] = { { 4.64f, 4.37f, 2, 4.37f }, { 4.26f, 3.39f, 1.89f, 3.39f }, { 2.79f, 2.15f, 2, 2.15f } };
     static char set[] = "W64_SPEED=5 3 5 5 20000 20000";
     int bad = 0;
     putenv(set);
-    w64_speed_tiles = 1;
     g_read = g_ns;
     for (int o = 0; o < 3; o++) {
-        g_option = options[o];
+        w64_speed_tiles = g_option = options[o];
         g_foot = of_site(0xE91C71u);
         g_run = of_site(0xE91C5Bu);
         go(ON_FOOT);
         for (int i = 0; i < 400; i++) frame(&c, 16666667, ON_FOOT);
         g_tapped = 1;
-        for (int t = 0; t < 4; t++) for (int way = 0; way < 4; way++) for (int ms = 14; ms <= 29; ms++) {
+        for (g_after = 0; g_after < 2; g_after++) for (int t = 0; t < 4; t++) for (int way = 0; way < 4; way++) for (int ms = 13; ms <= 29; ms++) {
+            int alone = ms == 13;                              /* single long frames */
             g_speed[TAPPED] = times[t];
             for (int i = 0; i < 30; i++) frame(&c, 16666667, way);
             g_tiles = g_skipped = 0;
             for (int i = 0; i < 1500; i++) {
-                int now = way == RUNS && rand() % 5 == 0 ? ON_FOOT : way == ON_FOOT && rand() % 5 == 0 ? RUNS : way;
-                frame(&c, (uint64_t)(ms * 1000000 + rand() % 2000 * 1000 - 1000000), now);
+                uint64_t ns = alone ? (rand() % 8 ? 16666667 : (uint64_t)(17 + rand() % 13) * 1000000) : (uint64_t)(ms * 1000000 + rand() % 2000 * 1000 - 1000000);
+                int now = alone ? way : way == RUNS && rand() % 5 == 0 ? ON_FOOT : way == ON_FOOT && rand() % 5 == 0 ? RUNS : way;
+                frame(&c, ns, now);
             }
-            if (g_tiles < 50 || g_skipped) { bad++; printf("FAILED: option %d, %gx, way %d, %d ms: %d of %d tiles skipped\n", g_option, (double)times[t], way, ms, g_skipped, g_tiles); }
+            if (g_tiles < 50 || g_skipped) { bad++; printf("FAILED: option %d, %gx, way %d, %d ms, waits %s: %d of %d tiles skipped\n", g_option, (double)times[t], way, ms, g_after ? "after" : "before", g_skipped, g_tiles); }
         }
+        g_after = 0;
         g_speed[TAPPED] = 5;
         for (int way = 0; way < 4; way++) {
             for (int i = 0; i < 300; i++) frame(&c, 16666667, way);
-            if (fabsf(w64_speed_shown() - says[o][way]) > 0.11f || fabsf(g_clock - w64_speed_shown()) > 0.16f) {
-                bad++;
-                printf("FAILED: option %d, way %d: it says %g and goes %g, not %g\n", g_option, way, (double)w64_speed_shown(), (double)g_clock, (double)says[o][way]);
-            }
+            double from = g_game;
+            uint64_t since = g_ns;
+            g_tiles = 0;
+            for (int i = 0; i < 600; i++) frame(&c, 16666667, way);
+            float real = (float)((g_game - from) / ((double)(g_ns - since) / 1e9));
+            printf("option %d, way %d: %.2fx, %d tiles in 10 s; the screen says %g\n", g_option, way, (double)real, g_tiles, (double)w64_speed_shown());
+            if (fabsf(real - goes[o][way]) > 0.06f || fabsf(real - w64_speed_shown()) > 0.16f) { bad++; printf("FAILED: not %g\n", (double)goes[o][way]); }
         }
         g_state = GS_BATTLE;
         for (int i = 0; i < 10; i++) frame(&c, 16666667, ON_FOOT);
