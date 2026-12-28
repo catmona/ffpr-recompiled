@@ -48,7 +48,7 @@ final class Home extends Page {
 
     // ---- what there is to say of a game ----
 
-    private String say(int id, Object... with) { return getContext().getString(id, with); }
+    private String say(int id, Object... with) { return with.length == 0 ? getContext().getString(id) : getContext().getString(id, with); }
     private static String number(long n) { return NumberFormat.getIntegerInstance().format(n); }
     private static boolean copying(int n) { return Copying.now != null && Copying.now.game != null && Games.order(Copying.now.game) == n - 1; }
 

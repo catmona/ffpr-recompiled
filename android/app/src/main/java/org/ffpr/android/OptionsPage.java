@@ -47,7 +47,7 @@ final class OptionsPage extends Page {
     }
     @Override boolean told(int what, String result, boolean ok) { redo(); return false; }
 
-    private String say(int id, Object... with) { return getContext().getString(id, with); }
+    private String say(int id, Object... with) { return with.length == 0 ? getContext().getString(id) : getContext().getString(id, with); }
 
     @Override void build() {
         draw(c -> c.drawColor(Color.BLACK));

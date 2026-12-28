@@ -47,7 +47,7 @@ final class ExtrasPage extends Page {
         look();
     }
     private void look() { from = 0; if (game > 0) last = Packs.read(new File(Games.userDir(app, Games.KNOWN[game - 1]), "packs.txt")); }
-    private String say(int id, Object... with) { return getContext().getString(id, with); }
+    private String say(int id, Object... with) { return with.length == 0 ? getContext().getString(id) : getContext().getString(id, with); }
 
     @Override boolean back() {
         if (choosing >= 0) { chosen(); return true; }

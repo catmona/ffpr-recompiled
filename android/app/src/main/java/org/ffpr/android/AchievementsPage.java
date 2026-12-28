@@ -52,7 +52,7 @@ final class AchievementsPage extends Page {
         first = "row" + game;
     }
 
-    private String say(int id, Object... with) { return getContext().getString(id, with); }
+    private String say(int id, Object... with) { return with.length == 0 ? getContext().getString(id) : getContext().getString(id, with); }
     private static String number(long n) { return NumberFormat.getIntegerInstance().format(n); }
     private void choose(int n) { if (n == game) return; game = n; looked = null; first = "row" + n; redo(); }
     @Override void moved(String key) {

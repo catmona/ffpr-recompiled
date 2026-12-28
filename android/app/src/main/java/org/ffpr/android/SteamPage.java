@@ -63,7 +63,7 @@ final class SteamPage extends Page {
     void answered(Question q) { if (asked != q) return; asked = null; redo(); aim(first); }
     @Override boolean back() { if (asked == null) return false; asked.cancel(); return true; }
 
-    private String say(int id, Object... with) { return getContext().getString(id, with); }
+    private String say(int id, Object... with) { return with.length == 0 ? getContext().getString(id) : getContext().getString(id, with); }
     private static String number(long n) { return NumberFormat.getIntegerInstance().format(n); }
 
     @Override void build() {

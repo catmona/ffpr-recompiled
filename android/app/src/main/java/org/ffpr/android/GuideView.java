@@ -188,7 +188,10 @@ final class GuideView {
         };
         for (int[] i : all) IN_TOWN.put(i[0], i[1]);
     }
-    private String say(int id, Object... with) { return context.getString(looks.getOrDefault(now.area, 0) == GuideScene.TOWN ? IN_TOWN.getOrDefault(id, id) : id, with); }
+    private String say(int id, Object... with) {
+        int of = looks.getOrDefault(now.area, 0) == GuideScene.TOWN ? IN_TOWN.getOrDefault(id, id) : id;
+        return with.length == 0 ? context.getString(of) : context.getString(of, with);
+    }
     private String many(int id, int n) { return context.getResources().getQuantityString(id, n, n); }
 
     private float size(int size) { return SIZE[large ? 1 : 0][size]; }
