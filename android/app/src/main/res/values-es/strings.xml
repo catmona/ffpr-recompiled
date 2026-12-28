@@ -257,8 +257,8 @@
     <string name="guide_rest_elsewhere">el resto en otros pisos</string>
     <string name="guide_all_elsewhere">Todo en otros pisos</string>
     <string name="guide_where">Mostrar dónde</string>
-    <string name="guide_where_help">Te dice en qué piso</string>
-    <string name="guide_where_town">Te dice en qué parte</string>
+    <string name="guide_where_help">Dice si hay en este piso</string>
+    <string name="guide_where_town">Dice si hay en esta parte</string>
     <string name="guide_mark_far_any_town">El mapa puede marcar algo cuando estés en su parte.</string>
     <string name="guide_all_elsewhere_town">Todo en otras partes</string>
     <string name="guide_mark_far_town">El mapa puede marcar un cofre cuando estés en su parte.</string>
@@ -296,8 +296,8 @@
     <string name="guide_nudge_close">Cerrar la pista</string>
     <string name="guide_tell">Dime el lugar</string>
     <string name="guide_tell_help">Esto lo desvela</string>
-    <string name="guide_back">Mirar atrás</string>
-    <string name="guide_back_title">Mirar atrás</string>
+    <string name="guide_back">Ya visitado</string>
+    <string name="guide_back_title">Ya visitado</string>
     <string name="guide_you">Estás aquí</string>
     <plurals name="guide_missed">
         <item quantity="one">%d perdido</item>

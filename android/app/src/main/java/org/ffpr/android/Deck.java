@@ -198,7 +198,7 @@ final class Deck implements DisplayManager.DisplayListener {
         }
         /** Whatever is wrong with the data of the guide, the game and the rest of the panel go on. */
         private void guideOff(Exception e) {
-            Log.w(TAG, "the guide is off, its data are not understood: " + e);
+            Log.w(TAG, "the guide is off, its data are not understood", e);
             guide = null;
             screen = null;
             view.post(view::guideOff);

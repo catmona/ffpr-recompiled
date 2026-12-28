@@ -75,9 +75,9 @@ static uint64_t ask(int way, uint64_t obj, void **args)
     return invoke(C, g_way[way].m, obj, args, NULL);
 }
 static int ask_num(int way, uint64_t obj) { uint64_t box = ask(way, obj, NULL); return box ? (int)rd32(box + 16) : 0; }
-enum { SCENARIO, TREASURE, BITS, ITEMS, SIZE, ENTRIES, COUNT, SLOTS, LAST, GLOBAL, FIELDS };
+enum { SCENARIO, TREASURE, STORY_BITS, CHEST_BITS, ITEMS, SIZE, ENTRIES, COUNT, SLOTS, LAST, GLOBAL, FIELDS };
 static struct { const char *name; uint32_t at; } g_field[FIELDS] = {
-    [SCENARIO] = { "scenario", 0 }, [TREASURE] = { "treasure", 0 }, [BITS] = { "bits", 0 }, [ITEMS] = { "_items", 0 }, [SIZE] = { "_size", 0 },
+    [SCENARIO] = { "scenario", 0 }, [TREASURE] = { "treasure", 0 }, [STORY_BITS] = { "bits", 0 }, [CHEST_BITS] = { "bits", 0 }, [ITEMS] = { "_items", 0 }, [SIZE] = { "_size", 0 },
     [ENTRIES] = { "entries", 0 }, [COUNT] = { "count", 0 }, [SLOTS] = { "_slots", 0 }, [LAST] = { "_lastIndex", 0 }, [GLOBAL] = { "global", 0 },
 };
 static uint64_t fld(uint64_t obj, int f)
@@ -93,11 +93,13 @@ static uint64_t fld(uint64_t obj, int f)
 }
 static int length(uint64_t array) { return array ? (int)rd32(array + 24) : 0; }
 static int least(int a, int b) { return a < b ? a : b; }
+/* The array of bits of the story (SCENARIO) or of the chests (TREASURE). */
+static uint64_t bits_of(uint64_t store, int which) { return fld(fld(store, which), which == SCENARIO ? STORY_BITS : CHEST_BITS); }
 
 /* Whether the opening scene is over: in all six games it ends with the first flag of the story, and then the party can walk. */
 static int begun(uint64_t store)
 {
-    uint64_t bits = fld(fld(store, SCENARIO), BITS);
+    uint64_t bits = bits_of(store, SCENARIO);
     return length(bits) > 0 && (rd32(bits + 32) & 1);
 }
 
@@ -119,7 +121,7 @@ static void put_bits(const char *key, const uint32_t *w)
 }
 static void flags(const char *key, uint64_t store, int which)
 {
-    uint64_t bits = fld(fld(store, which), BITS); uint32_t w[WORDS] = { 0 };
+    uint64_t bits = bits_of(store, which); uint32_t w[WORDS] = { 0 };
     for (int i = 0, n = least(length(bits), WORDS); i < n; i++) w[i] = rd32(bits + 32 + 4 * (uint64_t)i);
     put_bits(key, w);
 }
