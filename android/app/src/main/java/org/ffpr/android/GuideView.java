@@ -1332,8 +1332,9 @@ final class GuideView {
         }
         if (p.here) {
             boolean beside = is + 90 + wide(say(R.string.guide_you), S, false) < in;
-            boolean under = !beside && y + high(as) + high(S) > h - 363 - 12;       // (no room for another line above the plate: below the drawing of the place)
-            float hx = beside ? x + is + 40 : under ? 196 - (51 + wide(say(R.string.guide_you), S, false)) / 2 : x, hy = beside ? y + high(as) / 2 : under ? h - 363 - 12 - high(S) / 2 : y + high(as) + high(S) / 2;
+            float end = y + (said != null ? of.size() : 1) * high(as);
+            boolean under = !beside && end + high(S) > h - 363 - 12;       // (no room for another line above the plate: below the drawing of the place)
+            float hx = beside ? x + is + 40 : under ? 196 - (51 + wide(say(R.string.guide_you), S, false)) / 2 : x, hy = beside ? y + high(as) / 2 : under ? h - 363 - 12 - high(S) / 2 : end + high(S) / 2;
             artAt(GuideArt.HERE, 3, hx + 20, hy, 1);
             text(say(R.string.guide_you), hx + 51, hy - high(S) / 2, S, GOLD, false, -1, in);
         }
