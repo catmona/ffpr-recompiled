@@ -413,8 +413,14 @@ static int keep_sprite(uint64_t sprite, int *w, int *h, int how)
     invoke(C, method(kr, "ReleaseTemporary", 1), 0, done, NULL);
     return id;
 }
-/* The drawing of the world that the game shows in a corner, with its points (GpsPoint). */
-static uint64_t world(uint64_t ui) { return get(fld(fld(fld(ui, "gpsOverlay"), "gpsView"), "image"), "get_sprite"); }
+/* The drawing of the world that the game shows in a corner, with its points (GpsPoint); 0 = it is not there yet. While the game
+ * loads another one (GpsOverlayController.RequestSetup, before GS_READY) its image still has the last world's, but this is empty. */
+static uint64_t world(uint64_t ui)
+{
+    API(class_get_field_from_name); API(field_get_offset);
+    uint64_t o = fld(ui, "gpsOverlay"), f = o ? w64_call(C, f_class_get_field_from_name, 2, class_of_object(C, o), PTR("overlayAsset")) : 0;
+    return f ? rd64(o + (uint32_t)w64_call(C, f_field_get_offset, 1, f) + 16) : 0;         /* (after the names of its group and of itself) */
+}
 static void towns(uint64_t ui, int w, int h)
 {
     uint64_t l = fld(fld(ui, "gpsOverlay"), "gpsPointList"); int n = l ? (int)rd32(l + 24) : 0, k = 0;
@@ -436,16 +442,16 @@ static void map(uint64_t ud, int state)
     if (!fc) return;
     if (id != at_map) { at_map = id; pic = 0; wait = 2; tries = 60; early = 0; }
     /* The place is complete while the screen is still black (GS_READY), a second before the player may move: the picture is
-     * taken then, and once more as soon as the player may move, in case something has changed. Not the world's: the drawing
-     * that the game holds then is still that of the last world, so its first picture waits for the player. */
-    int soon = state == GS_READY && !pic && !early;
-    if (soon || (state == GS_PLAYER && (!pic || early == 1) && tries && wait-- <= 0)) {
+     * taken then, and once more as soon as the player may move, in case something has changed. The world's may still be
+     * loading then: as soon as it is there. */
+    int due = state == GS_PLAYER && (!pic || early == 1) && tries && wait-- <= 0, soon = !due && !pic && (early ? out && world(ui) : state == GS_READY);
+    if (soon || due) {
         uint64_t t0 = w64_now_ns();
         int nw = 16 * open_num(get(fc, "GetCollisionLayerWidth")), nh = 16 * open_num(get(fc, "GetCollisionLayerHeight"));
         box = get(ui, "CheckCurrentWorldMap");
         out = box && *(uint8_t *)(uintptr_t)(box + 16);
         int got = 0, gw = nw, gh = nh, again = pic ? AGAIN : 0, sized = nw > 0 && nh > 0;
-        if (sized && out) got = soon ? 0 : keep_sprite(world(ui), &gw, &gh, again);
+        if (sized && out) got = keep_sprite(world(ui), &gw, &gh, again);
         else if (sized && nw <= 2560 && nh <= 2560) got = shoot(fc, nw, nh, soon ? EARLY : again);
         if (got) { pic = got; pw = gw; ph = gh; w = nw; h = nh; }        /* (the size of the place goes with its picture) */
         if (pic || !out || tries == 1) w64_log("[deck] map %d, %dx%d%s%s: picture %d (%dx%d) in %.1f ms", id, nw, nh, out ? ", world" : "", soon ? ", early" : "", pic, pw, ph, (double)(w64_now_ns() - t0) / 1e6);
