@@ -465,7 +465,7 @@ final class GuideView {
         }
         for (Guide.Line l : now.lines) {                    // (a line that the count of this place says already can have a reason, and that is not said yet)
             boolean told = l.more == null || !l.whole || l.keep || l.more.equals(first);
-            for (Row r : to) told |= l.more != null && l.more.equals(r.more);
+            for (Row r : to) told |= l.more != null && r.more != null && r.more.contains(l.more);
             if (!told) to.add(row(art(l), l.text, l.more));
         }
         return to;
@@ -495,7 +495,8 @@ final class GuideView {
     /** All that can be missed now, each with its reason, and what is left here, on a page of its own. */
     private void all() {
         List<Row> l = counts(true);
-        for (Guide.Line i : now.lines) l.add(row(art(i), i.text, i.more));
+        for (Guide.Line i : now.lines) if (i.whole && !i.keep && i.more != null) l.get(0).more = i.more;       // (the count stands for that line, and gives its reason)
+        for (Guide.Line i : rest()) l.add(row(art(i), i.text, i.more));
         rows(l, SIDE, TITLE + 20, w - 2 * SIDE, h - TITLE - 40, 0, true);
         title(say(now.last ? R.string.guide_last : R.string.guide_before), HOME);
     }
@@ -901,7 +902,9 @@ final class GuideView {
             if (n == 1) what[i] = null;                     // (all in one place: the line above says how many)
             while (what[i] != null && bold < LEAST && wide(what[i], bold, true) > own) bold++;
         }
-        float lines = high(title) + (n > 1 ? high(bold) : 0);
+        int deep = 1;                                       // (three columns on a narrow screen: what lies there takes two lines)
+        for (String i : what) if (i != null) deep = Math.max(deep, wrap(i, bold, true, own).size());
+        float lines = high(title) + (n > 1 ? deep * high(bold) : 0);
         for (int[] of : counts) k = Math.min(k, grid(Math.max(1, of[0] + of[1]), own, space - 88 - lines, k, 1)[0]);
         for (int[] of : counts) most = Math.max(most, deep(Math.max(1, of[0] + of[1]), grid(Math.max(1, of[0] + of[1]), own, 999, k, 1), 1));
         float y = 203 + (space - lines - 24 - most) / 2;
@@ -914,7 +917,7 @@ final class GuideView {
             }
             if (sign > 0) artAt(signs.get(i), 3, x + 20, y + high(title) / 2, 1);
             text(names.get(i), x + sign, y, title, n > 1 ? DIM : INK, false, -1, own - sign);
-            if (what[i] != null) text(what[i], x, y + high(title), bold, of[0] + of[1] == 0 ? DIM : INK, true, -1, own);
+            if (what[i] != null) block(what[i], x, y + high(title), bold, of[0] + of[1] == 0 ? DIM : INK, true, -1, own);
             float at = y + lines + 24;
             int all = Math.max(1, of[0] + of[1]);
             int[] g = grid(all, own, 999, k, 1);
@@ -1329,7 +1332,7 @@ final class GuideView {
         }
         if (p.here) {
             boolean beside = is + 90 + wide(say(R.string.guide_you), S, false) < in;
-            boolean under = !beside && both && said != null;       // (no room for a third line: below the drawing of the place)
+            boolean under = !beside && y + high(as) + high(S) > h - 363 - 12;       // (no room for another line above the plate: below the drawing of the place)
             float hx = beside ? x + is + 40 : under ? 196 - (51 + wide(say(R.string.guide_you), S, false)) / 2 : x, hy = beside ? y + high(as) / 2 : under ? h - 363 - 12 - high(S) / 2 : y + high(as) + high(S) / 2;
             artAt(GuideArt.HERE, 3, hx + 20, hy, 1);
             text(say(R.string.guide_you), hx + 51, hy - high(S) / 2, S, GOLD, false, -1, in);

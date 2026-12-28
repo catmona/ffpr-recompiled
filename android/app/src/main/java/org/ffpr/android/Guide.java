@@ -116,7 +116,7 @@ final class Guide {
     private static final class Warning {
         String id, text, one, more, within;
         int priority;
-        int[] from, late, hide, done, by, last, areas, maps, at;
+        int[] from, late, hide, done, by, last, areas, unless, maps, at;
         boolean keep;
         final List<Part> parts = new ArrayList<>();
         List<Need> needs;
@@ -247,6 +247,7 @@ final class Guide {
         w.by = numbers(o, "by");
         w.last = numbers(o, "last");
         w.areas = numbers(o, "areas");
+        w.unless = numbers(o, "unless");
         w.maps = numbers(o, "maps");
         w.at = numbers(o, "at");
         w.within = o.has("within") ? o.getString("within") : null;
@@ -373,7 +374,7 @@ final class Guide {
     }
     /** In its time and at its place, whether or not something is missing. */
     private boolean near(Warning w) {
-        return on(w.from) && !over(w) && !past(w.hide) && !past(w.done) && met(w.needs) && (w.within == null || open.contains(w.within)) && (w.areas.length == 0 || in(w.areas, area));
+        return on(w.from) && !over(w) && !past(w.hide) && !past(w.done) && met(w.needs) && (w.within == null || open.contains(w.within)) && (w.areas.length == 0 || in(w.areas, area)) && !in(w.unless, area);
     }
 
     /**
