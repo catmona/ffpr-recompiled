@@ -283,6 +283,10 @@
     <string name="guide_none">none</string>
     <string name="guide_on_floors">%1$s on %2$d floors</string>
     <string name="guide_here">%d here</string>
+    <plurals name="guide_more">
+        <item quantity="one">%d more</item>
+        <item quantity="other">%d more</item>
+    </plurals>
     <plurals name="guide_elsewhere">
         <item quantity="one">%d on another floor</item>
         <item quantity="other">%d elsewhere</item>

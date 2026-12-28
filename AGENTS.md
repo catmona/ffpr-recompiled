@@ -84,10 +84,11 @@ An achievement that names somebody or something of the story has a second text w
 
 | Key | What |
 |---|---|
-| `places` | `[area, its name in the game (number or key), story flag of the visit (or several), drawing (GuideArt.place), flag that closes it]`, in the order of the story |
+| `places` | `[area, its name in the game (number or key), story flag of the visit (or several), drawing (GuideArt.place), flag that closes it]`, in the order of the story. The game takes some visits back: from the closing flag on the record of all saves says whether the party has been there |
 | `chests`, `hidden` | `[treasure flag, area, map, x, y]`, in pixels of the game's map from its upper left corner; without a spot when a person has it |
 | `later` | `[[story flags], [treasure flags], [story flags], [maps]]`: these can only be reached once all the first flags are on, and until all the last ones are (left out: for good), and not while the party is on one of these maps (left out: from every map). A find in several rows needs only one of them |
 | `hints` | Shown from `from` until `until`: a nudge (`first`) and the `answer`. `areas`: where it comes before the others; `optional`: only there. A number is a flag of the story, `["w", 926, 927]` one of these words (`Guide.has` has the letters) |
+| `at` | In a warning or a hint whose sentence says "here" or "this place": the areas that it means. Elsewhere the name of that place stands before it |
 | `cards`, `warnings`, `sea`, `lost` | The parts of the story, what can be missed in them and until when, the enemies of the sea, and what is in the chests that can be lost |
 | `say` | Our words for counts and goals: one and many, `{n}` is the number |
 

@@ -198,7 +198,7 @@ final class Deck implements DisplayManager.DisplayListener {
         }
         /** Whatever is wrong with the data of the guide, the game and the rest of the panel go on. */
         private void guideOff(Exception e) {
-            Log.w(TAG, "the guide is off, its data are not understood", e);
+            Log.w(TAG, "the guide is off, its data are not understood: " + e);
             guide = null;
             screen = null;
             view.post(view::guideOff);
@@ -237,7 +237,7 @@ final class Deck implements DisplayManager.DisplayListener {
             if (!call.due(screen, state, android.os.SystemClock.uptimeMillis())) return;
             Activity a = game.get();
             if (!(a instanceof GameActivity) || !app.getSharedPreferences(Launcher.PREFS, Context.MODE_PRIVATE).getBoolean(DeckView.PREF_NOTICE, true)) return;
-            ((GameActivity) a).lastChance(screen.lastOf, GuideView.here(screen));
+            ((GameActivity) a).lastChance(screen.lastOf, screen.lastHere);
         }
 
         @Override public void run() {

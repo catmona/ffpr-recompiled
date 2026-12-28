@@ -24,8 +24,10 @@ final class Guide {
     static final int COUNTS = 0, HINTS = 1, EVERYTHING = 2;
     private static final int LINES = 3;
 
-    /** text: the short sentence; more: the quiet second line, may be null; all = 0 if unknown; of: how many are left of each kind; id: the same for as long as it is the same warning; keep: it says more than its number. */
-    static final class Line { String id; int kind; String text, more; int left, all; final int[] of = new int[MIXED]; boolean last, keep; }
+    /** text: the short sentence; more: the quiet second line, may be null; all = 0 if unknown; of: how many are left of each kind; id: the same for as long as it is the same warning; keep: it says more than its number;
+     *  here: everything that it misses is in the place where the party is; whole: and they are all that is left there, so that the count of the place says it already;
+     *  away: it is about another place, whose name stands before it. */
+    static final class Line { String id; int kind; String text, more; int left, all; final int[] of = new int[MIXED]; boolean last, keep, here, whole, away; }
     /** Of a chest that is left: the middle of it, in pixels of the game's map from its upper left corner. */
     static final class Spot { int flag, map; float x, y; }
     /**
@@ -57,8 +59,8 @@ final class Guide {
         int area = -1;
         /** Another number after each load, also of the same save. */
         int load;
-        /** A last chance is on. */
-        boolean last;
+        /** A last chance is on; lastHere: and nothing of the last chances is elsewhere. */
+        boolean last, lastHere;
         int level;
         /** Which part of the story, for the log and the tests: never for the player. cards: all that are open, side trips and branches too. */
         String card;
@@ -114,14 +116,14 @@ final class Guide {
     private static final class Warning {
         String id, text, one, more, within;
         int priority;
-        int[] from, late, hide, done, by, last, areas, maps;
+        int[] from, late, hide, done, by, last, areas, maps, at;
         boolean keep;
         final List<Part> parts = new ArrayList<>();
         List<Need> needs;
     }
     /** What is still missing of a warning, kind by kind: the numbers of the things with the letter of where they are kept. */
     private static final class Missing { final List<Set<String>> of = new ArrayList<>(), urgent = new ArrayList<>(); final Set<Integer> soon = new HashSet<>(); int left, all; boolean single; }
-    private static final class Nudge { List<Need> from, until, hide; int[] areas; boolean optional; Hint says; }
+    private static final class Nudge { List<Need> from, until, hide; int[] areas, at; boolean optional; Hint says; }
     private static final class Chest { int flag, area, map = -1; float x, y; boolean hidden; }
     private static final class Site { int area, look, closed = -1; int[] visited; String title; }
     /** What was in a chest that can be lost: its text in the game, empty for money. */
@@ -144,6 +146,8 @@ final class Guide {
     private String areas = "";
     /** From here on the number of a find is that of a flag of the story: the game keeps a few of them there. */
     private static final int STORY = 2048;
+    /** The number of the land outside of all places. */
+    private static final int WORLD = 1;
 
     /* What the game said last. */
     private int[] story = new int[0], opened = story, ever = story;
@@ -177,6 +181,7 @@ final class Guide {
             n.until = needs(h, "until");
             n.hide = needs(h, "hide");
             n.areas = numbers(h, "areas");
+            n.at = numbers(h, "at");
             n.optional = h.optBoolean("optional");
             n.says = new Hint();
             n.says.first = t.getString("first");
@@ -243,6 +248,7 @@ final class Guide {
         w.last = numbers(o, "last");
         w.areas = numbers(o, "areas");
         w.maps = numbers(o, "maps");
+        w.at = numbers(o, "at");
         w.within = o.has("within") ? o.getString("within") : null;
         w.needs = needs(o, "needs");
         w.keep = o.optBoolean("keep");
@@ -457,7 +463,7 @@ final class Guide {
             if (!near(w)) continue;
             Missing m = missing(w);
             if (m.all > 0 && m.left == 0) continue;
-            Line l = line(w, m);
+            Line l = line(w, m, o.getJSONObject("areas"));
             all.put(l, m);
             for (int id : m.soon) soon.putIfAbsent(id, l);
             (w.priority > 2 ? s.extra : s.lines).add(l);
@@ -470,8 +476,13 @@ final class Guide {
         Set<Integer> gone = new HashSet<>();
         for (Warning w : warnings) for (Part p : w.parts) if (p.store == 't' && lost(w, p)) for (int id : p.ids) if (!has('t', id)) gone.add(id);
         places(s, o, gone, soon, level);
+        s.lastHere = s.last;
+        for (Line l : s.lines) {
+            l.whole = l.here && l.of[CHEST] + l.of[HIDDEN] > 0 && (l.of[CHEST] == 0 || l.of[CHEST] == s.left) && (l.of[HIDDEN] == 0 || l.of[HIDDEN] == s.hiddenLeft);
+            s.lastHere &= !l.last || l.here;
+        }
 
-        if (level > COUNTS) hints(s);
+        if (level > COUNTS) hints(s, o.getJSONObject("areas"));
         for (Goal g : goals) {
             Goal shown = goal(g.text, g.now, level < EVERYTHING && (g.kind == CHESTS || g.kind == BESTIARY) ? 0 : g.goal, g.story, g.earned);
             shown.kind = g.kind;
@@ -504,7 +515,7 @@ final class Guide {
     }
 
     /** One made for the place where the party is goes first, then the first of the list; a side trip only wins by its place. */
-    private void hints(Screen s) {
+    private void hints(Screen s, JSONObject names) throws JSONException {
         List<Nudge> fit = new ArrayList<>(), trips = new ArrayList<>();
         Nudge first = null;
         for (Nudge n : nudges) {
@@ -514,10 +525,29 @@ final class Guide {
         }
         if (first == null && !fit.isEmpty()) first = fit.get(0);
         fit.addAll(trips);
-        for (Nudge n : fit) if (n == first) s.hint = n.says; else s.others.add(n.says);
+        for (Nudge n : fit) if (n != first) s.others.add(n.says);
+        if (first != null) {
+            s.hint = new Hint();
+            s.hint.first = of(first.at, first.says.first, names);
+            s.hint.answer = first.says.answer;
+        }
     }
 
-    private Line line(Warning w, Missing m) throws JSONException {
+    /** Only by the flags of its visit: a thing that was found can lie in another place that counts it too. The game takes some of these flags back; from the closing flag on the record of
+     *  all saves says it. */
+    private boolean been(Site t) {
+        boolean been = t.area == area, over = t.closed >= 0 && bit(story, t.closed);
+        for (int f : t.visited) been |= bit(story, f) || over && bit(ever, f);
+        return been;
+    }
+    /** A sentence with "here" or "this place" in it, for a party that stands elsewhere: the name of the place that it means, before it; without a name that the player knows, "Outside" or "Once you are there". */
+    private String of(int[] at, String text, JSONObject names) throws JSONException {
+        if (at.length == 0 || in(at, area)) return text;
+        String place = "";
+        for (int a : at) for (Site t : sites) if (place.isEmpty() && t.area == a && been(t)) place = names.optString(String.valueOf(a), "");
+        return (!place.isEmpty() ? place : say.getString(in(at, WORLD) ? "outside" : "elsewhere")) + ": " + text;
+    }
+    private Line line(Warning w, Missing m, JSONObject names) throws JSONException {
         Line l = new Line();
         int kinds = 0, urgent = 0;
         l.id = w.id;
@@ -537,7 +567,13 @@ final class Guide {
         if (l.left == 0) l.left = l.of[TODO] = 1;                       // (a warning about nothing that can be counted)
         l.all = m.single ? 0 : m.all;
         l.last = w.priority == 1 && on(w.last) && (m.all == 0 || urgent > 0);
-        l.text = text(w, l, m.left);
+        l.text = of(w.at, text(w, l, m.left), names);
+        l.away = w.at.length > 0 && !in(w.at, area);
+        Set<String> finds = new HashSet<>(m.of.get(CHEST));
+        finds.addAll(m.of.get(HIDDEN));
+        l.here = w.at.length > 0 && !l.away || !finds.isEmpty() && finds.size() == l.left;       // (where enemies and deeds are only the sentence says)
+        for (Chest c : chests) if (c.area == area) finds.remove("t" + c.flag);
+        l.here &= finds.isEmpty();
         l.more = w.more;
         return l;
     }
@@ -618,9 +654,7 @@ final class Guide {
         for (Site t : sites) {
             Place p = all.computeIfAbsent(t.area, k -> new Place());
             p.here = t.area == area;
-            boolean been = p.here || p.found + p.hidden.found > 0 || (t.closed >= 0 && bit(story, t.closed));
-            for (int f : t.visited) been |= bit(story, f);
-            if (!been) continue;
+            if (!been(t)) continue;
             ask.append(ask.length() > 0 ? " " : "").append(t.title.startsWith("MSG") ? "a" : "").append(t.area).append(':').append(t.title);
             p.area = t.area;
             p.name = names.optString(String.valueOf(t.area), "");

@@ -268,7 +268,7 @@ final class DeckView extends View {
     /** The guide goes if it cannot be drawn; any other fault is not its own. */
     private void broken(RuntimeException e) {
         if (!guide.ready()) throw e;
-        Log.w(Deck.TAG, "the guide is off, it cannot be drawn", e);
+        Log.w(Deck.TAG, "the guide is off, it cannot be drawn: " + e);
         guideOff();
     }
     boolean guideFailed() { return guideFailed; }
