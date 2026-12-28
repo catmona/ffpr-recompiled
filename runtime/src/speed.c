@@ -10,12 +10,16 @@
  * No game uses Select. The same button can do both: 0.35 s tell a tap from a hold.
  */
 #include "managed.h"
+#include <math.h>
 #include <pthread.h>
 
 #define SELECT 0x20u
 #define LT 0x10000u
 #define RT 0x20000u
 #define TAP 350000000ull
+#define FRAME (1 / 60.0f)
+/* WHY: the game takes 0.24 s / entityMoveMagnification for a tile, and walk.c takes out the stop at half of it that some of its code waits for. */
+#define TILE 0.24f
 enum { HOLD, TAPPED, BATTLE, AUTO };                          /* the speeds */
 enum { NEVER, FIELD, FIGHT };                                 /* where the party is: nothing speeds up in the first */
 typedef struct {
@@ -28,6 +32,7 @@ static pthread_mutex_t g_mu = PTHREAD_MUTEX_INITIALIZER;      /* the buttons com
 static float g_speed[4];
 static hotkey_t g_key[2]; static int g_nkey, g_on = -1, g_mode, g_tapped, g_away;
 static volatile float g_shown;
+int w64_speed_tiles;
 void (*w64_speed_tapped)(float times);                        /* fast-forward goes on for the first time (the game's main thread) */
 
 static int settings(void)
@@ -102,6 +107,47 @@ static float wanted(int automatic, int *tapped)
     return s;
 }
 
+static float g_frame = FRAME, g_pace = FRAME;                 /* seconds since the engine last looked at the clock, and the average */
+static void frames(CPU *c)
+{
+    static uint64_t m_count, start, before; static int count = -1;
+    if (!m_count && !(m_count = method_of(c, class_of(c, "UnityEngine.CoreModule", "UnityEngine", "Time"), "get_frameCount", 0))) return;
+    int now = (int)w64_call(c, rd64(m_count), 1, m_count);
+    uint64_t t = w64_now_ns();
+    if (now != count) {
+        g_pace += (fminf(g_frame, 0.1f) - g_pace) / 16;
+        start = before ? before : t;
+        count = now;
+    }
+    before = t;
+    g_frame = fmaxf(FRAME, (float)(t - start) / 1e9f);
+}
+static float real_at(uint64_t a) { uint32_t b = rd32(a); float f; memcpy(&f, &b, 4); return f; }
+/* How long a frame may be for the game (seconds): half of a tile at the speed of the party. */
+static float longest(CPU *c)
+{
+    static uint64_t m_shot; static uint32_t o_speed, o_tile, o_way; static int looked;
+    static float half = TILE / 4 / 2;                         /* (the airship, until the party is seen) */
+    if (!looked) {
+        looked = 1;
+        API(class_get_field_from_name); API(field_get_offset);
+        uint64_t any = class_of(c, "Assembly-CSharp", "Last.Entity.Field", "FieldEntity"), party = class_of(c, "Assembly-CSharp", "Last.Entity.Field", "FieldPlayer");
+        uint64_t speed = any ? w64_call(c, f_class_get_field_from_name, 2, any, PTR("entityMoveMagnification")) : 0, tile = any ? w64_call(c, f_class_get_field_from_name, 2, any, PTR("moveTime")) : 0;
+        uint64_t way = party ? w64_call(c, f_class_get_field_from_name, 2, party, PTR("moveState")) : 0;
+        if (speed && tile && way) {
+            o_speed = (uint32_t)w64_call(c, f_field_get_offset, 1, speed); o_tile = (uint32_t)w64_call(c, f_field_get_offset, 1, tile); o_way = (uint32_t)w64_call(c, f_field_get_offset, 1, way);
+            m_shot = method_of(c, class_of(c, "Assembly-CSharp", "Last.Map", "MapScreenShotProcedure"), "get_Instance", 0);
+        }
+        if (!m_shot) w64_log("[speed] the party's steps are not found: at most %.2g", (double)(half / FRAME));
+    }
+    uint64_t who = m_shot ? field(c, field(c, invoke(c, m_shot, 0, NULL, NULL), "fieldController"), "player") : 0;
+    float speed = who ? real_at(who + o_speed) : 0, tile = who ? real_at(who + o_tile) : 0;
+    if (speed > 0) half = TILE / speed * (rd32(who + o_way) ? 0.5f : 0.45f);     /* (on foot a run may begin in this very frame, and its tiles are half as long) */
+    if (speed > 0 && tile > 0) half = fminf(half, tile / 2);                     /* (the tile under way began at another speed) */
+    return half;
+}
+static float limited(float times, float half, float frame) { return fmaxf(1, fminf(times, half / frame)); }
+
 static float now_of(CPU *c, uint64_t m) { w64_call(c, rd64(m), 1, m); return c->xmm[0].f32[0]; }
 static void set_to(CPU *c, uint64_t m, float s)
 {
@@ -146,13 +192,19 @@ void w64_speed_poll(CPU *c)
         pthread_mutex_unlock(&g_mu);
     }
     int tapped = 0;
-    float now = now_of(c, m_get), want = wanted(automatic, &tapped);
+    float now = now_of(c, m_get), want = wanted(automatic, &tapped), shown = want;
+    if (w64_speed_tiles) frames(c);
+    if (w64_speed_tiles && want > 0 && g_mode == FIELD) {
+        float half = longest(c), usual = limited(want, half, g_pace);
+        if (usual < want) shown = fabsf(usual - g_shown) < 0.1f ? g_shown : roundf(usual * 10) / 10;
+        want = limited(want, half, g_frame);
+    }
     if (now > 0) {                                            /* (0 = the game has stopped its clock) */
         if (want > 0) { if (now != want) set_to(c, m_set, want); last = want; ours = 1; }
         else if (ours) { if (now == last) set_to(c, m_set, automatic ? 1.5f : 1.0f); ours = 0; }
     }
-    g_shown = want;
-    if (tapped && !told) { told = 1; if (w64_speed_tapped) w64_speed_tapped(want); }
+    g_shown = shown;
+    if (tapped && !told) { told = 1; if (w64_speed_tapped) w64_speed_tapped(shown); }
     if (loud > 0 && w64_now_ns() - t0 >= 5000000000ull) {
         uint64_t t = w64_now_ns(); float g = now_of(c, m_time);
         if (t0) w64_log("[speed] state %d, asked %.3g, clock at %.3g: %.2f seconds of the game per second", state, (double)want, (double)now, (double)(g - t0_game) / ((double)(t - t0) / 1e9));

@@ -122,7 +122,7 @@ static int map_module(w64_module_t *m, const char *gamedir, int walk_opt)
     }
     /* The player's tweak (walk.c), after relocating so the bytes it expects are the relocated ones, and before
      * anything of the module is translated or run. */
-    if (walk_opt) w64_walk_apply((uint8_t *)(uintptr_t)base, (size_t)soi, u32(base + pe + 8), soi, walk_opt);
+    if (walk_opt && !w64_walk_apply((uint8_t *)(uintptr_t)base, (size_t)soi, u32(base + pe + 8), soi, walk_opt)) w64_speed_tiles = 1;
     m->base = base;
     m->size = soi;
     m->entry = entry ? base + entry : 0;

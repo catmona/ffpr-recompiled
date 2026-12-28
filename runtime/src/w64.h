@@ -138,6 +138,7 @@ void w64_speed_pad(uint16_t *buttons, uint8_t *lt, uint8_t *rt);              /*
 void w64_speed_away(int away);                                                /* as w64_failure_away */
 float w64_speed_shown(void);                                                  /* how many times as fast now, 0 = as always */
 extern void (*w64_speed_tapped)(float times);                                 /* it goes on with a tap, the first time */
+extern int w64_speed_tiles;                                                   /* 1: walk.c has changed the steps, so none may be skipped */
 
 /* ---- a save of its own (quick.c) ---- */
 enum { QUICK_SAVED, QUICK_AGAIN, QUICK_NONE, QUICK_OTHER, QUICK_NOT_HERE, QUICK_FAILED, QUICK_AGAIN_OLD };

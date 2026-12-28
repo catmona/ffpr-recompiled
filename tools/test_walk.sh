@@ -2,7 +2,8 @@
 # walk.c (runtime/src/walk.c), the bytes changed in a module when the game opens if W64_WALK is 60, 80 or 120:
 # the invented module and table of tools/test_walk.c, built with the gcc of MSYS2. Exit 0 only if every case
 # comes out right. Then tools/test_walk_steps.c runs the patched instructions of the game's own table on this
-# CPU (no game needed), and tools/walk_margin_test.py checks the walk speeds. env: GCC, OUT (build folder)
+# CPU (no game needed), tools/test_walk_speed.c walks with fast-forward (runtime/src/speed.c) and wants to see every
+# tile at half of it, and tools/walk_margin_test.py checks the walk speeds. env: GCC, OUT (build folder)
 set -eu
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/.." && pwd -W 2>/dev/null || pwd)
@@ -18,4 +19,7 @@ mkdir -p "$OUT"
 "$GCC" -O1 -g -Wall -Wextra -I"$ROOT/runtime/src" -I"$ROOT/runtime/include" \
     -o "$OUT/test_walk_steps.exe" "$ROOT/tools/test_walk_steps.c" -lm
 "$OUT/test_walk_steps.exe"
+"$GCC" -O1 -g -Wall -Wextra -I"$ROOT/runtime/src" -I"$ROOT/runtime/include" \
+    -o "$OUT/test_walk_speed.exe" "$ROOT/tools/test_walk_speed.c" -lm -lpthread
+"$OUT/test_walk_speed.exe"
 python "$ROOT/tools/walk_margin_test.py"
