@@ -473,7 +473,7 @@ public class GameActivity extends SDLActivity {
         if (looks.getBoolean(Looks.PREF_BUTTONS, false) && Looks.write(buttons, look)) nativeSetenv("W64_BUTTONS", buttons.getAbsolutePath());
         if (looks.getBoolean(Launcher.PREF_PORTRAITS, false)) nativeSetenv("W64_PORTRAITS", "1");
         nativeSetenv("W64_LANG", Locale.getDefault().stripExtensions().toLanguageTag());
-        if (Games.KNOWN[0].equalsIgnoreCase(running)) {
+        if (Games.order(running) < Games.KNOWN.length) {
             String walk = getSharedPreferences(Launcher.PREFS, MODE_PRIVATE).getString(Launcher.PREF_WALK, "");
             if (walk.equals("60") || walk.equals("80") || walk.equals("120")) nativeSetenv("W64_WALK", walk);
         }
