@@ -1,4 +1,4 @@
-# Stops when the DXVK source in DXVK_SOURCE is stale: prepared by another prepare.py, or without this hp_pipecache_header.h.
+# Stops when the DXVK source in DXVK_SOURCE is stale: prepared by another prepare.py, or without this hp_pipecache_header.h or these filters.
 # Included by CMakeLists.txt; tools/test_dxvk_stamp.sh runs it on its own with cmake -P.
 file(SHA256 "${CMAKE_CURRENT_LIST_DIR}/prepare.py" WANT_SHA)
 file(READ "${DXVK_SOURCE}/PREPARE_SHA256" HAVE_SHA)
@@ -8,6 +8,16 @@ set(HAVE_HEADER_SHA "")
 if(EXISTS "${DXVK_SOURCE}/src/dxvk/hp_pipecache_header.h")
   file(SHA256 "${DXVK_SOURCE}/src/dxvk/hp_pipecache_header.h" HAVE_HEADER_SHA)
 endif()
-if(NOT WANT_SHA STREQUAL HAVE_SHA OR NOT WANT_HEADER_SHA STREQUAL HAVE_HEADER_SHA)
+file(GLOB FILTERS "${CMAKE_CURRENT_LIST_DIR}/hp_filter_*.frag")
+set(WANT_FILTERS "")
+foreach(F ${FILTERS})
+  file(READ "${F}" ONE HEX)
+  string(APPEND WANT_FILTERS "${ONE}")
+endforeach()
+set(HAVE_FILTERS "")
+if(EXISTS "${DXVK_SOURCE}/FILTERS")
+  file(READ "${DXVK_SOURCE}/FILTERS" HAVE_FILTERS HEX)
+endif()
+if(NOT WANT_SHA STREQUAL HAVE_SHA OR NOT WANT_HEADER_SHA STREQUAL HAVE_HEADER_SHA OR NOT WANT_FILTERS STREQUAL HAVE_FILTERS)
   message(FATAL_ERROR "DXVK source is stale: rerun gfx/dxvk/prepare.py")
 endif()
