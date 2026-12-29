@@ -47,6 +47,12 @@
     <string name="quick_other">Es de otra versión del juego.</string>
     <string name="quick_not_here">Aquí no, o ahora no.</string>
     <string name="quick_failed">No ha funcionado.</string>
+    <string name="extras_show">Marcas</string>
+    <string name="extras_show_what">Señala lo que puedes tocar.</string>
+    <string name="extras_passages">También los pasadizos ocultos</string>
+    <string name="extras_show_how">En todo lo que se puede abrir, leer o con quien se puede hablar. Los pasadizos ocultos delatan algo; en Final Fantasy I y II no hay.</string>
+    <string name="extras_words">Palabras (II)</string>
+    <string name="extras_words_what">En gris las ya probadas.</string>
     <string name="extras_lacks">No con esta versión de %1$s.</string>
     <string name="extras_lacks_all">No con tus versiones de los juegos.</string>
 </resources>

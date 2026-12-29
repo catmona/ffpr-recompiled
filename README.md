@@ -69,6 +69,10 @@ with it yet. If it says something wrong, please [tell me](https://github.com/cat
 - **Packs** made for [Magicite](https://github.com/Silvris/Magicite), a mod loader for the PC versions: other colours, pictures and texts.
   They come along when you copy a game that has them, and you choose which ones count. What does not fit your version of the game is left out,
   and the page says why.
+- **Marks**: while you hold a button, the game's own mark is on everything that you can open, read or talk to. Hidden passages have a choice
+  of their own, because they give something away (*Final Fantasy III* to *VI*; the maps of the first two have none).
+- **Words tried (II)**: in *Final Fantasy II*, the words and things that you have already tried with somebody are grey. **Copy saves** does
+  not take this along.
 - **Run on the map**: B runs on the world map too.
 - **Skip the logos**: a game opens at its title.
 
