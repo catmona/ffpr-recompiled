@@ -75,6 +75,8 @@ with it yet. If it says something wrong, please [tell me](https://github.com/cat
   not take this along.
 - **Only one map**: the game's small map is away while the second screen shows its map. The game's own button for it brings it back until
   you close the second screen.
+- **Looks**: another colour for the games' windows, our own pictures for the gamepad's buttons, and portraits in the dialogue: whoever of
+  your party speaks stands beside the box, with the picture of the game's own menu (*II*, *IV*, *V* and *VI*).
 - **Run on the map**: B runs on the world map too.
 - **Skip the logos**: a game opens at its title.
 

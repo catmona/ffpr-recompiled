@@ -78,6 +78,8 @@ fin con ella. Si dice algo que no es, [avísame](https://github.com/catmona/ffpr
   esto no va con ellas.
 - **Un solo mapa**: el mapa pequeño del juego se quita mientras la segunda pantalla enseña el suyo. El botón del propio juego lo trae de
   vuelta hasta que cierres la segunda pantalla.
+- **Aspecto**: otro color para las ventanas de los juegos, dibujos propios para los botones del mando y retratos en los diálogos: quien
+  habla de tu grupo sale junto al cuadro, con la imagen del menú del propio juego (*II*, *IV*, *V* y *VI*).
 - **Correr en el mapa**: B también corre en el mapa del mundo.
 - **Saltar los logotipos**: el juego se abre en su título.
 

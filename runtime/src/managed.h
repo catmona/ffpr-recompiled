@@ -28,6 +28,20 @@ MG uint64_t method_of(CPU *c, uint64_t klass, const char *name, int n)
     API(class_get_method_from_name);
     return klass ? w64_call(c, f_class_get_method_from_name, 3, klass, PTR(name), (uint64_t)(int64_t)n) : 0;
 }
+/* The method with n parameters whose parameter number <at> is of that type: the count does not tell them apart. */
+MG uint64_t method_taking(CPU *c, uint64_t klass, const char *name, int n, int at, const char *type)
+{
+    API(class_get_methods); API(method_get_name); API(method_get_param_count); API(method_get_param); API(type_get_name); API(free);
+    uint64_t it = 0, m;
+    while (klass && (m = w64_call(c, f_class_get_methods, 2, klass, PTR(&it)))) {
+        if ((int)w64_call(c, f_method_get_param_count, 1, m) != n || strcmp((const char *)(uintptr_t)w64_call(c, f_method_get_name, 1, m), name)) continue;
+        uint64_t t = w64_call(c, f_type_get_name, 1, w64_call(c, f_method_get_param, 2, m, (uint64_t)at));
+        int same = t && !strcmp((const char *)(uintptr_t)t, type);
+        if (t) w64_call(c, f_free, 1, t);
+        if (same) return m;
+    }
+    return 0;
+}
 MG uint64_t class_of_object(CPU *c, uint64_t o) { API(object_get_class); return o ? w64_call(c, f_object_get_class, 1, o) : 0; }
 MG const char *class_name(CPU *c, uint64_t k) { API(class_get_name); return k ? (const char *)(uintptr_t)w64_call(c, f_class_get_name, 1, k) : ""; }
 

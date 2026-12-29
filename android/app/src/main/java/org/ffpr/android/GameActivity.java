@@ -356,6 +356,12 @@ public class GameActivity extends SDLActivity {
         if (getSharedPreferences(Launcher.PREFS, MODE_PRIVATE).getBoolean(Launcher.PREF_WORDS, false)) nativeSetenv("W64_WORDS", "1");
         String packs = Packs.env(getSharedPreferences(Launcher.PREFS, MODE_PRIVATE), new File(String.valueOf(getIntent().getStringExtra(EXTRA_DIR))), running);
         if (packs != null) nativeSetenv("W64_PACKS", packs);
+        SharedPreferences looks = getSharedPreferences(Launcher.PREFS, MODE_PRIVATE);
+        String look = looks.getString(Looks.PREF_LOOK, ""), colour = Looks.colour(look);
+        if (colour != null) nativeSetenv("W64_LOOK", colour);
+        File buttons = new File(getFilesDir(), "buttons.bin");
+        if (looks.getBoolean(Looks.PREF_BUTTONS, false) && Looks.write(buttons, look)) nativeSetenv("W64_BUTTONS", buttons.getAbsolutePath());
+        if (looks.getBoolean(Launcher.PREF_PORTRAITS, false)) nativeSetenv("W64_PORTRAITS", "1");
         nativeSetenv("W64_LANG", Locale.getDefault().stripExtensions().toLanguageTag());
         if (Games.KNOWN[0].equalsIgnoreCase(running)) {
             String walk = getSharedPreferences(Launcher.PREFS, MODE_PRIVATE).getString(Launcher.PREF_WALK, "");
