@@ -109,9 +109,10 @@ void w64_autosave_poll(CPU *c)
     if (up && lack && !*lack && (lack = lacking(c))) lacks("autosave");
     int is = !up || w64_quick_shut() ? MAY_NOT : lack ? MAY_LACKS : may_save(c);
     if (is == MAY_LACKS && !lack) { lack = "CanOpenFieldMenu"; lacks("autosave"); }
+    int state = up ? game_state(c) : 0, open = state >= GS_MAP && state != GS_TITLE;      /* (at the title there is nothing to lose, and nothing to be told) */
     if (is <= MAY_NOT && wish(ASKED, NOTHING)) {
         w64_log("[autosave] %s%s", is == MAY_LACKS ? "this game has no " : "not here", is == MAY_LACKS ? lack : "");
-        because(is == MAY_LACKS ? "lacks" : "here");
+        because(is == MAY_LACKS ? "lacks" : open ? "here" : NULL);
     }
     if (is == MAY_NOW && wish(ASKED, SAVING)) {
         uint64_t t = w64_now_ns(); int ok = save(c);

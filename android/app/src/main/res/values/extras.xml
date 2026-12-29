@@ -4,7 +4,7 @@
     <string name="page_extras_open">Extras: fast-forward and more</string>
     <string name="extras_when">From the next start of a game</string>
     <string name="extras_speed">Fast-forward</string>
-    <string name="extras_speed_what">Hold a button, or tap it.</string>
+    <string name="extras_speed_what">Hold a button, or tap it. With Select it does what the game uses it for.</string>
     <string name="extras_logos">Skip the logos</string>
     <string name="extras_logos_what">A game opens at its title.</string>
     <string name="extras_run">Run on the map</string>

@@ -67,7 +67,8 @@ fin con ella. Si dice algo que no es, [avísame](https://github.com/catmona/ffpr
 
 **Opciones**, **Extras**. Cada uno tiene su interruptor y vale desde el próximo inicio de un juego.
 
-- **Avance rápido**: mientras mantienes un botón, o con un toque para empezar y otro para parar, a la velocidad que elijas, hasta 5x. En los
+- **Avance rápido**: mientras mantienes un botón, o con un toque para empezar y otro para parar, a la velocidad que elijas, hasta 5x. Con Select pulsado, ese botón vuelve
+  a ser del juego: Select y RT abren el menú de pausa. En los
   combates los enemigos también van más rápido. No actúa en los menús, en los minijuegos ni donde hay un límite de tiempo.
   Con **Velocidad al andar** en *Final Fantasy I* llega a menos fuera de los combates, para no saltarse ningún paso.
 - **Guardado rápido**: guardar y cargar con dos botones, donde el juego abriría su menú, a pie. Hay uno por juego. Nunca toca las partidas

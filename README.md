@@ -64,7 +64,8 @@ with it yet. If it says something wrong, please [tell me](https://github.com/cat
 
 **Options**, **Extras**. Each has its own switch, and counts from the next start of a game.
 
-- **Fast-forward**: while you hold a button, or on and off with a tap, at the speed that you choose, up to 5x. In battle the enemies are
+- **Fast-forward**: while you hold a button, or on and off with a tap, at the speed that you choose, up to 5x. With Select held, that button is
+  the game's own again: Select and RT opens the Pause Menu. In battle the enemies are
   faster too. It stays out of menus, minigames and whatever has a time limit. With **Walking speed** on in *Final Fantasy I* it goes less
   far outside of battles, so that no step is skipped.
 - **Quick save**: save and load with two buttons, wherever the game would open its menu, on foot. There is one for each game. It never
