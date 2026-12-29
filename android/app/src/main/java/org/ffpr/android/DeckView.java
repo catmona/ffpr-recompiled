@@ -83,6 +83,8 @@ final class DeckView extends View {
     private int mapId, nextId, tab = MAP, chosen = -1;
     private boolean near, foesLife, tells;
     private DeckState.Town town;                    // the one that the player has touched
+    private final List<RectF> names = new ArrayList<>();        // where the names of the towns are, on the map at its closest
+    private float closest;
     private float zoom = 1, left, top;              // how the map was drawn last
     private float x, y, panX, panY;                 // where the party is drawn, on its way to where it is; the player's finger
     private long mapless;
@@ -755,6 +757,7 @@ final class DeckView extends View {
         float fit = Math.min(0.5f * u, Math.min(fw / used.width(), fh / used.height()));
         float most = Math.max(1.6f * fit, 0.22f * u * (here.towns.isEmpty() ? 1 : 1.6f)), k = at(closer);
         zoom = k <= 0 ? fit : k >= 1 ? most : fit * (float) Math.pow(most / fit, k);
+        closest = most;
         left = window(x + panX * k, fw / zoom, used.left, used.width());
         top = window(y + panY * k, fh / zoom, used.top, used.height());
     }
@@ -784,9 +787,33 @@ final class DeckView extends View {
             line.setColor(BOTTOM);
             line.setStrokeWidth(0.25f * u);
             c.drawCircle(sx, sy, r, line);
-            if (k > 0 && i.visited) write(c, i.name, sx, sy - 1.8f * u, 2.9f * u, Motion.faded(INK, k), true, 0, 40 * u);
         }
+        if (closer.at() > 0) drawNames(c, closer.at());
         if (tab == MAP && guide.marks()) guide.marks(c, here.mapId, left / here.scale, top / here.scale, zoom * here.scale, guideScale());
+    }
+    /** The names of the towns that were visited: each over its dot, under it where another name is already, and not at all where there is one too (a tap says it). */
+    private void drawNames(Canvas c, float k) {
+        names.clear();
+        for (int n = 0; n < here.towns.size(); n++) {
+            DeckState.Town i = here.towns.get(n);
+            if (!i.visited) continue;
+            pen.setTypeface(strong);
+            pen.setTextSize(2.9f * u);
+            float half = Math.min(pen.measureText(i.name), 40 * u) / 2 + 0.5f * u, base = -1.8f * u;
+            RectF at = new RectF(-half, base - 2.3f * u, half, base + 0.7f * u);
+            at.offset(i.x * closest, i.y * closest);
+            if (taken(at)) {
+                at.offset(0, 5.8f * u);
+                if (taken(at)) continue;
+                base += 5.8f * u;
+            }
+            names.add(at);
+            write(c, i.name, (i.x - left) * zoom, (i.y - top) * zoom + base, 2.9f * u, Motion.faded(INK, k), true, 0, 40 * u);
+        }
+    }
+    private boolean taken(RectF at) {
+        for (int n = 0; n < names.size(); n++) if (RectF.intersects(names.get(n), at)) return true;
+        return false;
     }
     /** The name of the town that was touched, on a plate at the foot of the map. */
     private void drawTown(Canvas c, float fw, float fh) {
