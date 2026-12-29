@@ -89,11 +89,15 @@ final class DeckView extends View {
     private float x, y, panX, panY;                 // where the party is drawn, on its way to where it is; the player's finger
     private long mapless;
 
-    private final Picture spoken = new Picture();    // what the guide has drawn, as long as it says the same
+    private Picture spoken = new Picture(), before = new Picture();     // what the guide has drawn, as long as it says the same; and what it said before that
     private final RectF spokenIn = new RectF();
     private int spokenOf = -1, notedOf = -1;
     private float noteFrom;                          // where the note begins
-    private boolean moved, spoke;
+    private boolean moved, spoke, was;               // was: there is something in before
+    /** The goal that was just reached, on the line at the top. */
+    private String reached;
+    private long reachedAt;
+    private int reaches = -1;
     private Picture old;                            // the map of the place that the party has left, while the new one comes
     private long came, late;                        // since when it comes, and since when a new place waits for its picture
     private boolean brief, busy;                    // the party was there a moment ago; something moves
@@ -209,7 +213,7 @@ final class DeckView extends View {
         if (s.state != DeckState.BATTLE) bestiary.forget();
         if (!leaving && words != null) {
             if (came != before) wordsAt = came;
-            hear(words);
+            hear(words, false);
         }
         if (s.gil != now.gil || gil.isEmpty()) gil = thousands.format(s.gil);
         if (s.fast != now.fast) fast = s.fast > 0 ? Speed.say(s.fast) : null;
@@ -226,7 +230,7 @@ final class DeckView extends View {
         came = late = 0;
         leaving = false;
         shade.set(0);
-        if (words != null) hear(words);
+        if (words != null) hear(words, false);
     }
     private static float looks(DeckState s) { return (float) Math.toDegrees(Math.atan2(s.dx, -s.dy)); }
     void showMap(int id, Bitmap b, Rect part) {
@@ -286,7 +290,7 @@ final class DeckView extends View {
     /** Nothing of the guide from here on: its data are not what they should be. */
     void guideOff() {
         guideFailed = true;
-        hear(new Guide.Screen());
+        hear(new Guide.Screen(), false);
     }
     /** The guide or the sheet of the enemies goes if it cannot be drawn; any other fault is not theirs. */
     private void broken(RuntimeException e) {
@@ -298,11 +302,18 @@ final class DeckView extends View {
     boolean guideFailed() { return guideFailed; }
     void showGuide(Guide.Screen s) {
         if (guideFailed) return;
-        if (leaving) words = s; else hear(s);
+        if (s.reaches != reaches) {
+            if (reaches >= 0 && now.playing()) {
+                reached = s.reached.size() > 1 ? getContext().getString(R.string.guide_reached_more, s.reached.get(0), s.reached.size() - 1) : s.reached.get(0);
+                reachedAt = Motion.now();
+            }
+            reaches = s.reaches;
+        }
+        if (leaving) words = s; else hear(s, spoke && now.playing());
     }
-    private void hear(Guide.Screen s) {
+    private void hear(Guide.Screen s, boolean seen) {
         words = null;
-        guide.show(s);
+        guide.show(s, seen);
         if (tab == GUIDE && !s.ready) tab = MAP;
         invalidate();
     }
@@ -461,6 +472,7 @@ final class DeckView extends View {
     /** What is not the same as in the frame before begins to appear. */
     private void changes() {
         long t = Motion.now();
+        busy |= guide.moves();
         String name = leaving ? here.place : now.place;
         boolean noting = tab == GUIDE && !guideFills(), all = lit == 0 || on != now.playing();
         int p = tab != MAP && !noting ? tab : now.state == DeckState.BATTLE ? FOES : MAP;
@@ -505,14 +517,9 @@ final class DeckView extends View {
             return;
         }
         box(c, head, 0);
-        float base = head.centerY() + 1.5f * u, pad = 2.5f * u;
-        float w = write(c, word("gil"), head.right - pad, base, 3.4f * u, DIM, true, 1, head.width());
-        w += write(c, gil, head.right - pad - w - 0.8f * u, base, 4.2f * u, INK, false, 1, head.width());
-        w += write(c, clock, head.right - pad - w - 4 * u, base, 4.2f * u, INK, false, 1, head.width());
-        if (fast != null) w += 2.5f * u + write(c, fast, head.right - pad - w - 6.5f * u, base, 3.4f * u, DIM, true, 1, head.width());
-        float k = appear(titleAt);
-        write(c, k < 0.5f ? lastTitle : title, head.left + pad, base, 4.4f * u, Motion.faded(GOLD, Math.abs(2 * k - 1)), true, -1, head.width() - w - 12 * u);
-        k = appear(sheetAt);
+        drawHead(c);
+        if (reached != null) drawReached(c);
+        float k = appear(sheetAt);
         if (sheet == GUIDE) {
             box(c, page, 4, 0, guide.last() ? 1 : 0);
             layer(c, page, k);
@@ -538,16 +545,68 @@ final class DeckView extends View {
         c.restore();
         if (tab == GUIDE) drawNote(c);
     }
+    /** The line at the top: the place, the time, the money. */
+    private void drawHead(Canvas c) {
+        float base = head.centerY() + 1.5f * u, pad = 2.5f * u;
+        float w = write(c, word("gil"), head.right - pad, base, 3.4f * u, DIM, true, 1, head.width());
+        w += write(c, gil, head.right - pad - w - 0.8f * u, base, 4.2f * u, INK, false, 1, head.width());
+        w += write(c, clock, head.right - pad - w - 4 * u, base, 4.2f * u, INK, false, 1, head.width());
+        if (fast != null) w += 2.5f * u + write(c, fast, head.right - pad - w - 6.5f * u, base, 3.4f * u, DIM, true, 1, head.width());
+        float k = appear(titleAt);
+        write(c, k < 0.5f ? lastTitle : title, head.left + pad, base, 4.4f * u, Motion.faded(GOLD, Math.abs(2 * k - 1)), true, -1, head.width() - w - 12 * u);
+    }
+    /** For a moment that line says the goal that was just reached: it runs over it in steps, a medal turns up, and it runs off again. */
+    private void drawReached(Canvas c) {
+        long t = Motion.now() - reachedAt;
+        boolean still = !android.animation.ValueAnimator.areAnimatorsEnabled();
+        if (t >= Motion.REACHED) { reached = null; return; }
+        int in = still ? 6 : (int) Math.min(6, t / 40 + 1), out = still ? 0 : (int) Math.max(0, 6 - (Motion.REACHED - t) / 40), beat = still ? 99 : (int) (t / 60);
+        if (in < 6 || out > 0 || beat < 16) busy = true; else postInvalidateDelayed(Math.max(1, Motion.REACHED - (still ? 0 : 240) - t));
+        float k = Math.max(1, Math.round(0.42f * u)), x = head.left + 2.5f * u, mid = head.centerY();
+        c.save();
+        float from = head.left + head.width() * out / 6, to = head.left + head.width() * in / 6, edge = 1.2f * u;
+        c.clipRect(from, head.top, to, head.bottom);
+        box(c, head, 0, 0, 1);
+        float turn = beat < 5 ? 0 : beat == 5 ? 0.7f : beat == 6 ? 0.25f : beat == 7 ? 0.25f : beat == 8 ? 0.7f : 1, w = GuideArt.width(GuideArt.MEDAL) * k;
+        c.save();
+        c.scale(turn == 0 ? 1 : turn, 1, x + w / 2, mid);
+        GuideArt.draw(c, beat < 7 ? GuideArt.HIDDEN : GuideArt.MEDAL, k, x, mid - 8.5f * k, 1);
+        c.restore();
+        x += w + 2 * u;
+        w = 1.4f * u + write(c, getContext().getString(R.string.guide_reached), x, mid + 1.5f * u, 4.2f * u, GOLD, true, -1, head.width() / 2);
+        write(c, reached, x + w, mid + 1.5f * u, 4.2f * u, INK, false, -1, head.right - x - w - 2.5f * u);
+        fill.setColor(GOLD);                            // (the edge that runs over it)
+        if (in < 6) c.drawRect(to - edge, head.top, to, head.bottom, fill);
+        if (out > 0) c.drawRect(from, head.top, from + edge, head.bottom, fill);
+        c.restore();
+        x = head.left + 2.5f * u;
+        w = GuideArt.width(GuideArt.MEDAL) * k;
+        for (int i = 0; i < 3; i++) if (beat >= 9 + i && beat < 12 + i) GuideArt.draw(c, GuideMoves.GLEAM, k * 0.6f, x + w * SPARK[2 * i], mid + 7 * k * SPARK[2 * i + 1], 1);
+    }
+    private static final float[] SPARK = { 0.75f, -1.1f, -0.15f, -0.2f, 0.8f, 0.35f };
     /** What the guide says: on its page, in the note or under the map. While something moves it stands still, and is not laid out in every frame. */
     private void speak(Canvas c, int what, RectF in) {
         spoke = true;
-        if (!moved && !busy || guide.rolls()) { spokenOf = -1; speaks(c, what, in); return; }
+        if (!moved && !busy || guide.rolls()) { spokenOf = -1; speaks(c, what, in); guide.move(c); return; }
+        float come = guide.come();
         if (spokenOf != guide.changed || !in.equals(spokenIn)) {
+            was = come < 1 && spokenOf >= 0 && in.equals(spokenIn);
+            if (was) { Picture p = before; before = spoken; spoken = p; }
             try { speaks(spoken.beginRecording(getWidth(), getHeight()), what, in); } finally { spoken.endRecording(); }
             spokenOf = guide.changed;
             spokenIn.set(in);
         }
+        if (come >= 1 || !was) { c.drawPicture(spoken); guide.move(c); return; }
+        c.save();                                       // (from above, in steps: what is the same on both stays as it is)
+        c.clipRect(in.left, in.top + in.height() * come, in.right, in.bottom);
+        c.drawPicture(before);
+        guide.moved(c);
+        c.restore();
+        c.save();
+        c.clipRect(in.left, in.top, in.right, in.top + in.height() * come);
         c.drawPicture(spoken);
+        guide.move(c);
+        c.restore();
     }
     private void speaks(Canvas c, int what, RectF in) {
         guide.clear();
@@ -970,6 +1029,7 @@ final class DeckView extends View {
         if (o.equals("tab " + GUIDE) && !guide.ready()) return;
         if (o.startsWith("tab ")) {
             tab = o.charAt(4) - '0';
+            guide.finish();
             if (tab == GUIDE) guide.home();
             chosen = -1;
             chosenAt = 0;

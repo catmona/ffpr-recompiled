@@ -1,0 +1,318 @@
+package org.ffpr.android;
+
+import android.animation.ValueAnimator;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.Typeface;
+import android.text.TextPaint;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+
+/**
+ * The movements of the guide, in steps as the games have them. Something was found: first the drawings of what was there change (a chest opens, a line is ticked
+ * off, a mark on the map closes), then the page says it the new way and the numbers turn. What moves is noted when a page is drawn and then drawn over it, so
+ * that the page itself is not laid out in every frame, and nothing is made in one.
+ */
+final class GuideMoves {
+    /** In thousandths of a second: a step of a drawing, a step of a number, and how long a number stays gold. */
+    static final int BEAT = 60, TURN = 50, GLOW = 200;
+    static final int MARK = 7 * BEAT, REEL = 4 * TURN;
+    /** When many things change at once, so many begin one after the other, a beat apart, and the others with the last of them. */
+    private static final int ONE_BY_ONE = 4;
+    static final int CHEST = 0, HIDDEN = 1;
+
+    private static final String LIT = GuideArt.OPENED.replace('n', 'L').replace('t', 'n').replace('M', 'B'), AJAR = ajar(1), WIDE = ajar(2),
+            FLARE = GuideArt.GLINT.replace('L', 'w').replace('G', 'L');
+    static final String GLEAM = """
+            ...k...
+            ..kLk..
+            .kLwLk.
+            kLwwwLk
+            .kLwLk.
+            ..kLk..
+            ...k...""";
+    /** The chest with its lid lifted by so many squares, and light between it and the box. */
+    private static String ajar(int squares) {
+        String[] row = GuideArt.CHEST.split("\n");
+        StringBuilder to = new StringBuilder();
+        for (int i = 0; i < row.length; i++) {
+            if (i == 6) for (int j = 0; j < squares; j++) to.append("nLLLLwwwwwwLLLLn\n");
+            to.append(row[i]).append(i + 1 < row.length ? "\n" : "");
+        }
+        return to.toString();
+    }
+
+    private long since;
+    private int length;
+    private boolean turned, turns;
+    /** How many chests and hidden things of this place were found at this moment. */
+    final int[] taken = new int[2];
+    /** The lines that are done, and the things on the maps that are taken: the page that is still shown has them. */
+    private final Set<String> done = new HashSet<>();
+    private final List<Guide.Spot> gone = new ArrayList<>();
+
+    /** What the same place says before and after: whether something in it was found or done, by playing and not by loading a save. */
+    boolean begin(Guide.Screen was, Guide.Screen now) {
+        if (!ValueAnimator.areAnimatorsEnabled() || !was.ready || !now.ready || was.load != now.load || was.area != now.area) return false;
+        int chests = now.found - was.found, hidden = now.hiddenFound - was.hiddenFound;
+        if (chests < 0 || hidden < 0 || was.all != now.all || was.hiddenAll != now.hiddenAll) return false;
+        Set<String> still = new HashSet<>();
+        for (Guide.Line l : now.lines) still.add(l.id);
+        done.clear();
+        for (Guide.Line l : was.lines) if (l.id != null && !still.contains(l.id)) done.add(l.id);
+        if (chests + hidden == 0) return false;             // (a line can also go because the story goes on: nothing was done then)
+        taken[CHEST] = chests;
+        taken[HIDDEN] = hidden;
+        gone.clear();
+        missing(was.spots, now.spots);
+        missing(was.hiddenSpots, now.hiddenSpots);
+        turns = !still.equals(ids(was)) || (was.left > 0) != (now.left > 0) || (was.hiddenLeft > 0) != (now.hiddenLeft > 0) || was.last != now.last;
+        since = Motion.now();
+        length = MARK + BEAT * (Math.min(ONE_BY_ONE, Math.max(chests + hidden, done.size())) - 1);
+        turned = false;
+        said.clear();
+        return true;
+    }
+    private static Set<String> ids(Guide.Screen s) {
+        Set<String> to = new HashSet<>();
+        for (Guide.Line l : s.lines) to.add(l.id);
+        return to;
+    }
+    private void missing(List<Guide.Spot> was, List<Guide.Spot> now) {
+        for (Guide.Spot i : was) {
+            boolean there = false;
+            for (Guide.Spot j : now) there |= i.map == j.map && i.flag == j.flag && i.x == j.x && i.y == j.y;
+            if (!there) gone.add(i);
+        }
+    }
+    /** Nothing moves any more. */
+    void stop() {
+        since = 0;
+        turned = false;
+        taken[CHEST] = taken[HIDDEN] = 0;
+        done.clear();
+        gone.clear();
+        said.clear();
+        page.all = last.all = 0;
+    }
+    private int at() { return (int) (Motion.now() - since); }
+    boolean moving() { return since != 0; }
+    /** The first part: the page is still the one before, and what was found changes on it. */
+    boolean marking() { return since != 0 && !turned; }
+    boolean marked() { return at() >= length; }
+    /** The page says it the new way from here on. */
+    void turn() {
+        turned = true;
+        Page p = last;
+        last = page;
+        page = p;
+        page.all = 0;
+        taken[CHEST] = taken[HIDDEN] = 0;
+        gone.clear();
+        done.clear();
+    }
+    boolean over() { return at() >= length + REEL + GLOW; }
+    /** How far down the new page has come over the one before; 1: nothing but numbers is another there, and they turn by themselves. */
+    float come() { return since == 0 || !turned || !turns ? 1 : Math.min(DOWN, (at() - length) / TURN + 1) / (float) DOWN; }
+    private static final int DOWN = 5;
+
+    boolean isDone(String id) { return marking() && id != null && done.contains(id); }
+    /** Its number among those that are taken; -1: it is still there. */
+    int isGone(Guide.Spot s) { return marking() ? gone.indexOf(s) : -1; }
+
+    // ---- what moves on the page that was drawn last ----
+
+    private static final int OPENS = 0, TICKS = 1, STRIKES = 2, TURNS = 3;
+    private static final class Mover { int what, order, color; float x, y, k, size, high, wide, wasWide, base; boolean hides, stays, bold; String art, was, now; }
+    private static final class Page { final List<Mover> movers = new ArrayList<>(); int all; float ox, oy, s = 1, clip; }
+    private Page page = new Page(), last = new Page();
+
+    void page(float ox, float oy, float s) {
+        page.ox = ox;
+        page.oy = oy;
+        page.s = s;
+        page.clip = 0;
+    }
+    void clip(float top) { page.clip = top; }
+    void clear() { page.all = 0; }
+    private Mover next(int what, int order) {
+        if (page.all == page.movers.size()) page.movers.add(new Mover());
+        Mover m = page.movers.get(page.all++);
+        m.what = what;
+        m.order = Math.min(order, ONE_BY_ONE - 1);
+        return m;
+    }
+    /** A chest or a hidden thing whose drawing is there; stays: more of them are left, and the drawing stands for all. */
+    void opens(boolean hides, int order, float k, float x, float y, boolean stays) {
+        Mover m = next(OPENS, order);
+        m.hides = hides;
+        m.k = k;
+        m.x = x;
+        m.y = y;
+        m.stays = stays;
+    }
+    void ticks(String art, int order, float k, float x, float y) {
+        Mover m = next(TICKS, order);
+        m.art = art;
+        m.k = k;
+        m.x = x;
+        m.y = y;
+    }
+    void strikes(int order, float x, float y, float wide) {
+        Mover m = next(STRIKES, order);
+        m.x = x;
+        m.y = y;
+        m.wide = wide;
+    }
+
+    /** Where the words with numbers in them stood on the page before. */
+    private static final class Said { float x, y; int align; String text; }
+    private final List<Said> said = new ArrayList<>();
+    static boolean numbered(String t) {
+        for (int i = 0; i < t.length(); i++) if (Character.isDigit(t.charAt(i))) return true;
+        return false;
+    }
+    /** A text that is about to be written, its left side at l: true when its number turns and it is written here. */
+    boolean writes(String t, float x, float y, int align, float l, float base, float high, float size, int color, boolean bold, TextPaint pen) {
+        if (since == 0 || !numbered(t)) return false;
+        if (!turned) {
+            Said i = new Said();
+            i.x = x;
+            i.y = y;
+            i.align = align;
+            i.text = t;
+            said.add(i);
+            return false;
+        }
+        String was = null;
+        for (Said i : said) if (i.align == align && Math.abs(i.x - x) < 2 && Math.abs(i.y - y) < 2) was = i.text;
+        if (was == null) return false;
+        int a = 0, b = 0;
+        while (true) {                                      // the first number that is another one
+            while (a < was.length() && !Character.isDigit(was.charAt(a))) a++;
+            while (b < t.length() && !Character.isDigit(t.charAt(b))) b++;
+            if (a == was.length() || b == t.length()) return false;
+            int c = end(was, a), d = end(t, b);
+            String from = was.substring(a, c), to = t.substring(b, d);
+            if (from.equals(to)) { a = c; b = d; continue; }
+            Mover m = next(TURNS, 0);
+            m.art = t.substring(0, b);
+            m.was = from;
+            m.now = to;
+            m.x = l + (b > 0 ? pen.measureText(t, 0, b) : 0);
+            m.wide = pen.measureText(to);
+            m.wasWide = pen.measureText(from);
+            m.k = l;
+            m.y = y;
+            m.base = base;
+            m.high = high;
+            m.size = size;
+            m.color = color;
+            m.bold = bold;
+            m.hides = false;
+            rest = t.substring(d);
+            return true;
+        }
+    }
+    /** What stands behind the number of the text that writes() has just taken. */
+    String rest = "";
+    float restAt() { Mover m = page.movers.get(page.all - 1); return m.x + m.wide; }
+    String first() { return page.movers.get(page.all - 1).art; }
+    private static int end(String t, int i) {
+        while (i < t.length() && (Character.isDigit(t.charAt(i)) || i + 1 < t.length() && !Character.isWhitespace(t.charAt(i)) && t.charAt(i) != '\u00a0' && !Character.isLetter(t.charAt(i)) && Character.isDigit(t.charAt(i + 1)))) i++;
+        return i;
+    }
+
+    private final TextPaint pen = new TextPaint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG | Paint.LINEAR_TEXT_FLAG);
+    private final Paint fill = new Paint();
+    private final Typeface plain, strong;
+    GuideMoves(Typeface plain, Typeface strong) {
+        this.plain = plain;
+        this.strong = strong;
+        pen.setFontFeatureSettings("tnum");
+    }
+
+    /** Over the page: what moves on it, as far as it has come. */
+    void draw(Canvas c) { draw(c, page, at()); }
+    /** The same over the page before, on which all of it has happened. */
+    void drawBefore(Canvas c) { draw(c, last, length); }
+    private void draw(Canvas c, Page p, int at) {
+        if (since == 0 || p.all == 0) return;
+        c.save();
+        c.translate(p.ox, p.oy);
+        c.scale(p.s, p.s);
+        if (p.clip > 0) c.clipRect(-10, p.clip, 9999, 9999);
+        for (int i = 0; i < p.all; i++) {
+            Mover m = p.movers.get(i);
+            int beat = Math.max(0, at / BEAT - m.order);
+            switch (m.what) {
+            case OPENS: opening(c, m.hides, beat, m.k, m.x, m.y, m.stays); break;
+            case TICKS: ticking(c, m, beat); break;
+            case STRIKES:
+                fill.setColor(DeckView.GOLD);
+                c.drawRect(m.x, m.y - 2, m.x + m.wide * Math.min(4, beat) / 4, m.y + 2, fill);
+                break;
+            default: turning(c, m, (at - length) / TURN, at - length >= REEL + GLOW);
+            }
+        }
+        c.restore();
+    }
+    /** From its first beat to the last, where it is as the next page has it. */
+    private static void opening(Canvas c, boolean hides, int beat, float k, float x, float y, boolean stays) {
+        if (hides) {
+            boolean flares = beat == 1 || beat == 2 || beat == 4;
+            GuideArt.draw(c, beat >= 5 && !stays ? GuideArt.TAKEN : flares ? FLARE : GuideArt.GLINT, k, x, y, 1);
+            if (beat == 2 || beat == 3 || beat == 4) gleam(c, k, x + 6.5f * k, y + (2 - beat) * k);
+            return;
+        }
+        if (beat == 0) GuideArt.draw(c, GuideArt.CHEST, k, x, y, 1);
+        else if (beat < 3) GuideArt.draw(c, beat == 1 ? AJAR : WIDE, k, x, y - beat * k, 1);
+        else if (beat < 6) GuideArt.draw(c, LIT, k, x, y, 1);
+        else GuideArt.draw(c, stays ? GuideArt.CHEST : GuideArt.OPENED, k, x, y, 1);
+        if (beat >= 3 && beat < 6) gleam(c, k, x + 8 * k, y + (5 - 2 * beat + 4) * k);
+    }
+    private static void gleam(Canvas c, float k, float x, float y) { GuideArt.draw(c, GLEAM, k, x - 3.5f * k, y - 3.5f * k, 1); }
+    private static void ticking(Canvas c, Mover m, int beat) {
+        if (beat < 2) GuideArt.draw(c, m.art, m.k, m.x, m.y, 1);
+        if (beat < 1) return;
+        float k = m.k * (beat == 1 ? 0.6f : beat == 2 ? 1.4f : 1), w = GuideArt.width(GuideArt.CHECK) * k, h = 10 * k;
+        GuideArt.draw(c, GuideArt.CHECK, k, m.x + GuideArt.width(m.art) * m.k / 2 - w / 2, m.y + GuideArt.height(m.art) * m.k / 2 - h / 2, 1);
+    }
+    /** The old number goes up and out, the new one comes from below. */
+    private void turning(Canvas c, Mover m, int step, boolean still) {
+        pen.setTypeface(m.bold ? strong : plain);
+        pen.setTextSize(m.size);
+        pen.setColor(still ? m.color : DeckView.GOLD);
+        float wide = Math.max(m.wide, m.wasWide), way = m.high * 0.8f;
+        c.save();
+        c.clipRect(m.x - 2, m.base - 0.78f * m.size, m.x + wide + 2, m.base + 0.1f * m.size);
+        int k = Math.max(0, Math.min(4, step + 1));
+        if (k < 4) c.drawText(m.was, m.x, m.base - way * k / 4, pen);
+        c.drawText(m.now, m.x, m.base + way * (4 - k) / 4, pen);
+        c.restore();
+    }
+
+    /** A mark on the map that closes around what was found: the corners draw together, it opens, and four sparks fly off. Returns how far out the corners still are, 0: they are gone. */
+    float mark(Canvas c, boolean hides, int order, float x, float y, float r, float k) {
+        int beat = Math.max(0, at() / BEAT - Math.min(order, ONE_BY_ONE - 1));
+        float w = 16 * k, h = 13 * k, l = Math.round(x - w / 2), t = Math.round(y - h / 2);
+        if (beat < 6) GuideArt.draw(c, beat < 2 ? hides ? GuideArt.GLINT : GuideArt.CHEST : beat < 4 ? hides ? FLARE : LIT : hides ? GuideArt.TAKEN : GuideArt.OPENED, k, l, t, 1);
+        if (beat >= 4 && beat < 7) {
+            float d = r * (beat - 3) * 0.45f, a = Math.max(5, r * 0.2f) * (beat == 6 ? 0.7f : 1);
+            for (int i = 0; i < 4; i++) {
+                float sx = x + (i % 2 == 0 ? d : -d), sy = y + (i < 2 ? d : -d);
+                fill.setColor(DARK);
+                c.drawRect(sx - a / 2 - 2, sy - a / 2 - 2, sx + a / 2 + 2, sy + a / 2 + 2, fill);
+                fill.setColor(DeckView.GOLD);
+                c.drawRect(sx - a / 2, sy - a / 2, sx + a / 2, sy + a / 2, fill);
+            }
+        }
+        return beat == 0 ? 1.2f * r : beat == 1 ? 0.8f * r : beat == 2 ? 0.55f * r : 0;
+    }
+    private static final int DARK = Color.rgb(26, 15, 2);
+}

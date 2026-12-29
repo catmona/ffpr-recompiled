@@ -352,6 +352,8 @@
     <string name="guide_goal_of">of %1$s</string>
     <string name="guide_goal_of_app">of %1$s counted here</string>
     <string name="guide_earned">Earned</string>
+    <string name="guide_reached">Goal reached</string>
+    <string name="guide_reached_more">%1$s, and %2$d more</string>
     <string name="guide_not_yet">Not yet</string>
     <string name="guide_settings">Guide settings</string>
     <string name="guide_how_much">How much to show</string>
