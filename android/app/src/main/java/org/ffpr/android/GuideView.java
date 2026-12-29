@@ -43,8 +43,8 @@ final class GuideView {
     private static final int XL = 0, M = 1, S = 2, LEAST = 3;
     private static final int[][] SIZE = { { 72, 48, 38, 38 }, { 84, 58, 48, 38 } }, HIGH = { { 84, 58, 48, 48 }, { 98, 70, 58, 48 } };
     private static final float SIDE = 46, BORDER = 3.78f, TITLE = 124, WELL = 170, LOW = 140, FOOT = 130, EDGE = 24;
-    private static final int INK = DeckView.INK, DIM = DeckView.DIM, GOLD = DeckView.GOLD, DARK = DeckView.BOTTOM,
-            SOFT = Color.argb(33, 255, 255, 255), DEEP = Color.argb(128, 5, 8, 44), RIM = Color.argb(153, 160, 176, 224), ROAD = Color.rgb(214, 176, 92), NIGHT = Color.rgb(6, 9, 48);
+    private static final int INK = DeckView.INK, GOLD = DeckView.GOLD, SOFT = Color.argb(33, 255, 255, 255), ROAD = Color.rgb(214, 176, 92);
+    private final int DIM = DeckView.DIM, DARK = DeckView.BOTTOM, DEEP = DeckView.own(Color.argb(128, 5, 8, 44)), RIM = DeckView.own(Color.argb(153, 160, 176, 224)), NIGHT = DeckView.own(Color.rgb(6, 9, 48));
 
     int level = HINTS;
     boolean notice = true, large;
@@ -1378,9 +1378,9 @@ final class GuideView {
         for (float x = 440; x < w; x += 8) {
             float t = Math.round(Math.max(y - 80, y - 6 + 22 * Math.sin(x / 90) + 12 * Math.sin(x / 31) - (x - 440) / 14 + Math.max(0, (560 - x) * 2.2)) / 4) * 4;
             if (t >= end) continue;
-            fill.setColor(Color.argb(87, 70, 112, 214));
+            fill.setColor(DeckView.own(Color.argb(87, 70, 112, 214)));
             c.drawRect(x, t, x + 8, end, fill);
-            fill.setColor(Color.argb(140, 174, 187, 236));
+            fill.setColor(DeckView.own(Color.argb(140, 174, 187, 236)));
             c.drawRect(x, t, x + 8, t + 4, fill);
         }
         c.restore();
@@ -1566,7 +1566,7 @@ final class GuideView {
         int n = (int) ((w - 2 * SIDE + 10) / 22), on = Math.min(n - 1, Math.round(n * Math.min(1, part)));
         for (int i = 0; i < n; i++) {
             float x = SIDE + i * 22, is = i < on ? 11 : 9;
-            fill.setColor(i < on ? ROAD : Color.argb(107, 160, 176, 224));
+            fill.setColor(i < on ? ROAD : DeckView.own(Color.argb(107, 160, 176, 224)));
             if (i != on) c.drawRect(x, y, x + is, y + is, fill);
         }
         art(GuideArt.FLAG, 2, SIDE + on * 22 - 4, y - 16);
@@ -1631,9 +1631,9 @@ final class GuideView {
         path.moveTo(x + p[0], y + p[1]);
         for (int i = 2; i < p.length; i += 2) path.lineTo(x + p[i], y + p[i + 1]);
         path.close();
-        fill.setColor(Color.rgb(56, 72, 156));
+        fill.setColor(DeckView.own(Color.rgb(56, 72, 156)));
         c.drawPath(path, fill);
-        line.setColor(Color.rgb(130, 150, 214));
+        line.setColor(DeckView.own(Color.rgb(130, 150, 214)));
         line.setStrokeWidth(7);
         c.drawPath(path, line);
         artAt(GuideArt.CHEST, 3, x + 154, y + 58, 1);

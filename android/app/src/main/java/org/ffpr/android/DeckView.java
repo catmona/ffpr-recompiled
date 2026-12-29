@@ -52,8 +52,26 @@ final class DeckView extends View {
 
     private static final int MAP = 0, ITEMS = 1, KEYS = 2, HELPS = 3, HIDE = 4, GUIDE = 5, FOES = -1;
     private static final int[] TABS = { MAP, ITEMS, KEYS, HELPS, HIDE }, GUIDED = { MAP, GUIDE, ITEMS, KEYS, HELPS, HIDE };
-    static final int TOP = Color.rgb(34, 48, 150), BOTTOM = Color.rgb(8, 12, 64), EDGE = Color.rgb(214, 220, 240), INK = Color.WHITE, DIM = Color.rgb(160, 176, 224),
-            GOLD = Color.rgb(255, 214, 110), GREEN = Color.rgb(112, 222, 126), BLUE = Color.rgb(112, 172, 255), RED = Color.rgb(255, 104, 96), SHADE = Color.argb(70, 255, 255, 255);
+    static final int INK = Color.WHITE, GOLD = Color.rgb(255, 214, 110), GREEN = Color.rgb(112, 222, 126), BLUE = Color.rgb(112, 172, 255), SHADE = Color.argb(70, 255, 255, 255);
+    /** What is blue as the windows of the games, and takes the colour that the player chose for them. */
+    static int TOP, BOTTOM, EDGE, DIM, RED;
+    private static int tint;
+    static { dress(""); }
+    /** Before a view is made: look is one of Looks.IDS. */
+    static void dress(String look) {
+        tint = Looks.tint(look);
+        TOP = own(Color.rgb(34, 48, 150));
+        BOTTOM = own(Color.rgb(8, 12, 64));
+        EDGE = own(Color.rgb(214, 220, 240));
+        DIM = own(Color.rgb(160, 176, 224));
+        int light = 0;
+        do RED = Color.rgb(255, 104 + light, 96 + light); while (tint != 0 && contrast(RED, TOP) < 4.5f && ++light < 100);
+        GuideArt.forget();
+        GuideScene.forget();
+    }
+    static float contrast(int light, int dark) { return (Color.luminance(light) + 0.05f) / (Color.luminance(dark) + 0.05f); }
+    /** A blue of the panel in the colour of the windows, as light on it and as dark as it was. */
+    static int own(int blue) { return Looks.tinted(blue, tint, (blue & 255) >= 200); }
     private static final int[] NAMES = { R.string.deck_map, R.string.deck_items, R.string.deck_keys, R.string.deck_helps, R.string.deck_hide, R.string.deck_guide };
     private static final float[] RATES = { 0, 0.5f, 1, 2, 4 };
     private static final String[] RATE = { "0", "0.5", "1", "2", "4" }, RATE_WORD = { "x0", "x0.5", "x1", "x2", "x4" }, YES_NO = { "1", "0" }, TOLD = { "0", "1", "2" };
@@ -855,7 +873,7 @@ final class DeckView extends View {
         for (int n = 0; n < here.icons.size(); n++) {
             DeckState.Icon i = here.icons.get(n);
             float sx = (i.x - left) * zoom, sy = (i.y - top) * zoom;
-            fill.setColor(Color.argb(216, 10, 14, 60));
+            fill.setColor(own(Color.argb(216, 10, 14, 60)));
             c.drawCircle(sx, sy, 2.5f * u, fill);
             line.setColor(EDGE);
             line.setStrokeWidth(0.2f * u);
@@ -902,7 +920,7 @@ final class DeckView extends View {
     private void drawTown(Canvas c, float fw, float fh) {
         tmp.set(2 * u, fh - 10 * u, fw - 2 * u, fh - 2 * u);
         float k = appear(townAt);
-        fill.setColor(Motion.faded(Color.argb(225, 8, 12, 64), k));
+        fill.setColor(Motion.faded(own(Color.argb(225, 8, 12, 64)), k));
         c.drawRoundRect(tmp, u, u, fill);
         write(c, town.visited ? town.name : "???", fw / 2, fh - 4.6f * u, 4 * u, Motion.faded(GOLD, k), true, 0, fw - 8 * u);
     }

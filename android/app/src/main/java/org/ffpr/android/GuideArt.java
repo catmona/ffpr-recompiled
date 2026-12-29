@@ -12,6 +12,8 @@ import java.util.Map;
 /** The little drawings of the second screen, one letter for each square. All of them are our own. */
 final class GuideArt {
     private static final String INKS = "nkmdAusSgWRGLqBbwtM";
+    /** The one blue that is not the window's: that of water and of the enemies of the sea. */
+    private static final int BLUE = INKS.indexOf('u');
     private static final int[] COLORS = { 0x0a0e44, 0x060930, 0x26357e, 0x4a5fbc, 0x6fdc7e, 0x70acff, 0x7489d8, 0xaebbec, 0xb9812c,
             0xdce3fa, 0xff6860, 0xffd66e, 0xfff0be, 0xc9862f, 0xa5622e, 0x6e3b1c, 0xffffff, 0x8296d6, 0x2e3f9a };
 
@@ -857,6 +859,8 @@ final class GuideArt {
     }
     private static char ink(String art, int x, int y) { return x < 0 || y < 0 || x >= width(art) || y >= height(art) ? '.' : art.charAt(y * (width(art) + 1) + x); }
 
+    /** The colours are others from now on. */
+    static void forget() { made.clear(); }
     /** With its top left corner at x, y; every square of it is k wide. */
     static void draw(Canvas c, String art, float k, float x, float y, float strength) {
         Bitmap b = made.get(art);
@@ -871,7 +875,7 @@ final class GuideArt {
         int[] px = new int[w * h];
         for (int i = 0; i < px.length; i++) {
             int ink = INKS.indexOf(art.charAt(i / w * (w + 1) + i % w));
-            px[i] = ink < 0 ? Color.TRANSPARENT : 0xff000000 | COLORS[ink];
+            px[i] = ink < 0 ? Color.TRANSPARENT : 0xff000000 | (ink == BLUE ? COLORS[ink] : DeckView.own(COLORS[ink]));
         }
         return Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888);
     }

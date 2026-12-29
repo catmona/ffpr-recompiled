@@ -432,6 +432,7 @@ public class GameActivity extends SDLActivity {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        DeckView.dress(getSharedPreferences(Launcher.PREFS, MODE_PRIVATE).getString(Looks.PREF_LOOK, ""));
         if (mSurface == null) return;
         running = getIntent().getStringExtra(EXTRA_NAME);
         autosave = getSharedPreferences(Launcher.PREFS, MODE_PRIVATE).getBoolean(Launcher.PREF_AUTOSAVE, false);
