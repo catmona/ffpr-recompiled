@@ -28,7 +28,8 @@ MG uint64_t method_of(CPU *c, uint64_t klass, const char *name, int n)
     API(class_get_method_from_name);
     return klass ? w64_call(c, f_class_get_method_from_name, 3, klass, PTR(name), (uint64_t)(int64_t)n) : 0;
 }
-/* The method with n parameters whose parameter number <at> is of that type: the count does not tell them apart. */
+/* The method with n parameters whose parameter number <at> is of that type, by its whole name or the end of it after a dot: the count does not
+ * tell them apart. */
 MG uint64_t method_taking(CPU *c, uint64_t klass, const char *name, int n, int at, const char *type)
 {
     API(class_get_methods); API(method_get_name); API(method_get_param_count); API(method_get_param); API(type_get_name); API(free);
@@ -36,7 +37,8 @@ MG uint64_t method_taking(CPU *c, uint64_t klass, const char *name, int n, int a
     while (klass && (m = w64_call(c, f_class_get_methods, 2, klass, PTR(&it)))) {
         if ((int)w64_call(c, f_method_get_param_count, 1, m) != n || strcmp((const char *)(uintptr_t)w64_call(c, f_method_get_name, 1, m), name)) continue;
         uint64_t t = w64_call(c, f_type_get_name, 1, w64_call(c, f_method_get_param, 2, m, (uint64_t)at));
-        int same = t && !strcmp((const char *)(uintptr_t)t, type);
+        const char *is = t ? (const char *)(uintptr_t)t : ""; size_t long_is = strlen(is), long_type = strlen(type);
+        int same = long_is >= long_type && !strcmp(is + long_is - long_type, type) && (long_is == long_type || strchr("./+", is[long_is - long_type - 1]));
         if (t) w64_call(c, f_free, 1, t);
         if (same) return m;
     }
