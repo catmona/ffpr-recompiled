@@ -5,6 +5,7 @@ import android.graphics.Paint;
 import android.graphics.RectF;
 import android.text.TextPaint;
 import android.text.TextUtils;
+import android.util.Log;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -142,8 +143,20 @@ final class TurnStrip {
         return pen.measureText(n > 9 ? "+00" : "+0");
     }
 
+    /** The same, but when it cannot be drawn it is off until the next start, and the name of the place stands there again. */
+    boolean shown(Canvas c, DeckState now, float x, float base, float wide, float unit) {
+        if (off) return false;
+        int saved = c.getSaveCount();
+        try { return draw(c, now, x, base, wide, unit); } catch (RuntimeException e) {
+            Log.w(Deck.TAG, "who acts next is off, it cannot be drawn: " + e);
+            c.restoreToCount(saved);
+            off = true;
+            moving = false;
+            return false;
+        }
+    }
     /** Draws it from x on, not wider than that; base: where its names stand. False: nothing is to be said, and nothing was drawn. Whether something moves is asked after it. */
-    boolean draw(Canvas c, DeckState now, float x, float base, float wide, float unit) {
+    private boolean draw(Canvas c, DeckState now, float x, float base, float wide, float unit) {
         moving = false;
         if (now != of || wide != room || unit != u) take(now, wide, unit);
         for (int i = going.size() - 1; i >= 0; i--) if (Motion.part(going.get(i).goes, Motion.APPEAR) >= 1) spare.add(going.remove(i));
@@ -178,6 +191,7 @@ final class TurnStrip {
         return true;
     }
     boolean moving;
+    private boolean off;
     private void one(Canvas c, Place p, float x, float base, float much) {
         int color = p.state == DeckState.Turn.ACTS ? DeckView.GOLD : p.state == DeckState.Turn.WAITS && p.fill < 100 ? DeckView.DIM : DeckView.INK;
         pen.setTypeface(view.strong);
