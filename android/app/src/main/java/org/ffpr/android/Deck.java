@@ -40,7 +40,7 @@ final class Deck implements DisplayManager.DisplayListener {
     private Handler reader;
     private boolean front, hidden;
     /** Whether the player wants the guide too; without it neither the reader nor the game does anything for it. */
-    private boolean guided, oneMap, mapped;
+    private boolean guided, oneMap, order, mapped;
     /** Here and not in the reader: hiding the panel and showing it again is no reason to say the same twice. */
     private final Guide.Call call = new Guide.Call();
 
@@ -133,12 +133,13 @@ final class Deck implements DisplayManager.DisplayListener {
         reader = new Handler(thread.getLooper());
         reader.post(new Reader(activity, v, reader, guided, call));
         oneMap = activity.getSharedPreferences(Launcher.PREFS, Context.MODE_PRIVATE).getBoolean(Launcher.PREF_ONE_MAP, false);
+        order = activity.getSharedPreferences(Launcher.PREFS, Context.MODE_PRIVATE).getBoolean(Launcher.PREF_ORDER, false);
         mapped = true;
         want(false);
         Log.i(TAG, "second screen: " + d.getName());
     }
 
-    private void want(boolean items) { nativeWant(1 | (items ? 2 : 0) | (guided ? 4 : 0) | (oneMap && mapped ? 8 : 0) | (view.tells() ? 16 : 0)); }
+    private void want(boolean items) { nativeWant(1 | (items ? 2 : 0) | (guided ? 4 : 0) | (oneMap && mapped ? 8 : 0) | (view.tells() ? 16 : 0) | (order ? 32 : 0)); }
     private void remove() {
         nativeWant(0);
         thread.quit();

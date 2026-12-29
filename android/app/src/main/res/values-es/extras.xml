@@ -69,6 +69,8 @@
     <string name="extras_words_what">En gris las ya probadas.</string>
     <string name="extras_map">Un solo mapa</string>
     <string name="extras_map_what">Con la segunda pantalla.</string>
+    <string name="extras_order">Quién actúa después</string>
+    <string name="extras_order_what">Con la segunda pantalla.</string>
     <string name="extras_wait">Combate en pausa</string>
     <string name="extras_wait_what">De IV a VI: espera a que elijas.</string>
     <string name="extras_lacks">No con esta versión de %1$s.</string>
@@ -96,5 +98,6 @@
     <string name="extras_run_tell">B también corre en el mapa del mundo. Si el juego está en correr siempre, B camina.</string>
     <string name="extras_words_tell">En Final Fantasy II, las palabras y los objetos que ya has probado con alguien salen en gris.</string>
     <string name="extras_map_tell">El mapa pequeño del juego se quita mientras la segunda pantalla enseña el suyo. El botón del propio juego lo trae de vuelta.</string>
+    <string name="extras_order_tell">En un combate, la parte de arriba de la segunda pantalla dice quién actúa ahora y quién va después. Por turnos, en cuanto todos han elegido. Con barras de tiempo, enseña lo llena que está cada una.</string>
     <string name="extras_logos_tell">El juego pasa los logotipos de las empresas y va directo a su título.</string>
 </resources>

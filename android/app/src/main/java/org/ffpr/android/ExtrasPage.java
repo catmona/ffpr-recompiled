@@ -44,6 +44,7 @@ final class ExtrasPage extends Page {
         new Line(1, "show", Speed.PREF_SHOW, SHOW, GuideArt.CHEST, R.string.extras_show, R.string.extras_show_what, 0),
         new Line(1, "words", Launcher.PREF_WORDS, TELL, GuideArt.PERSON, R.string.extras_words, R.string.extras_words_what, R.string.extras_words_tell),
         new Line(1, "map", Launcher.PREF_ONE_MAP, TELL, PageArt.DUO, R.string.extras_map, R.string.extras_map_what, R.string.extras_map_tell),
+        new Line(1, "order", Launcher.PREF_ORDER, TELL, PageArt.ORDER, R.string.extras_order, R.string.extras_order_what, R.string.extras_order_tell),
         new Line(2, "logos", Launcher.PREF_LOGOS, TELL, PageArt.PAST, R.string.extras_logos, R.string.extras_logos_what, R.string.extras_logos_tell),
         new Line(2, "looks", null, LOOKS, PageArt.LOOKS, R.string.extras_looks, R.string.extras_looks_what, 0),
         new Line(2, "packs", null, PACKS, PageArt.FOLDER, R.string.extras_packs, R.string.extras_packs_what, 0),

@@ -16,7 +16,7 @@ static pthread_mutex_t g_mu = PTHREAD_MUTEX_INITIALIZER;
 static text_t g_out[2];
 static struct { int id, w, h; uint32_t *px; } g_pic;         /* 0xAARRGGBB, from the top */
 static char g_do[16][48]; static int g_ndo;
-static volatile int g_want;                                  /* 1 = there is a panel; 2 = it shows the items; 16 = it tells what the bestiary knows of the enemies */
+static volatile int g_want;                                  /* 1 = there is a panel; 2 = it shows the items; 16 = it tells what the bestiary knows of the enemies; 32 = who acts next */
 
 void w64_deck_want(int want) { g_want = want; }
 void w64_deck_do(const char *what)
@@ -442,6 +442,46 @@ static void foes(void)
     }
     put("]");
 }
+/* Who acts next: [whose, which act, is it an enemy, its place among them or the number of the character, 2 = acts now, 1 = has chosen, 0 = waits, how full its gauge is].
+ * The game itself has one queue for the six, with rounds and with gauges, and takes the acts from its head; with rounds it is filled when everybody has chosen.
+ * What comes in between (a counter) has a queue of its own, and is only told when it is there. */
+enum { WAITS, CHOSEN, ACTS };
+static void turn(uint64_t all[2], uint64_t who, uint64_t act, int how, int full, uint64_t *had, int *k)
+{
+    int foe = -1, place = -1;
+    for (int side = 0; side < 2 && foe < 0; side++)
+        for (int i = 0, at_place = 0, n = all[side] ? (int)rd32(all[side] + 24) : 0; i < n && i < 16; i++) {
+            uint64_t u = at(all[side], i), par = quick(quick(u, "get_BattleUnitDataInfo"), "get_Parameter");
+            if (!par) continue;
+            if (u == who && num(par, "get_CurrentHP") > 0) { foe = side; place = side ? at_place : num(quick(u, "get_ownedCharacterData"), "get_Id"); }
+            at_place++;
+        }
+    if (foe < 0 || *k >= 32) return;
+    if (how == WAITS) for (int i = 0; i < *k; i++) if (had[i] == who) return;
+    put("%s[%llu,%llu,%d,%d,%d,%d]", *k ? "," : "", (unsigned long long)who, (unsigned long long)act, foe, place, how, full);
+    had[(*k)++] = who;
+}
+static int g_runs;                                            /* the gauges of this battle have begun to run: before that the game has not said who was surprised */
+static void order(void)
+{
+    uint64_t battle = ask("Last.Battle", "BattlePlugManager", "Instance", 0, NULL), acts = quick(battle, "get_BattleActExection"), goes = quick(battle, "get_BattleProgress"), it, had[32];
+    uint64_t stack = fld(acts, "battleActDataStack"), now = quick(acts, "get_InStagingBattleActData"), all[2] = { get(battle, "GetPlayerUnits"), get(battle, "GetEnemyUnits") };
+    int n = stack ? list(stack, &it) : 0, k = 0;
+    if (!stack) return;
+    put(",\"line\":[");
+    if (now) turn(all, quick(now, "get_AttackUnitData"), now, ACTS, 100, had, &k);
+    for (int i = 0; i < n && i < 32; i++) turn(all, quick(at(it, i), "get_AttackUnitData"), at(it, i), CHOSEN, 100, had, &k);
+    g_runs |= flag(goes, "get_isEnabled");
+    if (g_runs && strstr(class_name(C, class_of_object(C, goes)), "ATB")) {
+        /* WHY: an entry of a Dictionary<BattleUnitData, float> is { hash, next, key, value }, 24 bytes. */
+        uint64_t d = fld(goes, "gaugeStatusDictionary"), e = fld(d, "entries");
+        for (int i = 0, m = e ? (int)(uint32_t)fld(d, "count") : 0; i < m && i < 64; i++, e += 24) {
+            uint32_t v = rd32(e + 48); float full; memcpy(&full, &v, 4);
+            if ((int)rd32(e + 32) >= 0) turn(all, rd64(e + 40), 0, WAITS, full >= 100 ? 100 : full > 0 ? (int)full : 0, had, &k);
+        }
+    }
+    put("]");
+}
 
 /* ---- the items: names and descriptions come a few at a time ---- */
 static int items(uint64_t ud, const char *key, const char *how)
@@ -729,7 +769,7 @@ void w64_deck_poll(CPU *c)
     static double sum, worst; static int turns;
 #ifdef W64_TOUR
     static const char *dir; static int first = 1;
-    if (first) { first = 0; if ((dir = getenv("W64_DECK"))) w64_deck_want(19); }
+    if (first) { first = 0; if ((dir = getenv("W64_DECK"))) w64_deck_want(51); }
 #endif
     if (!main_thread) main_thread = w64_thread_id();
     if (w64_thread_id() != main_thread || inside || !g_want) return;
@@ -771,6 +811,7 @@ void w64_deck_poll(CPU *c)
     if (fast > 0) put(",\"fast\":%.2g", (double)fast);
     if (ud) party(ud, state == GS_BATTLE);
     if (ud && state == GS_BATTLE) foes(); else no_foes();
+    if (!ud || state != GS_BATTLE) g_runs = 0; else if (g_want & 32) order();
     t3 = w64_now_ns();
     if (ud && state != GS_BATTLE && state != GS_MAP) map(ud, state);
     put("}");

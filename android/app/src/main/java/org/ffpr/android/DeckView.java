@@ -72,6 +72,8 @@ final class DeckView extends View {
     private final GestureDetector touch;
     private final GuideView guide;
     private final FoeSheet bestiary;
+    private final TurnStrip turns;
+    private boolean turning;                        // it is at the top, instead of the name of the place
     private volatile boolean guideFailed;           // the reader looks at it too
 
     private DeckState now = new DeckState(), here = new DeckState();     // here: the last one that said where the party is on the map that is shown
@@ -139,6 +141,7 @@ final class DeckView extends View {
         foesLife = prefs.getBoolean(PREF_FOES, true);
         tells = foesLife && prefs.getBoolean(PREF_BESTIARY, false);
         bestiary = new FoeSheet(this);
+        turns = new TurnStrip(this);
         scroller = new OverScroller(c);
         line.setStyle(Paint.Style.STROKE);
         guide = new GuideView(c, new GuideView.Listener() {
@@ -214,6 +217,7 @@ final class DeckView extends View {
         if (s.gil != now.gil || gil.isEmpty()) gil = thousands.format(s.gil);
         if (s.fast != now.fast) fast = s.fast > 0 ? Speed.say(s.fast) : null;
         if (s.seconds / 60 != now.seconds / 60 || clock.isEmpty()) clock = String.format(Locale.ROOT, "%d:%02d", s.seconds / 3600, s.seconds / 60 % 60);
+        if (!s.line.isEmpty() && s.foesAs.equals(now.foesAs)) s.foes = now.foes;      // (gauges change all the time: the sheet is only laid out again when it says something else)
         now = s;
     }
     /**
@@ -510,8 +514,12 @@ final class DeckView extends View {
         w += write(c, gil, head.right - pad - w - 0.8f * u, base, 4.2f * u, INK, false, 1, head.width());
         w += write(c, clock, head.right - pad - w - 4 * u, base, 4.2f * u, INK, false, 1, head.width());
         if (fast != null) w += 2.5f * u + write(c, fast, head.right - pad - w - 6.5f * u, base, 3.4f * u, DIM, true, 1, head.width());
+        boolean told = turns.draw(c, now, head.left + pad, base, head.width() - w - 12 * u, u);
+        busy |= turns.moving;
+        if (turning && !told) { titleAt = Motion.now(); lastTitle = ""; }
+        turning = told;
         float k = appear(titleAt);
-        write(c, k < 0.5f ? lastTitle : title, head.left + pad, base, 4.4f * u, Motion.faded(GOLD, Math.abs(2 * k - 1)), true, -1, head.width() - w - 12 * u);
+        if (!told) write(c, k < 0.5f ? lastTitle : title, head.left + pad, base, 4.4f * u, Motion.faded(GOLD, Math.abs(2 * k - 1)), true, -1, head.width() - w - 12 * u);
         k = appear(sheetAt);
         if (sheet == GUIDE) {
             box(c, page, 4, 0, guide.last() ? 1 : 0);

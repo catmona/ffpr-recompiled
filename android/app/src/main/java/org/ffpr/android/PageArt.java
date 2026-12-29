@@ -247,6 +247,22 @@ final class PageArt {
             nSdSnnnnnnnnnnnnSdSn
             nSSSSSSSSSSSSSSSSSSn
             .nnnnnnnnnnnnnnnnnn.""";
+    static final String ORDER = """
+            .nnnnnnnnnnnnnnnnn.
+            nSSSSSSSSSSSSSSSSSn
+            nSoSSnnnnnnnnnnSSSn
+            nSooSnGGGGGGGGnSSSn
+            nSoSSnnnnnnnnnnSSSn
+            nSSSSSSSSSSSSSSSSSn
+            nSSSSnnnnnnnnSSSSSn
+            nSSSSnAAAAAAnSSSSSn
+            nSSSSnnnnnnnnSSSSSn
+            nSSSSSSSSSSSSSSSSSn
+            nSSSSnnnnnnnnnnnSSn
+            nSSSSnuuuuuuuuunSSn
+            nSSSSnnnnnnnnnnnSSn
+            nSSSSSSSSSSSSSSSSSn
+            .nnnnnnnnnnnnnnnnn.""";
     static final String PC = """
             .nnnnnnnnnnnnnnnn.
             nSSSSSSSSSSSSSSSSn

@@ -69,6 +69,8 @@
     <string name="extras_words_what">Grey once tried with somebody.</string>
     <string name="extras_map">Only one map</string>
     <string name="extras_map_what">With the second screen on.</string>
+    <string name="extras_order">Who acts next</string>
+    <string name="extras_order_what">With the second screen on.</string>
     <string name="extras_wait">Battles wait</string>
     <string name="extras_wait_what">IV to VI: time waits for you.</string>
     <string name="extras_lacks">Not with this version of %1$s.</string>
@@ -96,5 +98,6 @@
     <string name="extras_run_tell">B runs on the map of the world too. If the game is set to always run, B walks.</string>
     <string name="extras_words_tell">In Final Fantasy II, the words and things that you have already tried with somebody are grey.</string>
     <string name="extras_map_tell">The game\'s small map is away while the second screen shows its map. The game\'s own button brings it back.</string>
+    <string name="extras_order_tell">In a battle the top of the second screen says who acts now and who comes next. With rounds it does so as soon as everybody has chosen. With gauges it shows how full each one is.</string>
     <string name="extras_logos_tell">A game goes past the companies\' logos, straight to its title.</string>
 </resources>

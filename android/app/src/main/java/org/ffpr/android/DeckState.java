@@ -34,12 +34,25 @@ final class DeckState {
     static final class Boost { String id, name; boolean onOff; float value; }
     static final class Item { String name, about; int count, equipped, type; }
 
+    /** One who acts now, has chosen, or waits for its gauge (fill, in hundredths): whose it is, and which act, 0 for none yet. */
+    static final class Turn {
+        static final int WAITS = 0, NEXT = 1, ACTS = 2;
+        long who, act;
+        boolean foe;
+        int state, fill;
+        String name = "";
+    }
+
     int state = -1, gil, steps;
     long seconds;
     /** How many times as fast the game goes now, 0 = as always. */
     float fast;
     String place = "";
-    final List<Unit> party = new ArrayList<>(), foes = new ArrayList<>();
+    final List<Unit> party = new ArrayList<>();
+    List<Unit> foes = new ArrayList<>();
+    /** Who acts next, in the order of the game; empty where it is not told. foesAs: the enemies as the game has said them, only beside it. */
+    final List<Turn> line = new ArrayList<>();
+    String foesAs = "";
     final List<Icon> icons = new ArrayList<>();
     final List<Town> towns = new ArrayList<>();
     /** The picture of the map (0 = none), its size, where the party is on it and which way it looks; scale = its pixels per pixel of the game. */
@@ -65,6 +78,11 @@ final class DeckState {
         s.fast = (float) o.optDouble("fast", 0);
         units(o.optJSONArray("party"), s.party);
         units(o.optJSONArray("foes"), s.foes);
+        JSONArray turns = o.optJSONArray("line");
+        if (turns != null) {
+            s.foesAs = String.valueOf(o.opt("foes"));
+            for (int i = 0; i < turns.length(); i++) turn(turns.getJSONArray(i), o.optJSONArray("party"), s);
+        }
         JSONObject m = o.optJSONObject("map");
         if (m != null) {
             s.picture = m.getInt("pic");
@@ -108,6 +126,18 @@ final class DeckState {
         return s;
     }
 
+    private static void turn(JSONArray a, JSONArray party, DeckState s) throws JSONException {
+        Turn t = new Turn();
+        t.who = a.getLong(0);
+        t.act = a.getLong(1);
+        t.foe = a.getInt(2) != 0;
+        int place = a.getInt(3);
+        if (!t.foe) for (int i = 0; party != null && i < party.length(); i++) if (party.getJSONObject(i).optInt("id", -1) == place) t.name = s.party.get(i).name;
+        if (t.foe && place >= 0 && place < s.foes.size()) t.name = s.foes.get(place).name;
+        t.state = a.getInt(4);
+        t.fill = a.getInt(5);
+        if (!t.name.isEmpty()) s.line.add(t);
+    }
     private static void units(JSONArray a, List<Unit> to) throws JSONException {
         for (int i = 0; a != null && i < a.length(); i++) {
             JSONObject o = a.getJSONObject(i);
