@@ -81,7 +81,7 @@ final class DeckView extends View {
     private Bitmap nextMap;                         // the next one waits for what the game says with it
     private Rect used = new Rect(), nextUsed;       // the part of the picture with something on it
     private int mapId, nextId, tab = MAP, chosen = -1;
-    private boolean near, foesLife, tells;
+    private boolean near, foesLife, tells, telling, tellFailed;       // telling: the sheet of the enemies is at work
     private DeckState.Town town;                    // the one that the player has touched
     private final List<RectF> names = new ArrayList<>();        // where the names of the towns are, on the map at its closest
     private float closest;
@@ -169,6 +169,13 @@ final class DeckView extends View {
     }
 
     boolean tells() { return tells; }
+    /** The sheet of the enemies goes until the next start if it fails; the choice stays as the player has made it. */
+    private void sheetOff(RuntimeException e) {
+        Log.w(Deck.TAG, "the sheet of the enemies is off, it cannot be drawn: " + e);
+        tells = telling = false;
+        tellFailed = true;
+        listener.onWant(listed());
+    }
 
     // ---- what comes from the game ----
 
@@ -281,8 +288,9 @@ final class DeckView extends View {
         guideFailed = true;
         hear(new Guide.Screen());
     }
-    /** The guide goes if it cannot be drawn; any other fault is not its own. */
+    /** The guide or the sheet of the enemies goes if it cannot be drawn; any other fault is not theirs. */
     private void broken(RuntimeException e) {
+        if (telling) { sheetOff(e); return; }
         if (!guide.ready()) throw e;
         Log.w(Deck.TAG, "the guide is off, it cannot be drawn: " + e);
         guideOff();
@@ -428,14 +436,13 @@ final class DeckView extends View {
             if (left > 0) postInvalidateDelayed(left); else forget();
         }
         int saved = c.getSaveCount();
-        try {
+        for (boolean done = false; !done; ) try {           // (at most twice more: what fails is off then, and another fault goes on)
             changes();
             drawAll(c);
+            done = true;
         } catch (RuntimeException e) {
             broken(e);
             c.restoreToCount(saved);
-            changes();
-            drawAll(c);
         }
         if (!spoke) guide.clear();
         float k = appear(lit);
@@ -654,7 +661,12 @@ final class DeckView extends View {
     }
 
     private void drawFoes(Canvas c) {
-        if (tells && bestiary.draw(c, body, u, now.foes)) return;
+        if (tells) {
+            telling = true;
+            boolean told = bestiary.draw(c, body, u, now.foes);
+            telling = false;
+            if (told) return;
+        }
         int n = now.foes.size(), cols = n > 6 ? 2 : 1, rows = Math.max(5, (n + cols - 1) / cols);
         float pad = 3 * u, w = body.width() / cols, h = Math.min(14 * u, (body.height() - 2 * u) / rows);
         for (int i = 0; i < n; i++) drawFoe(c, i, body.left + i / rows * w + pad, body.left + (i / rows + 1) * w - pad, body.top + u + i % rows * h, null);
@@ -964,17 +976,21 @@ final class DeckView extends View {
             panX = panY = 0;
             listener.onWant(listed());
         } else if (o.startsWith("foes ")) {
-            tells = o.endsWith("2");
-            foesLife = tells || o.endsWith("1");
-            prefs.edit().putBoolean(PREF_FOES, foesLife).putBoolean(PREF_BESTIARY, tells).apply();
+            boolean all = o.endsWith("2");
+            tells = all && !tellFailed;
+            foesLife = all || o.endsWith("1");
+            prefs.edit().putBoolean(PREF_FOES, foesLife).putBoolean(PREF_BESTIARY, all).apply();
             listener.onWant(listed());
-        } else if (o.startsWith("foe ")) bestiary.touch(Integer.parseInt(o.substring(4)));
+        } else if (o.startsWith("foe ")) {
+            if (tells) try { bestiary.touch(Integer.parseInt(o.substring(4))); } catch (RuntimeException e) { sheetOff(e); }
+        }
         else listener.onOrder(o);
         invalidate();
     }
     private void drag(float dx, float dy) {
-        if (tells && now.state == DeckState.BATTLE && (tab == MAP || tab == GUIDE && noted)) bestiary.drag(dy);
-        else if (tab == GUIDE) guide.drag(dy);
+        if (tells && now.state == DeckState.BATTLE && (tab == MAP || tab == GUIDE && noted)) {
+            try { bestiary.drag(dy); } catch (RuntimeException e) { sheetOff(e); }
+        } else if (tab == GUIDE) guide.drag(dy);
         else if (listed()) panY = Math.max(0, Math.min(bottom(), panY + dy));
         else if (tab == MAP && near && map != null) {
             panX += dx / zoom;
