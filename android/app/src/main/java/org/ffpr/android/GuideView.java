@@ -1427,7 +1427,11 @@ final class GuideView {
         List<Guide.Goal> own = new ArrayList<>(), story = new ArrayList<>();
         for (Guide.Goal g : now.goals) (g.story ? story : own).add(g);
         for (Guide.Goal g : own) end += goal(g, 0, false, 0);
-        float each = high(M) + high(S) + 22, bottom = end + (story.isEmpty() ? 0 : (story.size() + 1) / 2 * each + 60), over = bottom - h, tight = over > 0 && over <= own.size() * 24 ? over / own.size() : 0;       // (a little too long: closer together, and nothing is cut)
+        float room = in / 2 - 121, rows = 0;
+        List<List<String>> names = new ArrayList<>();
+        for (Guide.Goal g : story) names.add(wide(g.text, LEAST, false) <= room ? List.of(g.text) : wrap(g.text, M, false, room));       // (on more lines only when no size is small enough for one)
+        for (int i = 0; i < story.size(); i += 2) rows += storyRow(names, i);
+        float bottom = end + (story.isEmpty() ? 0 : rows + 60), over = bottom - h, tight = over > 0 && over <= own.size() * 24 ? over / own.size() : 0;       // (a little too long: closer together, and nothing is cut)
         bottom -= tight * own.size();
         most = Math.max(0, bottom - h);
         scroll = Math.max(0, Math.min(most, scroll));
@@ -1440,10 +1444,11 @@ final class GuideView {
             y += 40;
             for (int i = 0; i < story.size(); i++) {
                 Guide.Goal g = story.get(i);
-                float x = SIDE + i % 2 * in / 2, t = y + i / 2 * each, tx = x + 101, all = high(M) + high(S);
+                float x = SIDE + i % 2 * in / 2, t = y, tx = x + 101, all = names.get(i).size() * high(M) + high(S);
                 artAt(g.earned ? GuideArt.MEDAL : GuideArt.HIDDEN, 5, x + 37, t + all / 2, 1);
-                text(g.text, tx, t, M, g.earned ? INK : DIM, false, -1, in / 2 - 121);
-                text(say(g.earned ? R.string.guide_earned : R.string.guide_not_yet), tx, t + high(M), S, g.earned ? GOLD : DIM, false, -1, in / 2 - 121);
+                for (String s : names.get(i)) { text(s, tx, t, M, g.earned ? INK : DIM, false, -1, names.get(i).size() > 1 ? loose(room) : room); t += high(M); }
+                text(say(g.earned ? R.string.guide_earned : R.string.guide_not_yet), tx, t, S, g.earned ? GOLD : DIM, false, -1, room);
+                if (i % 2 == 1) y += storyRow(names, i - 1);
             }
         }
         c.restore();
@@ -1452,6 +1457,8 @@ final class GuideView {
         if (scroll > 0) rule(SIDE, TITLE - 3, in);
         title(say(R.string.guide_goals), HOME);
     }
+    /** How high the row is that begins with this one, for the longer of its two. */
+    private float storyRow(List<List<String>> names, int i) { return Math.max(names.get(i).size(), i + 1 < names.size() ? names.get(i + 1).size() : 1) * high(M) + high(S) + 22; }
     /** One that is not of the story, its text on two lines when it is long. Returns its height. */
     private float goal(Guide.Goal g, float y, boolean draw, float tight) {
         boolean counts = g.goal > 0 || g.kind == Guide.CHESTS || g.kind == Guide.BESTIARY;

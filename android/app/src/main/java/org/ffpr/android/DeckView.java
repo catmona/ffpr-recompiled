@@ -657,13 +657,18 @@ final class DeckView extends View {
         if (tells && bestiary.draw(c, body, u, now.foes)) return;
         int n = now.foes.size(), cols = n > 6 ? 2 : 1, rows = Math.max(5, (n + cols - 1) / cols);
         float pad = 3 * u, w = body.width() / cols, h = Math.min(14 * u, (body.height() - 2 * u) / rows);
-        for (int i = 0; i < n; i++) drawFoe(c, i, body.left + i / rows * w + pad, body.left + (i / rows + 1) * w - pad, body.top + u + i % rows * h);
+        for (int i = 0; i < n; i++) drawFoe(c, i, body.left + i / rows * w + pad, body.left + (i / rows + 1) * w - pad, body.top + u + i % rows * h, null);
     }
-    void drawFoe(Canvas c, int i, float l, float r, float t) {
+    /** states: what it suffers from, on lines of their own, or none, and the name has the whole width; null: beside its name. */
+    void drawFoe(Canvas c, int i, float l, float r, float t, List<String> states) {
         DeckState.Unit p = now.foes.get(i);
-        boolean gone = p.hp <= 0;
-        float side = p.ailments.isEmpty() || gone ? 0 : write(c, p.ailments, r, t + 5 * u, 3.3f * u, GOLD, false, 1, (r - l) * 0.5f);
-        write(c, p.name, l, t + 5 * u, 4.2f * u, gone ? DIM : INK, true, -1, r - l - side - u);
+        boolean gone = p.hp <= 0, below = states != null && !states.isEmpty();
+        float side = states != null || p.ailments.isEmpty() || gone ? 0 : write(c, p.ailments, r, t + 5 * u, 3.3f * u, GOLD, false, 1, (r - l) * 0.5f);
+        write(c, p.name, l, t + (below ? 4.3f : 5) * u, 4.2f * u, gone ? DIM : INK, true, -1, r - l - side - (states == null ? u : 0));
+        if (below) {
+            for (int k = 0; k < states.size(); k++) write(c, states.get(k), l, t + (7.6f + k * FoeSheet.STATE) * u, 3.3f * u, GOLD, false, -1, r - l + FoeSheet.OVER * u);
+            t += FoeSheet.lower(states) * u;
+        }
         float left = bar(foeLife, i, p.name, p.hp, p.maxHp);
         if (!foesLife || gone && left <= 0) return;      // (the bar of a beaten one still runs empty)
         if (!gone) amount(c, word("hp"), p.hp, p.maxHp, l, r, t + 9.4f * u, 3.4f * u, lifeColor(p));
