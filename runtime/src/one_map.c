@@ -5,8 +5,10 @@
  * size back. The game's own way to put the first one away (SwitchActiveMiniMapImage) is not used for this: it writes into the save. For
  * the game both are where they always are, so nothing else changes, also not the picture and the marks that deck.c takes.
  *
- * The game's button for them wins: a press while they are away brings them back, until the second screen is closed. In a place the press has
- * put the map away for the game too, and in the save; it is undone with the same call. In the world it goes to the next size, as always.
+ * The game's button for them wins: a press while they are away brings them back, until the second screen is closed or, in a place, the button
+ * puts the map away again. In a place the first press has put the map away for the game too, and in the save; it is undone with the same call.
+ * The second one stays as the game does it, also in the save: so both have to be away, or a load of another save would show the map. In the
+ * world a press goes to the next size, as always.
  */
 #include "managed.h"
 
@@ -69,7 +71,10 @@ void w64_one_map_poll(CPU *c)
     if (!want) pressed = 0;
     if (ui && save) {
         int on_now = (field(c, save, "minimapEnable") & 0xFF) != 0, size_now = (int)(uint32_t)field(c, world, "switchSizeIndex");
-        if (want & 8 && !pressed && plays && played && (on_now != on || size_now != size)) {
+        if (want & 8 && pressed && plays && played && on && !on_now) {
+            pressed = 0;
+            w64_log("[one map] the game's button: it is away again");
+        } else if (want & 8 && !pressed && plays && played && (on_now != on || size_now != size)) {
             pressed = 1;
             if (on && !on_now) { ask(c, ui, "SwitchActiveMiniMapImage"); on_now = (field(c, save, "minimapEnable") & 0xFF) != 0; }
             w64_log("[one map] the game's button: it is seen again");

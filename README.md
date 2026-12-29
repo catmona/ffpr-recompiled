@@ -88,7 +88,7 @@ with it yet. If it says something wrong, please [tell me](https://github.com/cat
 - **Battles wait** (*IV* to *VI*): the time of a battle stands still for as long as you choose, from the first command to the target. The games' own
   Wait mode only does that in some of the lists. While you run away, on auto-battle and with a time limit it goes on.
 - **Only one map**: the game's small map is away while the second screen shows its map. The game's own button for it brings it back until
-  you close the second screen.
+  you press it again or close the second screen.
 - **Looks**: another colour for the games' windows, our own pictures for the gamepad's buttons, and portraits in the dialogue: whoever of
   your party speaks stands beside the box, with the picture of the game's own menu (*II*, *IV*, *V* and *VI*).
 - **Run on the map**: B runs on the world map too.
