@@ -4,7 +4,7 @@
     <string name="page_extras_open">Extras: avance rápido y más</string>
     <string name="extras_when">Desde el próximo inicio de un juego</string>
     <string name="extras_speed">Avance rápido</string>
-    <string name="extras_speed_what">Mantén un botón, o púlsalo. Con Select hace lo que hace en el juego.</string>
+    <string name="extras_speed_what">Mantén un botón, o púlsalo.</string>
     <string name="extras_logos">Saltar los logotipos</string>
     <string name="extras_logos_what">El juego se abre en su título.</string>
     <string name="extras_run">Correr en el mapa</string>
