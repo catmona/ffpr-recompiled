@@ -23,7 +23,7 @@
     <string name="speed_off">%1$s otra vez para parar</string>
     <string name="extras_packs">Paquetes</string>
     <string name="extras_packs_what">De Magicite, los de tu juego.</string>
-    <string name="look_as_game">Como en el juego</string>
+    <string name="look_as_game">El del juego</string>
     <string name="look_graphite">Grafito</string>
     <string name="look_wine">Vino</string>
     <string name="look_forest">Bosque</string>
@@ -35,6 +35,8 @@
     <string name="extras_looks_buttons">Dibujos propios de los botones</string>
     <string name="extras_looks_portraits">Retratos en los diálogos</string>
     <string name="extras_looks_where">Retratos: quien habla de tu grupo, en II, IV, V y VI.</string>
+    <string name="extras_looks_not">Colores, botones: no con esta versión de %1$s.</string>
+    <string name="extras_portraits_not">Retratos: no con esta versión de %1$s.</string>
     <string name="extras_packs_none">Ninguno de tus juegos tiene.</string>
     <string name="extras_packs_of">Los paquetes de</string>
     <string name="extras_packs_how">Los paquetes de Magicite vienen al copiar un juego del PC. Cópialo otra vez para traer nuevos.</string>

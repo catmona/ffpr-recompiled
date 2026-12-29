@@ -115,7 +115,7 @@ final class ExtrasPage extends Page {
         int most = 0;
         for (int i = 0; i < PARTS.length; i++) most = Math.max(most, part(i).size());
         for (int i = 0; i < LINES.length; i++) {
-            List<String> l = lacks.get(LINES[i].key);
+            List<String> l = LINES[i].side == LOOKS ? null : lacks.get(LINES[i].key);      // (two things in one row: at the right it says which)
             name[i] = say(LINES[i].name);
             what[i] = l != null ? l.size() > 3 ? say(R.string.extras_lacks_all) : say(R.string.extras_lacks, String.join(", ", l)) : say(LINES[i].side == PACKS && game == 0 ? R.string.extras_packs_none : LINES[i].what);
         }
@@ -296,14 +296,17 @@ final class ExtrasPage extends Page {
         String now = prefs.getString(Looks.PREF_LOOK, "");
         Looks.Picture p = Looks.example(now, app.is(Looks.PREF_BUTTONS));
         Bitmap b = Bitmap.createBitmap(p.px, p.w, p.h, Bitmap.Config.ARGB_8888);
-        int k = Math.max(1, (int) Math.min(wide / p.w, (h - 816) / p.h));
+        List<String> no = lacks.get("looks"), none = lacks.get("portraits");
+        String says = none == null ? say(R.string.extras_looks_where) : say(R.string.extras_portraits_not, String.join(", ", none));
+        Words where = words(no == null ? says : say(R.string.extras_looks_not, String.join(", ", no)) + "\n" + says, S, false, wide, 240);
+        int k = Math.max(1, (int) Math.min(wide / p.w, (h - 740 - where.high()) / p.h));
         float y = 188 + k * p.h + 6, each = (wide - 2 * 16) / 3;
         draw(c -> { to.set(x, 188, x + k * p.w, 188 + k * p.h); c.drawBitmap(b, null, to, paint); });
         Words t = word(say(R.string.extras_looks_windows), S, false, wide);
         draw(c -> t.draw(c, x, y + 50 - t.high(), DIM));
         for (int i = 0; i < COLOURS.length; i++) {
             String id = Looks.IDS[i];
-            pick("look" + i, say(R.string.extras_looks_windows) + ": " + say(COLOURS[i]), say(COLOURS[i]), i == Looks.index(now), x + i % 3 * (each + 16), y + 58 + i / 3 * 108, each, () -> { prefs.take().putString(Looks.PREF_LOOK, id).apply(); redo(); });
+            pick("look" + i, say(R.string.extras_looks_windows) + ": " + say(COLOURS[i]), say(COLOURS[i]), i == Looks.index(now), x + i % 3 * (each + 16), y + 58 + i / 3 * 108, each, () -> { prefs.edit().putString(Looks.PREF_LOOK, id).apply(); redo(); });
         }
         String[] pref = { Looks.PREF_BUTTONS, Launcher.PREF_PORTRAITS };
         int[] name = { R.string.extras_looks_buttons, R.string.extras_looks_portraits };
@@ -322,7 +325,6 @@ final class ExtrasPage extends Page {
         }
         for (String s : new String[] { "look0", "look3", "own0", "own1" }) back(s);
         way("looks", View.FOCUS_RIGHT, "look" + Looks.index(now));
-        Words where = words(say(R.string.extras_looks_where), S, false, wide, h - 48 - (y + 282 + 204 + 12));
         draw(c -> where.draw(c, x, h - 48 - where.high(), DIM));
     }
 

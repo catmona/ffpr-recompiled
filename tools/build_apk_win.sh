@@ -23,7 +23,7 @@ sed "s/<manifest /<manifest package=\"$PKG\" /; s/\${applicationId}/$ID/g" $S/An
 "$BT/aapt2.exe" link -I "$AJ" --manifest "$W/AndroidManifest.xml" --rename-manifest-package "$ID" --min-sdk-version 29 --target-sdk-version 35 --version-code $VC --version-name "$VN" \
   ${DEBUGGABLE:+--debug-mode} --java "$W/gen" -o "$W/base.apk" "$W/res.zip"
 find $S/java "$W/gen" -name '*.java' | sed 's/.*/"&"/' > "$W/sources.txt"
-"$JAVA_HOME/bin/javac.exe" -nowarn --release 17 -encoding UTF-8 -classpath "$AJ" -d "$W/classes" "@$W/sources.txt" 2>&1 | grep -v '^Note:\|warning' || true
+"$JAVA_HOME/bin/javac.exe" -nowarn --release 17 -encoding UTF-8 -classpath "$AJ" -d "$W/classes" "@$W/sources.txt" > "$W/javac.log" 2>&1 || { cat "$W/javac.log"; exit 1; }
 (cd "$W/classes" && "$JAVA_HOME/bin/jar.exe" cf ../classes.jar .)
 "$JAVA_HOME/bin/java.exe" -cp "$BT/lib/d8.jar" com.android.tools.r8.D8 --release --min-api 29 --lib "$AJ" --output "$W/apk" "$W/classes.jar"
 cp -r $S/jniLibs/* "$W/apk/lib/"

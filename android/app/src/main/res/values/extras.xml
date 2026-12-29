@@ -23,7 +23,7 @@
     <string name="speed_off">%1$s again to stop</string>
     <string name="extras_packs">Packs</string>
     <string name="extras_packs_what">For Magicite, in a game\'s folder.</string>
-    <string name="look_as_game">As in the game</string>
+    <string name="look_as_game">The game\'s</string>
     <string name="look_graphite">Graphite</string>
     <string name="look_wine">Wine</string>
     <string name="look_forest">Forest</string>
@@ -35,6 +35,8 @@
     <string name="extras_looks_buttons">Our own button pictures</string>
     <string name="extras_looks_portraits">Portraits in the dialogue</string>
     <string name="extras_looks_where">Portraits: whoever of your party speaks, in II, IV, V and VI.</string>
+    <string name="extras_looks_not">Colours, buttons: not with this version of %1$s.</string>
+    <string name="extras_portraits_not">Portraits: not with this version of %1$s.</string>
     <string name="extras_packs_none">None of your games has any.</string>
     <string name="extras_packs_of">The packs of</string>
     <string name="extras_packs_how">Packs for Magicite come along when a game is copied from the PC. Copy it again to bring new ones.</string>
@@ -72,7 +74,7 @@
     <string name="extras_lacks">Not with this version of %1$s.</string>
     <string name="extras_lacks_all">Not with your games\' versions.</string>
     <string name="extras_saves">Safe saves</string>
-    <string name="extras_saves_what">Copies, and one when you leave.</string>
+    <string name="extras_saves_what">Copies, and a save on exit.</string>
     <string name="extras_copies">Copies of the saves</string>
     <string name="extras_copies_how">Of each game when you open it and when you leave it, if something has changed. The last 10 stay, and before them one a day for 10 days. The way back is on the page Saves.</string>
     <string name="extras_left">Save when you leave</string>

@@ -50,7 +50,7 @@ static int ready(void)
     m.sprite = method_of(C, image, "set_sprite", 1); m.rect = method_of(C, unity("Sprite"), "get_rect", 0); m.room = method_of(C, r, "get_rect", 0);
     m.low = method_of(C, r, "set_anchorMin", 1); m.high = method_of(C, r, "set_anchorMax", 1); m.pivot = method_of(C, r, "set_pivot", 1);
     m.place = method_of(C, r, "set_anchoredPosition", 1); m.size = method_of(C, r, "set_sizeDelta", 1);
-    for (uint64_t *p = (uint64_t *)&m; p < (uint64_t *)(&m + 1); p++) if (!*p) { w64_log("[portraits] this game has not all that it takes (%d)", (int)(p - (uint64_t *)&m)); lacks("looks"); return 0; }
+    for (uint64_t *p = (uint64_t *)&m; p < (uint64_t *)(&m + 1); p++) if (!*p) { w64_log("[portraits] this game has not all that it takes (%d)", (int)(p - (uint64_t *)&m)); lacks("portraits"); return 0; }
     g_image = image ? w64_call(C, f_type_get_object, 1, w64_call(C, f_class_get_type, 1, image)) : 0;
     return g_image && w64_call(C, f_gchandle_new, 2, g_image, (uint64_t)0);
 }
