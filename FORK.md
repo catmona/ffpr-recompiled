@@ -38,6 +38,10 @@ Where the guide and Steam meet, and neither branch has it alone:
 - Every notice goes through `GameActivity.notice()`: one box, one after the other, and all of them wait while the game is on no screen
   (`unseen`).
 
+**Frontends**: `PlayActivity` is open to other apps here (the original's is not), so that a frontend can start a game:
+`am start -n org.ffpr.android.steam/org.ffpr.android.PlayActivity --es play "FINAL FANTASY IV"`. Instead of the name it also takes the path
+of a file called like the game, with the ending `.ffpr`: an empty one for each game is enough for frontends that want files.
+
 **RecompLauncher**: the door stays. The launcher asks `<package>.recompsaves` of each app in its Library, also of the ones that a player
 adds by hand (`find_doors` in its `src-tauri/src/android.rs`, read on 2026-12-25). Its own list only has the original.
 

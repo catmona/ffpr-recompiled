@@ -101,6 +101,8 @@ fin con ella. Si dice algo que no es, [avísame](https://github.com/catmona/ffpr
 
 - **Los problemas de esta app van a [esta versión](https://github.com/catmona/ffpr-recompiled)**, no al proyecto original.
 - [`FORK.md`](FORK.md), en inglés, dice en qué se diferencia de la original, cómo sigue sus versiones y cómo se compila y se prueba.
+- **Un frontend** puede abrir un juego directamente: actividad `org.ffpr.android.PlayActivity`, texto extra `play` con el nombre del
+  juego, como `FINAL FANTASY IV`, o con la ruta de un archivo llamado `FINAL FANTASY IV.ffpr`.
 - Con [RecompLauncher](https://recomplauncher.com), añade esta app a mano a su biblioteca: su lista solo conoce la original.
 - Sin relación con Valve, Steam ni Square Enix. Casi todo lo que añade esta versión se escribió con ayuda de una IA (Claude, de Anthropic).
   Las licencias y los créditos son los de la original, más abajo.

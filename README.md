@@ -98,6 +98,8 @@ with it yet. If it says something wrong, please [tell me](https://github.com/cat
 
 - **Problems with this app go to [the fork](https://github.com/catmona/ffpr-recompiled)**, not to the original project.
 - [`FORK.md`](FORK.md) says what differs from the original, how it follows its releases, and how to build and test it.
+- **Frontends** can start a game directly: activity `org.ffpr.android.PlayActivity`, text extra `play` with the name of the game, such as
+  `FINAL FANTASY IV`, or with the path of a file called `FINAL FANTASY IV.ffpr`.
 - With [RecompLauncher](https://recomplauncher.com), add this app to its Library by hand: its list only knows the original.
 - Not affiliated with Valve, Steam or Square Enix. Most of what the fork adds was written with AI assistance (Anthropic's Claude).
   The licences and the credits are those of the original, below.

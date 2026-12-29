@@ -8,7 +8,8 @@ import android.os.Process;
 import android.widget.Toast;
 
 /**
- * Opens one game without showing the list: this is what a shortcut starts. Leaving the game goes back to where it was opened.
+ * Opens one game without showing the list: this is what a shortcut starts, or a frontend with the name of the game or of a file
+ * that is called like it ("…/FINAL FANTASY IV.ffpr"). Leaving the game goes back to where it was opened.
  * A process runs only one game, so when another one is open the player decides.
  */
 public class PlayActivity extends Activity {
@@ -20,7 +21,8 @@ public class PlayActivity extends Activity {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
-        String key = String.valueOf(getIntent().getStringExtra(Launcher.EXTRA_PLAY)), open = GameActivity.running;
+        String said = String.valueOf(getIntent().getStringExtra(Launcher.EXTRA_PLAY)), key = said.substring(said.lastIndexOf('/') + 1), open = GameActivity.running;
+        if (key.endsWith(".ffpr")) key = key.substring(0, key.length() - 5);
         Games.Game g = Games.find(this, key);
         if (g == null) {
             Toast.makeText(getApplicationContext(), getString(R.string.err_not_installed, key), Toast.LENGTH_LONG).show();

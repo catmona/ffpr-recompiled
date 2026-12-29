@@ -42,10 +42,10 @@
             android:theme="@style/App.Game"
             android:configChanges="layoutDirection|locale|grammaticalGender|fontScale|fontWeightAdjustment|orientation|uiMode|screenLayout|screenSize|smallestScreenSize|keyboard|keyboardHidden|navigation"
             android:preferMinimalPostProcessing="true" />
-        <!-- What a shortcut opens. Apart from the list and the games, so that it works whatever is open. -->
+        <!-- What a shortcut opens, and a frontend with "play" = the name of the game. Apart from the list and the games, so that it works whatever is open. -->
         <activity
             android:name=".PlayActivity"
-            android:exported="false"
+            android:exported="true"
             android:taskAffinity=""
             android:excludeFromRecents="true"
             android:theme="@style/App.Passing" />
