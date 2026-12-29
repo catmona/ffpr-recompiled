@@ -17,7 +17,7 @@ import java.util.List;
 import java.util.Map;
 
 final class FoeSheet {
-    private static final int ALL = 0, ONE = 1, PAGE = 2;
+    private static final int ALL = 0, ONE = 1, PAGE = 2, STEAL = 4;
     private static final float ROW = 11.6f, MOST = 14, NAME = 31, INFO = 40, TEXT = 3.4f, LINE = 4.9f, CLOSE = 4.1f, GAP = 1.1f, HEAD = 6.2f, HINT = 5.4f, PAD = 3, CLOSER = 2.5f, WIDEST = 34;
     /** The first line for the states of an enemy makes its row this much higher, and the next one this much. */
     static final float UNDER = 1.6f, STATE = 3.3f;
@@ -37,7 +37,8 @@ final class FoeSheet {
     private long who;
     private final Map<String, StaticLayout> made = new HashMap<>();
     private final Map<String, List<String>> under = new HashMap<>();
-    private boolean beside, alone, small;
+    private boolean beside, alone, small, robbed;
+    private List<DeckState.Trait> loot;
 
     FoeSheet(DeckView v) {
         view = v;
@@ -293,11 +294,26 @@ final class FoeSheet {
         for (int i = 0; i < name.length; i++) if (i == 0 || !lines(k).get(i).isEmpty()) most = Math.max(most, pen.measureText(name[i]));
         return Math.min(most + 1, 20 * u);
     }
+    /** What can be stolen, and how many of its kind have lost it: of the one that was touched, or of all that stand there when the sheet speaks of the kind. */
+    private void loot(DeckState.Unit p) {
+        int all = 0, gone = 0;
+        for (DeckState.Unit f : foes) if (mode == ALL && f != p && f.hp > 0 && f.known != null && f.known.id == p.known.id) { all++; if (f.robbed) gone++; }
+        if (all == 0 || p.hp > 0) { all++; if (p.robbed) gone++; }
+        robbed = gone == all;
+        loot = p.known.steal;
+        if (gone == 0 || loot.isEmpty()) return;
+        DeckState.Trait t = new DeckState.Trait();
+        t.note = true;
+        t.name = robbed ? view.getContext().getString(R.string.deck_robbed) : view.getContext().getString(R.string.deck_robbed_some, gone, all);
+        loot = new ArrayList<>(loot);
+        loot.add(t);
+    }
     private float sheet(Canvas c, DeckState.Unit p, float l, float t, float wide, boolean name) {
         float y = name ? head(c, p, l, t, wide) : t + 0.8f * u;
         String[] is = names();
         List<List<DeckState.Trait>> lines = lines(p.known);
-        for (int i = 0; i < is.length; i++) if (i == 0 || !lines.get(i).isEmpty()) y += line(c, is[i], lines.get(i), i == 0 ? DeckView.GOLD : DeckView.INK, l, y, wide) + gap * u;
+        loot(p);
+        for (int i = 0; i < is.length; i++) if (i == 0 || !lines.get(i).isEmpty()) y += line(c, is[i], i == STEAL ? loot : lines.get(i), i == 0 ? DeckView.GOLD : i == STEAL && robbed ? DeckView.DIM : DeckView.INK, l, y, wide) + gap * u;
         return y - t;
     }
     private float head(Canvas c, DeckState.Unit p, float l, float t, float wide) {
@@ -312,7 +328,7 @@ final class FoeSheet {
         for (int i = 0; i < all.size(); i++) {
             DeckState.Trait o = all.get(i);
             String art = FoeArt.element(o.kind), what = o.money > 0 ? thousands.format(o.money) + (o.most > o.money ? "–" + thousands.format(o.most) : "") + " " + view.word("gil") : o.twice ? o.name + " ×2" : o.name;
-            if (art == null && i < all.size() - 1) what += ",";
+            if (art == null && i < all.size() - 1 && !all.get(i + 1).note) what += ",";
             float drawn = art == null ? 0 : icon() * 12 + 0.7f * u;
             pen.setTypeface(view.plain);
             pen.setTextSize(TEXT * u);

@@ -398,12 +398,20 @@ static void known(uint64_t par, uint64_t monster)
     put("}");
 }
 /* WHY: the game counts a win while its battle is still on, and may put another enemy at the address of an old one. */
-static struct { uint64_t par; int id, may; char *s; } g_told[16];
+static struct { uint64_t par; int id, may, robbed; char *s; } g_told[16];
 static void no_foes(void) { for (int i = 0; i < 16; i++) g_told[i].par = 0; }
+/* Whether the game has noted that this one was robbed, after which nothing more can be stolen from it. Not every game keeps it.
+ * WHY: some of the games settle a theft before they show it, so it is only read when nobody acts. */
+static void robbed(uint64_t battle, uint64_t enemy, int *yes)
+{
+    uint64_t e;
+    if (quick(quick(battle, "get_BattleActExection"), "get_InStagingBattleActData")) return;
+    *yes = at_key(fld(quick(battle, "get_BattleStealItemPlug"), "stealedTargetsDic"), 16, num(enemy, "get_UniqueId"), &e) && (int)rd32(e + 12) > 0;
+}
 static void foes(void)
 {
     static unsigned turn; static int tried;
-    uint64_t arr = get(ask("Last.Battle", "BattlePlugManager", "Instance", 0, NULL), "GetEnemyUnits");
+    uint64_t battle = ask("Last.Battle", "BattlePlugManager", "Instance", 0, NULL), arr = get(battle, "GetEnemyUnits");
     int n = arr ? (int)rd32(arr + 24) : 0, k = 0, tell = g_want & 16;
     if (!tell) no_foes();
     else if (!g_nbook && tried < 3) { tried++; book(); }
@@ -419,13 +427,15 @@ static void foes(void)
         if (tell) {
             put(",\"u\":%llu", (unsigned long long)par);
             int id = num(monster, "get_Id"), fresh = g_told[i].par != par || g_told[i].id != id;
-            if (fresh) { g_told[i].par = par; g_told[i].id = id; g_told[i].may = beaten(id); }
+            if (fresh) { g_told[i].par = par; g_told[i].id = id; g_told[i].may = beaten(id); g_told[i].robbed = 0; }
             if (g_told[i].may && (fresh || turn % 16 == (unsigned)i)) {
                 size_t from = O->n;
                 known(par, monster);
                 free(g_told[i].s);
                 keep_text(&g_told[i].s, from);
             } else if (g_told[i].may) put("%s", g_told[i].s);
+            if (g_told[i].may) robbed(battle, u, &g_told[i].robbed);
+            if (g_told[i].may && g_told[i].robbed) put(",\"robbed\":1");
         }
         put("}");
     }

@@ -50,6 +50,8 @@
     <string name="deck_immune">Immune</string>
     <string name="deck_absorb">Absorbs</string>
     <string name="deck_steal">To steal</string>
+    <string name="deck_robbed">(taken)</string>
+    <string name="deck_robbed_some">(taken from %1$d of %2$d)</string>
     <string name="deck_drop">Drops</string>
     <string name="deck_no_weakness">None</string>
     <string name="deck_on">On</string>

@@ -49,6 +49,8 @@
     <string name="deck_immune">Inmune</string>
     <string name="deck_absorb">Absorbe</string>
     <string name="deck_steal">Para robar</string>
+    <string name="deck_robbed">(ya robado)</string>
+    <string name="deck_robbed_some">(robado a %1$d de %2$d)</string>
     <string name="deck_drop">Botín</string>
     <string name="deck_no_weakness">Ninguna</string>
     <string name="deck_on">Sí</string>

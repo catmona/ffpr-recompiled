@@ -17,10 +17,12 @@ final class DeckState {
         /** Magic in uses per level (FF I and III): left and most, of levels 1 to 8. */
         int[] uses;
         Known known;
+        /** Whether what could be stolen from it was. */
+        boolean robbed;
         /** Which one of the enemies it is, also when others have gone; without an answer to that, its place. */
         long unit;
     }
-    static final class Trait { String name = ""; int kind, money, most; boolean twice; }
+    static final class Trait { String name = ""; int kind, money, most; boolean twice, note; }
     static final class Known {
         int id;
         List<Trait> weak, resist, immune, absorb, steal, drop;
@@ -124,6 +126,7 @@ final class DeckState {
                 for (int k = 0; k < u.uses.length; k++) u.uses[k] = l.getInt(k);
             }
             u.known = known(o.optJSONObject("k"));
+            u.robbed = o.optInt("robbed") != 0;
             to.add(u);
         }
     }
