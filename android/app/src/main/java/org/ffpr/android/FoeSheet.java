@@ -11,7 +11,9 @@ import android.text.TextUtils;
 
 import java.text.NumberFormat;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 final class FoeSheet {
     private static final int ALL = 0, ONE = 1, PAGE = 2;
@@ -25,6 +27,9 @@ final class FoeSheet {
     private List<DeckState.Unit> foes, kinds = new ArrayList<>();
     private float u, names, space, apart = LINE, gap = GAP, pan, hidden;
     private int mode, columns, touched = -1;
+    /** The enemy that was touched, 0 for none; touched is its place now. */
+    private long who;
+    private final Map<String, StaticLayout> made = new HashMap<>();
     private boolean beside, alone;
 
     FoeSheet(DeckView v) {
@@ -33,7 +38,11 @@ final class FoeSheet {
     }
 
     void forget() { touch(-1); foes = null; }
-    void touch(int i) { touched = i; pan = 0; }
+    void touch(int i) {
+        touched = foes == null || i >= foes.size() ? -1 : i;
+        who = touched < 0 ? 0 : foes.get(touched).unit;
+        pan = 0;
+    }
     void drag(float by) { pan = Math.max(0, Math.min(hidden, pan + by)); }
 
     boolean draw(Canvas c, RectF in, float unit, List<DeckState.Unit> now) {
@@ -41,13 +50,18 @@ final class FoeSheet {
             foes = now;
             body.set(in);
             u = unit;
+            made.clear();
+            if (who != 0) {
+                touched = -1;
+                for (int i = 0; i < foes.size(); i++) if (foes.get(i).unit == who) touched = i;
+                if (touched < 0) touch(-1);
+            }
             plan();
         }
         hidden = 0;
         if (kinds.isEmpty()) return false;
         line.setColor(DeckView.SHADE);
         line.setStrokeWidth(Math.max(2, 0.35f * u));
-        if (touched >= foes.size()) touched = -1;
         if (mode == PAGE) page(c); else list(c);
         return true;
     }
@@ -225,11 +239,15 @@ final class FoeSheet {
         }
         return Math.max(base - t + 1.2f * u, s.getHeight() + 0.5f * u);
     }
+    /** Made once until something changes; each with a pen of its own, because it draws with the one that it was made with. */
     private StaticLayout layout(String text, float wide, int lines, int color, boolean bold) {
+        return made.computeIfAbsent(text + '|' + wide + '|' + lines + '|' + color + '|' + bold, k -> make(text, wide, lines, color, bold));
+    }
+    private StaticLayout make(String text, float wide, int lines, int color, boolean bold) {
         pen.setTypeface(bold ? view.strong : view.plain);
         pen.setTextSize(TEXT * u);
         pen.setColor(color);
-        return StaticLayout.Builder.obtain(text, 0, text.length(), pen, (int) Math.ceil(wide)).setAlignment(Layout.Alignment.ALIGN_NORMAL).setMaxLines(lines).setEllipsize(TextUtils.TruncateAt.END).setIncludePad(false).build();
+        return StaticLayout.Builder.obtain(text, 0, text.length(), new TextPaint(pen), (int) Math.ceil(wide)).setAlignment(Layout.Alignment.ALIGN_NORMAL).setMaxLines(lines).setEllipsize(TextUtils.TruncateAt.END).setIncludePad(false).build();
     }
     private static void put(Canvas c, StaticLayout s, float l, float t) {
         c.save();

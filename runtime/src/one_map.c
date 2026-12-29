@@ -35,14 +35,19 @@ static void see(CPU *c, int i, uint64_t map, int hide)
 /* Called each time the main thread looks for messages, once per frame. */
 void w64_one_map_poll(CPU *c)
 {
-    static uint64_t main_thread; static int inside, warm, frame, pressed, played, on, size;
+    static uint64_t main_thread; static int inside, warm, frame, pressed, played, on, size, looked, none;
     int want = g_want;
     if (!(want & 8) && !g_map[0].away && !g_map[1].away) { played = 0; if (!want) pressed = 0; return; }
     if (!main_thread) main_thread = w64_thread_id();
     if (w64_thread_id() != main_thread || inside) return;
     if (warm < 300) { warm += api("il2cpp_domain_get") != 0; return; }          /* the engine has started by then */
-    if (++frame % 4) return;
+    if (none || ++frame % 4) return;
     inside = 1;
+    if (!looked) {
+        looked = 1;
+        none = !method_of(c, class_of(c, "Assembly-CSharp", "Last.Map", "MapUIManager"), "get_Instance", 0);
+        if (none) { w64_log("[one map] this game has no MapUIManager"); lacks("map"); inside = 0; return; }
+    }
     int state = game_state(c), plays = state == GS_PLAYER || state == GS_RIDE;
     uint64_t ui = state >= GS_MAP && state != GS_TITLE ? one(c, "Last.Map", "MapUIManager") : 0, world = field(c, ui, "gpsOverlay");
     uint64_t save = field(c, ui ? one(c, "Last.Map", "SaveMapManager") : 0, "<SaveData>k__BackingField");

@@ -100,6 +100,8 @@ final class DeckView extends View {
     private final List<Integer> lately = new ArrayList<>();     // the place where the party is, and the last four others
     private final Motion.Glide shade = new Motion.Glide(), closer = new Motion.Glide(), walkX = new Motion.Walk(), walkY = new Motion.Walk(), turn = new Motion.Walk();
     private final Motion.Glide[] life = new Motion.Glide[16], foeLife = new Motion.Glide[12];
+    /** Whether there is a map to be seen here, or a battle in its place. */
+    private boolean mapped = true;
     private int sheet;                              // what the window shows: a tab, or in battle FOES
     private boolean on, noted, asleep;              // the game has something to show; the note of the guide is there; and the owl on it
     private String title = "", lastTitle = "";
@@ -450,6 +452,12 @@ final class DeckView extends View {
         if (all || !name.equals(title)) { titleAt = all ? 0 : t; lastTitle = title; }
         on = now.playing();
         sheet = p;
+        boolean shows = p == FOES || p == MAP && map != null;
+        if (now.playing() && shows != mapped) {
+            mapped = shows;
+            listener.onMap(shows);
+            listener.onWant(listed());
+        }
         noted = noting;
         title = name;
     }
@@ -916,7 +924,6 @@ final class DeckView extends View {
             chosen = -1;
             chosenAt = 0;
             panX = panY = 0;
-            listener.onMap(tab == MAP || tab == GUIDE);
             listener.onWant(listed());
         } else if (o.startsWith("foes ")) {
             tells = o.endsWith("2");

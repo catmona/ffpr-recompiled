@@ -405,6 +405,7 @@ static void foes(void)
         put(",");
         life(par);
         if (tell) {
+            put(",\"u\":%llu", (unsigned long long)par);
             int id = num(monster, "get_Id"), fresh = g_told[i].par != par || g_told[i].id != id;
             if (fresh) { g_told[i].par = par; g_told[i].id = id; g_told[i].may = beaten(id); }
             if (g_told[i].may && (fresh || turn % 16 == (unsigned)i)) {

@@ -17,6 +17,8 @@ final class DeckState {
         /** Magic in uses per level (FF I and III): left and most, of levels 1 to 8. */
         int[] uses;
         Known known;
+        /** Which one of the enemies it is, also when others have gone; without an answer to that, its place. */
+        long unit;
     }
     static final class Trait { String name = ""; int kind, money, most; boolean twice; }
     static final class Known {
@@ -109,6 +111,7 @@ final class DeckState {
             JSONObject o = a.getJSONObject(i);
             Unit u = new Unit();
             u.name = o.getString("n");
+            u.unit = o.optLong("u", i + 1);
             u.level = o.getInt("lv");
             u.hp = o.getInt("hp");
             u.maxHp = o.getInt("mhp");
