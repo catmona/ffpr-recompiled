@@ -428,6 +428,8 @@ final class GuideView {
     private static final class Row {
         String art, text, more;
         int times = 1;
+        /** It says once more what a count says, for the sake of its reason. */
+        boolean counted;
         /** Two drawings in one take the room of one: their squares are smaller. */
         int side(int k) { return GuideArt.width(art) > 22 ? k - 1 : k; }
     }
@@ -466,12 +468,18 @@ final class GuideView {
             if (l.more != null) said = l.more;
             to.add(r);
         }
-        for (Guide.Line l : now.lines) {                    // (a line that the count of this place says already can have a reason, and that is not said yet)
+        List<Row> why = new ArrayList<>();                  // (a line that the count of this place says already can have a reason, and that is not said yet: it goes first)
+        for (Guide.Line l : now.lines) {
             boolean told = l.more == null || !l.whole || l.keep || l.more.equals(first);
             for (Row r : to) told |= l.more != null && r.more != null && r.more.contains(l.more);
-            if (!told) to.add(row(art(l), l.text, l.more));
+            for (Row r : why) told |= l.more != null && r.more.contains(l.more);
+            if (told) continue;
+            Row r = row(art(l), l.text, l.more);
+            r.counted = true;
+            why.add(r);
         }
-        return to;
+        why.addAll(to);
+        return why;
     }
     /** The lines for which there is room, and for the rest one that leads to all of them: nothing that can be missed goes without a word. */
     private List<Row> page(List<Row> l, float y, float high) {
@@ -481,7 +489,9 @@ final class GuideView {
         int k = l.size();
         do {
             to = new ArrayList<>(l.subList(0, --k));
-            to.add(row(GuideArt.STAIRS, many(R.plurals.guide_more, l.size() - k), null));
+            int n = 0;
+            for (Row r : l.subList(k, l.size())) if (!r.counted) n++;       // (that page has the reason beside the count)
+            to.add(row(GuideArt.STAIRS, many(R.plurals.guide_more, Math.max(1, n)), null));
         } while (k > 0 && rows(to, SIDE, 0, in, high, 0, false) > high);
         touch(SIDE, y, w - SIDE, y + high, () -> go(ALL));
         return to;
