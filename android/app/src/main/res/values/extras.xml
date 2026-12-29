@@ -50,7 +50,13 @@
     <string name="extras_lacks">Not with this version of %1$s.</string>
     <string name="extras_lacks_all">Not with your games\' versions.</string>
     <string name="extras_saves">Safe saves</string>
-    <string name="extras_saves_what">Copies, made by themselves.</string>
+    <string name="extras_saves_what">Copies, and one when you leave.</string>
     <string name="extras_copies">Copies of the saves</string>
     <string name="extras_copies_how">Of each game when you open it and when you leave it, if something has changed. The last 10 stay, and before them one a day for 10 days. The way back is on the page Saves.</string>
+    <string name="extras_left">Save when you leave</string>
+    <string name="extras_left_how">On foot, where the menu opens, not in a scene or a battle. If Android closes the game, the app asks if you want to go on from there. Your own saves are not touched until you say so.</string>
+    <string name="left_title">You left on %1$s, after the last save</string>
+    <string name="left_ask">Do you want to go on from there? It takes the place of the game\'s autosave: in the game, load the autosave. The saves you have now are kept first, under “Older saves”.</string>
+    <string name="btn_left">Go on from there</string>
+    <string name="btn_left_not">Open the game as it is</string>
 </resources>

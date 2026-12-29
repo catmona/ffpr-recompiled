@@ -117,6 +117,26 @@ final class SaveCopies {
         }
     }
 
+    void put(String name, File from) throws IOException {
+        synchronized (LOCK) {
+            finish();
+            byte[] b = read(new FileInputStream(from));
+            if (b.length == 0) throw new IOException(from.getName());
+            keep(null);
+            write(new File(saves, name), b);
+        }
+    }
+
+    boolean olderThan(File f, String name) {
+        List<File> all = files();
+        boolean there = false;
+        for (File s : all) {
+            if (s.lastModified() >= f.lastModified()) return false;
+            there |= s.getName().equals(name);
+        }
+        return there && f.length() > 0;
+    }
+
     private void write(File to, byte[] b) throws IOException {
         kept.mkdirs();
         saves.mkdirs();
@@ -145,6 +165,7 @@ final class SaveCopies {
     }
 
     private Map<String, byte[]> steady() throws IOException {
+        if (saves.exists() && saves.listFiles() == null) throw new IOException(saves.getName());
         for (int i = 0; i < 5; i++) {
             String was = look();
             if (was.equals("[]")) return new TreeMap<>();
@@ -186,6 +207,6 @@ final class SaveCopies {
             if (!had.keySet().equals(now.keySet())) return false;
             for (Map.Entry<String, byte[]> e : now.entrySet()) if (!Arrays.equals(e.getValue(), had.get(e.getKey()))) return false;
             return true;
-        } catch (IOException e) { return false; }
+        } catch (IOException | RuntimeException e) { return false; }
     }
 }

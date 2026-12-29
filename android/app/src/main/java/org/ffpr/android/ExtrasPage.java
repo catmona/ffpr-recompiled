@@ -115,10 +115,10 @@ final class ExtrasPage extends Page {
         }, does);
     }
 
-    private static final String[] KEPT = { Launcher.PREF_COPIES };
+    private static final String[] KEPT = { Launcher.PREF_COPIES, Launcher.PREF_AUTOSAVE };
     private void kept() {
         float x = 944, wide = w - 72 - x, each = (h - 48 - 180) / 2;
-        String[] name = { say(R.string.extras_copies) }, how = { say(R.string.extras_copies_how) };
+        String[] name = { say(R.string.extras_copies), say(R.string.extras_left) }, how = { say(R.string.extras_copies_how), say(R.string.extras_left_how) };
         Words[] t = alike(M, true, wide - 24 - 48 - 190, name), more = alike(wide, each - 120 - 16 - 24, how);
         for (int i = 0; i < KEPT.length; i++) {
             String p = KEPT[i];

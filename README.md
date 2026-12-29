@@ -70,6 +70,9 @@ with it yet. If it says something wrong, please [tell me](https://github.com/cat
   stay, and before them one for each of 10 days: usually less than half a megabyte each. **Older saves**, on the page **Saves**, puts one
   back and keeps the saves of now first. RecompLauncher does not see the copies, and uninstalling the app deletes them too. With less than
   64 MB free, no copy is made.
+- **Save when you leave**, under **Safe saves**: the games save by themselves only when a map opens. With this on, the app also makes a save
+  when you go to another app or the device goes to sleep, on foot and where the game's menu opens. If Android closes the game, the app asks
+  the next time whether you want to go on from there. Only then does it take the place of the game's autosave, once your saves are copied.
 - **Packs** made for [Magicite](https://github.com/Silvris/Magicite), a mod loader for the PC versions: other colours, pictures and texts.
   They come along when you copy a game that has them, and you choose which ones count. What does not fit your version of the game is left out,
   and the page says why.

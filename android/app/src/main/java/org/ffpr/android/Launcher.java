@@ -35,7 +35,7 @@ import java.util.List;
  */
 public class Launcher extends Activity {
     private static final int PICK_FOLDER = 1, PICK_VK_DRIVER = 2, EXPORT_LOG = 3, SAVES_IN = 4, SAVES_OUT = 5;
-    static final String PREFS = "ffpr", PREF_LOW_RES = "low_res", PREF_TOUCH_PAD = "touch_pad", PREF_NOTICE_TOP = "notice_top", PREF_DECK = "second_screen", PREF_GUIDE = "guide", PREF_LOGOS = "skip_logos", PREF_RUN = "run", PREF_LAST = "last", PREF_TREE = "tree", PREF_WALK = "walk_speed", PREF_COPIES = "save_copies";
+    static final String PREFS = "ffpr", PREF_LOW_RES = "low_res", PREF_TOUCH_PAD = "touch_pad", PREF_NOTICE_TOP = "notice_top", PREF_DECK = "second_screen", PREF_GUIDE = "guide", PREF_LOGOS = "skip_logos", PREF_RUN = "run", PREF_LAST = "last", PREF_TREE = "tree", PREF_WALK = "walk_speed", PREF_COPIES = "save_copies", PREF_AUTOSAVE = "autosave";
     /** A game by its name or its folder, to open it without showing this list. */
     static final String EXTRA_PLAY = "play";
     /** A game whose copy is unfinished, to say so when a shortcut brings the list up. */
@@ -108,7 +108,7 @@ public class Launcher extends Activity {
                     msg = app.getString(R.string.copies_back, game, date);
                     good = true;
                 }
-            } catch (IOException e) { msg = app.getString(R.string.err_failed, String.valueOf(e.getMessage())); }
+            } catch (IOException | RuntimeException e) { msg = app.getString(R.string.err_failed, String.valueOf(e.getMessage())); }
             String m = msg;
             boolean ok = good;
             ui.post(() -> {

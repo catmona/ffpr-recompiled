@@ -73,6 +73,9 @@ fin con ella. Si dice algo que no es, [avísame](https://github.com/catmona/ffpr
   y, antes de esas, una por cada uno de 10 días: suelen ocupar menos de medio megabyte cada una. **Partidas anteriores**, en la página
   **Partidas**, recupera una y antes guarda las de ahora. RecompLauncher no ve las copias, y al desinstalar la app también se borran. Con
   menos de 64 MB libres no se hace ninguna copia.
+- **Guardar al salir**, en **Partidas a salvo**: los juegos solo guardan por sí mismos cuando se abre un mapa. Con esto, la app también
+  guarda cuando pasas a otra app o el aparato se duerme, a pie y donde se abre el menú del juego. Si Android cierra el juego, la app te
+  pregunta la próxima vez si quieres seguir desde ahí. Solo entonces ocupa el lugar del autoguardado, tras copiar tus partidas.
 - **Paquetes** hechos para [Magicite](https://github.com/Silvris/Magicite), un cargador de mods de las versiones de PC: otros colores, dibujos y
   textos. Vienen con el juego cuando lo copias, y tú eliges cuáles valen. Lo que no encaja con tu versión del juego se queda fuera, y la
   página dice por qué.

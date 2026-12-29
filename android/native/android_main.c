@@ -462,6 +462,11 @@ JNIEXPORT void JNICALL Java_org_ffpr_android_GameActivity_nativeMutePad(JNIEnv *
     pad_publish();
 }
 
+void w64_autosave_ask(void);
+void w64_autosave_wait(int ms);
+JNIEXPORT void JNICALL Java_org_ffpr_android_GameActivity_nativeLeaving(JNIEnv *env, jclass cls) { (void)env; (void)cls; w64_autosave_ask(); }
+JNIEXPORT void JNICALL Java_org_ffpr_android_GameActivity_nativeLeft(JNIEnv *env, jclass cls, jint ms) { (void)env; (void)cls; w64_autosave_wait(ms); }
+
 /* ---- touch -> mouse ---- */
 #define WM_MOUSEMOVE   0x0200
 #define WM_LBUTTONDOWN 0x0201
