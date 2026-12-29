@@ -53,6 +53,8 @@
     <string name="extras_show_how">On all that you can open, read or talk to. Hidden passages give something away; Final Fantasy I and II have none.</string>
     <string name="extras_words">Words tried (II)</string>
     <string name="extras_words_what">Grey once tried with somebody.</string>
+    <string name="extras_map">Only one map</string>
+    <string name="extras_map_what">With the second screen on.</string>
     <string name="extras_lacks">Not with this version of %1$s.</string>
     <string name="extras_lacks_all">Not with your games\' versions.</string>
 </resources>

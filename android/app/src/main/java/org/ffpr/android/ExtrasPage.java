@@ -58,9 +58,9 @@ final class ExtrasPage extends Page {
     }
     /** What is at the right goes with the hand, or with the finger. */
     @Override void moved(String key) { for (String k : KEYS) if (k.equals(key)) side(sideOf(key)); }
-    private static final String[] KEYS = { "speed", "logos", "run", "quick", "show", "words", "packs" };
+    private static final String[] KEYS = { "speed", "logos", "run", "quick", "show", "words", "map", "packs" };
     private static final int HALF = 4;
-    private static int sideOf(String key) { return key.equals("packs") ? PACKS : key.equals("quick") ? QUICK : key.equals("show") || key.equals("words") ? SHOW : SPEEDS; }
+    private static int sideOf(String key) { return key.equals("packs") ? PACKS : key.equals("quick") ? QUICK : key.equals("show") || key.equals("words") || key.equals("map") ? SHOW : SPEEDS; }
     private void side(int s) { if (side != s || choosing >= 0) { side = s; choosing = -1; redo(); } }
     private void chosen() {
         String to = "button" + choosing;
@@ -75,9 +75,9 @@ final class ExtrasPage extends Page {
         draw(c -> window(c, 24, 140, 856, h - 164, PLAIN));
         int from = second ? HALF : 0, rows = second ? KEYS.length - HALF : HALF;
         float least = (h - 164 - 96 - HALF * 14) / (HALF + 1), each = (h - 164 - 96 - rows * 14) / (rows + 1);
-        String[] pref = { Speed.PREF_ON, Launcher.PREF_LOGOS, Launcher.PREF_RUN, Speed.PREF_QUICK, Speed.PREF_SHOW, Launcher.PREF_WORDS }, art = { PageArt.FAST, PageArt.PAST, GuideArt.WORLD, PageArt.MARK, GuideArt.CHEST, GuideArt.PERSON, PageArt.FOLDER },
-                name = { say(R.string.extras_speed), say(R.string.extras_logos), say(R.string.extras_run), say(R.string.extras_quick), say(R.string.extras_show), say(R.string.extras_words), say(R.string.extras_packs) },
-                what = { say(R.string.extras_speed_what), say(R.string.extras_logos_what), say(R.string.extras_run_what), say(R.string.extras_quick_what), say(R.string.extras_show_what), say(R.string.extras_words_what), say(game == 0 ? R.string.extras_packs_none : R.string.extras_packs_what) };
+        String[] pref = { Speed.PREF_ON, Launcher.PREF_LOGOS, Launcher.PREF_RUN, Speed.PREF_QUICK, Speed.PREF_SHOW, Launcher.PREF_WORDS, Launcher.PREF_ONE_MAP }, art = { PageArt.FAST, PageArt.PAST, GuideArt.WORLD, PageArt.MARK, GuideArt.CHEST, GuideArt.PERSON, PageArt.DUO, PageArt.FOLDER },
+                name = { say(R.string.extras_speed), say(R.string.extras_logos), say(R.string.extras_run), say(R.string.extras_quick), say(R.string.extras_show), say(R.string.extras_words), say(R.string.extras_map), say(R.string.extras_packs) },
+                what = { say(R.string.extras_speed_what), say(R.string.extras_logos_what), say(R.string.extras_run_what), say(R.string.extras_quick_what), say(R.string.extras_show_what), say(R.string.extras_words_what), say(R.string.extras_map_what), say(game == 0 ? R.string.extras_packs_none : R.string.extras_packs_what) };
         for (int i = 0; i < KEYS.length; i++) { List<String> l = lacks.get(KEYS[i]); if (l != null) what[i] = l.size() > 3 ? say(R.string.extras_lacks_all) : say(R.string.extras_lacks, String.join(", ", l)); }
         Words[] t = alike(M, true, 604 - 24 - 190, name), more = alike(S, false, 604, least - 16 - t[0].high() - 4, what);
         for (int i = from; i < from + rows && i < pref.length; i++) {
@@ -87,7 +87,7 @@ final class ExtrasPage extends Page {
         }
         int on = 0;
         for (int i = 0; i < 6; i++) for (String p : have.get(i)) if (Packs.on(prefs, Games.KNOWN[i]).contains(p)) on++;
-        if (second) extra("packs", on > 0, String.valueOf(on), art[6], name[6], what[6], t[6], more[6], 188 + 2 * (each + 14), each, () -> { side(PACKS); if (game > 0) aim("game" + game); });
+        if (second) extra("packs", on > 0, String.valueOf(on), art[7], name[7], what[7], t[7], more[7], 188 + 3 * (each + 14), each, () -> { side(PACKS); if (game > 0) aim("game" + game); });
         button("more", say(R.string.page_more), false, 72, 188 + rows * (each + 14), 760, each, () -> {
             second = !second;
             first = second ? KEYS[HALF] : KEYS[0];
