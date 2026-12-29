@@ -151,8 +151,8 @@ final class TurnStrip {
         if (!line.isEmpty()) {
             boolean acts = line.get(0).state == DeckState.Turn.ACTS;
             fill.setColor(acts ? DeckView.GOLD : DeckView.DIM);
-            float h = 0.22f * u;
-            for (int i = 0; i < 5; i++) c.drawRect(x + i * h * 1.6f, base - 2.4f * u + i * h, x + (i + 1) * h * 1.6f, base - 0.2f * u - i * h, fill);
+            int dot = Math.max(1, Math.round(0.36f * u)), l = Math.round(x), t = Math.round(base - 1.3f * u - 3.5f * dot);
+            for (int i = 0; i < 4; i++) c.drawRect(l + i * dot, t + i * dot, l + (i + 1) * dot, t + (7 - i) * dot, fill);
         }
         c.save();
         c.clipRect(x + MARK * u - 0.1f * u, base - 5 * u, x + wide, base + 3 * u);
