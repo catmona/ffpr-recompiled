@@ -62,7 +62,7 @@ final class DeckView extends View {
     private final Listener listener;
     private final SharedPreferences prefs;
     private final TextPaint pen = new TextPaint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG | Paint.LINEAR_TEXT_FLAG);
-    private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG), line = new Paint(Paint.ANTI_ALIAS_FLAG), photo = new Paint();
+    private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG), line = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Typeface plain = Typeface.create("sans-serif", Typeface.NORMAL), strong = Typeface.create("sans-serif", Typeface.BOLD);
     private final NumberFormat thousands;
     private final Path arrow = new Path();
@@ -74,7 +74,8 @@ final class DeckView extends View {
     private DeckState now = new DeckState(), here = new DeckState();     // here: the last one that said where the party is on the map that is shown
     private List<DeckState.Item> items = new ArrayList<>(), keys = new ArrayList<>();
     private boolean opened;                         // the items have come at least once: before that, nothing is said of them
-    private Bitmap map, nextMap;                    // the next one waits for what the game says with it
+    private Ground map;
+    private Bitmap nextMap;                         // the next one waits for what the game says with it
     private Rect used = new Rect(), nextUsed;       // the part of the picture with something on it
     private int mapId, nextId, tab = MAP, chosen = -1;
     private boolean near, foesLife;
@@ -219,7 +220,9 @@ final class DeckView extends View {
             old = null;
             if (here.picture != 0 && sheet == MAP && mapH > 0) try {
                 Picture p = new Picture();
-                drawPlace(p.beginRecording((int) mapW + 1, (int) mapH + 1));
+                Canvas c = p.beginRecording((int) (mapW + 2 * rim()) + 1, (int) (mapH + 2 * rim()) + 1);
+                c.translate(rim(), rim());
+                drawPlace(c);
                 p.endRecording();
                 old = p;
                 oldShade = shade.at();
@@ -238,7 +241,7 @@ final class DeckView extends View {
             panX = panY = 0;
         }
         if (nextMap == null) return;
-        map = nextMap;
+        map = new Ground(nextMap, !s.towns.isEmpty());
         used = nextUsed;
         mapId = nextId;
         nextMap = null;
@@ -327,7 +330,10 @@ final class DeckView extends View {
         c.drawRoundRect(r, 1.4f * u, 1.4f * u, fill);
         fill.setShader(null);
         if (lit > 0) { fill.setColor(Motion.faded(guide.ready() ? Color.argb(51, 255, 255, 255) : SHADE, lit)); c.drawRoundRect(r, 1.4f * u, 1.4f * u, fill); }
-        line.setColor(Motion.mix(EDGE, GOLD, gold));
+        border(c, r, Motion.mix(EDGE, GOLD, gold));
+    }
+    private void border(Canvas c, RectF r, int color) {
+        line.setColor(color);
         line.setStrokeWidth(Math.max(2, 0.35f * u));
         tmp.set(r);
         tmp.inset(line.getStrokeWidth() / 2, line.getStrokeWidth() / 2);
@@ -642,6 +648,7 @@ final class DeckView extends View {
     // ---- the map ----
 
     private boolean stripped() { return tab == MAP && guide.strip(); }
+    private float rim() { return 1.2f * u; }
 
     private void drawMap(Canvas c) {
         float foot = body.bottom - GuideView.STRIP * guideScale(), dark = at(shade);
@@ -666,24 +673,29 @@ final class DeckView extends View {
         float come = brief ? Motion.part(came, Motion.APPEAR) : Motion.gently(came, Motion.MAP), walk = Motion.part(came, brief ? Motion.APPEAR : Motion.GLIDE);
         if (come >= 1) { came = 0; old = null; } else busy = true;
         tmp.set(body);
-        tmp.inset(1.2f * u, 1.2f * u);
+        tmp.inset(rim(), rim());
         if (stripped()) tmp.bottom = foot - 0.6f * u;
         used.union((int) here.x, (int) here.y);
-        float fw = mapW = tmp.width(), fh = mapH = tmp.height();
+        float fw = mapW = tmp.width(), fh = mapH = tmp.height(), l = tmp.left, t = tmp.top;
+        tmp.set(body);
+        tmp.inset(0.3f * u, 0.3f * u);
+        if (stripped()) tmp.bottom = foot;
         c.save();
         c.clipRect(tmp);
-        c.translate(tmp.left, tmp.top);
+        c.translate(l, t);
         look(fw, fh);
         partyX = (x - left) * zoom;
         partyY = (y - top) * zoom;
         if (old != null) {
             partyX = fromX + (partyX - fromX) * walk;
             partyY = fromY + (partyY - fromY) * walk;
+            c.translate(-rim(), -rim());
             old.draw(c);
-            shade(c, 0, 0, fw, fh, oldShade);
+            c.translate(rim(), rim());
+            shade(c, -rim(), -rim(), fw + rim(), fh + rim(), oldShade);
         }
         if (come < 1) uncover(c, fw, fh, come); else drawPlace(c);
-        shade(c, 0, 0, fw, fh, at(shade));
+        shade(c, -rim(), -rim(), fw + rim(), fh + rim(), at(shade));
         c.save();
         c.translate(partyX, partyY);
         c.rotate(at(turn));
@@ -698,20 +710,16 @@ final class DeckView extends View {
         c.restore();
         if (town != null) drawTown(c, fw, fh);
         c.restore();
+        border(c, body, EDGE);
     }
     /** How the map of another place comes, over the one that was there: how far, from 0 to 1. The look of it is decided here and nowhere else.
      *  Out of the mist, from the party outwards; for a place where the party was a moment ago, only all at once. */
     private void uncover(Canvas c, float fw, float fh, float come) {
-        if (brief) c.saveLayerAlpha(0, 0, fw, fh, Math.round(255 * come)); else c.saveLayer(0, 0, fw, fh, null);
-        fill.setColor(INK);
-        fill.setShader(paints[2]);
-        c.translate(-body.left - 1.2f * u, -body.top - 1.2f * u);
-        c.drawRect(body, fill);
-        c.translate(body.left + 1.2f * u, body.top + 1.2f * u);
-        fill.setShader(null);
+        float m = rim();
+        if (brief) c.saveLayerAlpha(-m, -m, fw + m, fh + m, Math.round(255 * come)); else c.saveLayer(-m, -m, fw + m, fh + m, null);
         drawPlace(c);
         if (!brief) {
-            float far = (float) Math.hypot(Math.max(partyX, fw - partyX), Math.max(partyY, fh - partyY)) / Motion.CLEAR, r = 4 * u + (far - 4 * u) * come, k = 2 * r / Motion.SIDE;
+            float far = (float) Math.hypot(m + Math.max(partyX, fw - partyX), m + Math.max(partyY, fh - partyY)) / Motion.CLEAR, r = 4 * u + (far - 4 * u) * come, k = 2 * r / Motion.SIDE;
             c.translate(partyX, partyY);
             c.scale(k, k);
             c.translate(-Motion.SIDE / 2f, -Motion.SIDE / 2f);
@@ -726,7 +734,7 @@ final class DeckView extends View {
     }
     /** Which part of the map is in view, and how large. */
     private void look(float fw, float fh) {
-        float fit = Math.min(0.4f * u, Math.min(fw / used.width(), fh / used.height()));
+        float fit = Math.min(0.5f * u, Math.min(fw / used.width(), fh / used.height()));
         float most = Math.max(1.6f * fit, 0.22f * u * (here.towns.isEmpty() ? 1 : 1.6f)), k = at(closer);
         zoom = k <= 0 ? fit : k >= 1 ? most : fit * (float) Math.pow(most / fit, k);
         left = window(x + panX * k, fw / zoom, used.left, used.width());
@@ -737,8 +745,8 @@ final class DeckView extends View {
         c.save();
         c.scale(zoom, zoom);
         c.translate(-left, -top);
-        photo.setFilterBitmap(zoom < 2);
-        c.drawBitmap(map, 0, 0, photo);
+        float m = rim() / zoom;
+        map.draw(c, left - m, top - m, left + mapW / zoom + m, top + mapH / zoom + m, zoom < 2, 20 * u / zoom);
         c.restore();
         for (int n = 0; n < here.icons.size(); n++) {
             DeckState.Icon i = here.icons.get(n);
@@ -870,7 +878,7 @@ final class DeckView extends View {
             DeckState.Town best = null;
             float most = 5 * u;
             for (DeckState.Town i : here.towns) {
-                float d = (float) Math.hypot((i.x - left) * zoom + body.left + 1.2f * u - tx, (i.y - top) * zoom + body.top + 1.2f * u - ty);
+                float d = (float) Math.hypot((i.x - left) * zoom + body.left + rim() - tx, (i.y - top) * zoom + body.top + rim() - ty);
                 if (d < most && !i.name.isEmpty()) { most = d; best = i; }
             }
             if (best == null && town == null) near = !near;
