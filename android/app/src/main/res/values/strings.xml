@@ -23,7 +23,7 @@
     <string name="walk_smooth_same">Smooth, a little faster</string>
     <string name="walk_smooth_75">Smooth, slower (75%)</string>
     <string name="walk_smooth_150">Smooth, faster (150%)</string>
-    <string name="walk_help">The games walk at a speed that doesn\'t match 60 images per second, so the background moves in small jerks. Smooth means up to a tenth faster than the game. Takes effect the next time you open a game.</string>
+    <string name="walk_help">The games walk at a speed that doesn\'t match 60 images per second, so the background moves in small jerks. Smooth, the party is a little faster than in the game. Takes effect the next time you open a game.</string>
     <string name="opt_deck">Dual-screen mode</string>
     <string name="opt_deck_help">The game on the top screen; the map, your party, the items and the boosts on the other one. For all six games. Choose it before opening one.</string>
     <string name="opt_guide">Guide</string>
