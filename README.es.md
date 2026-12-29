@@ -12,12 +12,15 @@ hace funcionar los juegos, es obra suya. Esta versión añade:
   siempre, y pistas cuando no sabes seguir. No dice nada de lo que aún no has conocido. (La original tiene la guía de *Final Fantasy I*,
   que también salió de aquí; las demás se le van ofreciendo.)
 - **Inicio de sesión en Steam, si quieres**: lo que consigues, y tus horas, cuentan en tu propia cuenta de Steam.
-- **Extras, cada uno con su interruptor**: avance rápido, un guardado rápido, paquetes hechos para Magicite, correr en el mapa del mundo y
-  sin logotipos.
+- **Copias de tus partidas** que la app hace sola, con un camino de vuelta, y un guardado cuando sales de la app.
+- **Extras, cada uno con su interruptor**: avance rápido, un guardado rápido, paquetes hechos para Magicite, correr en el mapa del mundo,
+  sin logotipos, marcas en lo que puedes abrir o leer, palabras que ya has probado, combates que esperan, y otros colores, botones y
+  retratos.
 - **Otra pantalla de inicio**, dibujada como una carta de navegar, con páginas para las opciones, los logros, las partidas y Steam.
-- **Un poco más en la segunda pantalla**: más movimiento, y el aviso de la esquina dice también cuándo empieza una última oportunidad.
+- **Un poco más en la segunda pantalla**: más movimiento, un mapa que llena su ventana, lo que el bestiario sabe de los enemigos en un
+  combate, y el aviso de la esquina dice también cuándo empieza una última oportunidad.
 
-La guía, Steam y los extras están apagados hasta que los enciendas. Sin iniciar sesión en Steam, la app nunca se conecta a internet.
+La guía, Steam, las copias de las partidas y los extras están apagados hasta que los enciendas. Sin iniciar sesión en Steam, la app nunca se conecta a internet.
 
 Se instala junto a la original como **FFPR Recomp Steam**, con sus propios juegos y partidas. Para traer tus partidas, usa **Copiar
 partidas a una carpeta** en la original y **Partidas**, **Traer partidas** aquí, con esa carpeta. Hace falta tu propia copia de cada juego.

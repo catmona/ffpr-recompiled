@@ -12,11 +12,14 @@ most of what makes the games run, is his work. This fork adds:
   hints when you are stuck. It keeps quiet about what you have not met yet. (The original has the guide for *Final Fantasy I*, also from
   this fork; the others are being offered to it.)
 - **Steam sign-in, if you want it**: what you earn, and your hours, count on your own Steam account.
-- **Extras, each with its own switch**: fast-forward, a quick save, packs made for Magicite, running on the world map, and no logos.
+- **Copies of your saves** that the app makes by itself, with a way back, and a save when you leave the app.
+- **Extras, each with its own switch**: fast-forward, a quick save, packs made for Magicite, running on the world map, no logos, marks on
+  what you can open or read, words you have already tried, battles that wait, and other colours, buttons and portraits.
 - **Another start screen**, drawn as a sea chart, with pages for the options, the achievements, the saves and Steam.
-- **A little more on the second screen**: more movement on it, and the notice in the corner also says when a last chance begins.
+- **A little more on the second screen**: more movement on it, a map that fills its window, what the bestiary knows of the enemies in a
+  battle, and the notice in the corner also says when a last chance begins.
 
-The guide, Steam and the extras are off until you turn them on. Without a sign-in to Steam the app never connects to the internet.
+The guide, Steam, the copies of the saves and the extras are off until you turn them on. Without a sign-in to Steam the app never connects to the internet.
 
 It installs next to the original as **FFPR Recomp Steam**, with games and saves of its own. To bring your saves over, use **Copy saves to
 a folder** in the original and **Saves**, **Bring saves** here, with that folder. You need your own copy of each game.
