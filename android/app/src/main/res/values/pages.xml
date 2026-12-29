@@ -181,4 +181,12 @@
     <string name="page_saves_wait">Keep the app open. It takes a moment.</string>
     <string name="page_saves_done">Done</string>
     <string name="page_saves_failed">It did not work</string>
+    <string name="page_saves_old">Older saves</string>
+    <string name="page_saves_old_help">Go back to a copy that the app has made.</string>
+    <string name="page_saves_old_go">Choose a copy</string>
+    <string name="copies_none">There are no copies yet. Turn on “Copies of the saves” under Options, Extras, and the app makes one when you open or leave a game.</string>
+    <string name="btn_go_back">Go back</string>
+    <string name="copies_open">This game is still open. Close it first.</string>
+    <string name="copies_ask">All the saves of %1$s will be as they were then. The ones you have now are kept first, as the newest copy in this list.</string>
+    <string name="copies_back">%1$s: %2$s.</string>
 </resources>

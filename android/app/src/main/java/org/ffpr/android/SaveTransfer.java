@@ -33,6 +33,7 @@ final class SaveTransfer {
     /** The settings of the device (language, screen, volume, buttons), under the same name in all the games. They stay
      *  where they are: with the PC's, a game that was muted there would be mute here. */
     private static final String SETTINGS = "V=SfwyU31ksiHpTxO7Rg2aBJrA18kSKvtF4jvDB4hRE=";
+    static final String AUTOSAVE = "7nCxyzTwG31W3Zlg70mo751W8ETH1n+Km0dWOzRU84Y=";
     /** The account folder the saves came from: the copy for the PC uses it again. */
     private static final String PREF_ACCOUNT = "pc_account";
     private static final Pattern GAME = Pattern.compile("(FINAL FANTASY(?: [IVX]+)?) PR"), DIGITS = Pattern.compile("\\d{5,}");
@@ -50,6 +51,8 @@ final class SaveTransfer {
     SaveTransfer(Context ctx) { this.ctx = ctx.getApplicationContext(); this.cr = this.ctx.getContentResolver(); }
 
     private static File myGames(Context c, String game) { return new File(Games.userDir(c, game), "C/Users/Player/Documents/My Games/" + game + " PR/Steam/" + ACCOUNT); }
+
+    static SaveCopies copies(Context c, String game) { return new SaveCopies(Games.userDir(c, game), myGames(c, game), SETTINGS); }
 
     private List<Doc> children(Uri tree, String id) {
         List<Doc> out = new ArrayList<>();
@@ -91,6 +94,7 @@ final class SaveTransfer {
             String g = Games.KNOWN[i];
             Found f = found.get(g);
             if (f == null) continue;
+            copies(ctx, g).finish();
             File dest = myGames(ctx, g), part = new File(dest.getPath() + ".part");
             clear(part);
             part.mkdirs();
@@ -128,6 +132,7 @@ final class SaveTransfer {
         String account = ctx.getSharedPreferences(Launcher.PREFS, Context.MODE_PRIVATE).getString(PREF_ACCOUNT, ACCOUNT);
         StringBuilder names = new StringBuilder();
         for (String g : Games.KNOWN) {
+            copies(ctx, g).finish();
             File[] fs = myGames(ctx, g).listFiles(f -> f.isFile() && !f.getName().equals(SETTINGS));
             if (fs == null || fs.length == 0) continue;
             String to = folder(tree, folder(tree, folder(tree, DocumentsContract.getTreeDocumentId(tree), g + " PR"), "Steam"), account);

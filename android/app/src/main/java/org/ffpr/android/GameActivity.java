@@ -24,7 +24,12 @@ import android.widget.RelativeLayout;
 import org.libsdl.app.SDLActivity;
 import org.libsdl.app.SDLControllerManager;
 
+import android.text.format.DateUtils;
+import android.widget.Toast;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.io.File;
+import java.io.IOException;
 import java.util.List;
 import java.util.Locale;
 
@@ -50,8 +55,37 @@ public class GameActivity extends SDLActivity {
     @Override protected String[] getArguments() {
         File user = Games.userDir(this, String.valueOf(getIntent().getStringExtra(EXTRA_NAME)));
         user.mkdirs();
+        askWhereLeft();
         return new String[] { String.valueOf(getIntent().getStringExtra(EXTRA_DIR)), user.getAbsolutePath() };
     }
+
+    private final CountDownLatch answered = new CountDownLatch(1);
+
+    private void askWhereLeft() {
+        File left = new File(Games.userDir(this, running), "left.sav");
+        SaveCopies saves = SaveTransfer.copies(this, running);
+        if (!saves.olderThan(left, SaveTransfer.AUTOSAVE)) return;
+        AtomicBoolean yes = new AtomicBoolean();
+        runOnUiThread(() -> Question.on(this)
+                .setTitle(getString(R.string.left_title, DateUtils.formatDateTime(this, left.lastModified(), DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_SHOW_WEEKDAY | DateUtils.FORMAT_SHOW_TIME | DateUtils.FORMAT_ABBREV_ALL)))
+                .setMessage(R.string.left_ask)
+                .setPositiveButton(R.string.btn_left, (d, w) -> yes.set(true))
+                .setNegativeButton(R.string.btn_left_not, null)
+                .setOnDismissListener(d -> answered.countDown())
+                .show());
+        try {
+            answered.await();
+            if (yes.get()) saves.put(SaveTransfer.AUTOSAVE, left);
+        } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+        catch (IOException e) {
+            String why = getString(R.string.err_failed, String.valueOf(e.getMessage()));
+            runOnUiThread(() -> Toast.makeText(getApplicationContext(), why, Toast.LENGTH_LONG).show());
+        }
+    }
+
+    static native void nativeLeaving();
+    static native void nativeLeft(int ms);
+    private boolean autosave;
 
     /** On-screen pad state for XInput pad 0 (PadView); implemented in android_main.c. */
     static native void nativeSetPad(int buttons, int lt, int rt, int lx, int ly, int rx, int ry);
@@ -144,9 +178,21 @@ public class GameActivity extends SDLActivity {
     }
 
     @Override protected void onStop() {
+        // WHY: Android takes the surface away after onStop, and the game cannot go on without it.
+        if (autosave) nativeLeft(500);
+        copySaves();
         unseen = true;
         if (earned != null) earned.hold(true);
         super.onStop();
+    }
+
+    private void copySaves() {
+        if (running == null || !getSharedPreferences(Launcher.PREFS, MODE_PRIVATE).getBoolean(Launcher.PREF_COPIES, false)) return;
+        SaveCopies copies = SaveTransfer.copies(this, running);
+        new Thread(() -> {
+            try { copies.keep(); }
+            catch (IOException | RuntimeException e) { Log.w("ffpr", "no copy of the saves: " + e.getMessage()); }
+        }, "ffpr-copies").start();
     }
 
     private Opening opening;
@@ -282,6 +328,10 @@ public class GameActivity extends SDLActivity {
     @Override protected void onResume() {
         super.onResume();
         inFront = true;
+        if (autosave) {
+            nativeLeft(0);
+            nativeMutePad(panel != null);
+        }
         if (opening != null) opening.away(false);
         if (deck != null) deck.resume();
         if (running == null) return;
@@ -292,6 +342,11 @@ public class GameActivity extends SDLActivity {
 
     @Override protected void onPause() {
         inFront = false;
+        if (autosave) {
+            // WHY: the game saves only between two steps.
+            nativeMutePad(true);
+            nativeLeaving();
+        }
         if (opening != null) opening.away(true);
         if (deck != null) deck.pause();
         Steam.won = null;
@@ -317,6 +372,8 @@ public class GameActivity extends SDLActivity {
     }
 
     @Override protected void onDestroy() {
+        // WHY: SDL waits here for the thread that asks.
+        answered.countDown();
         if (deck != null) deck.close();
         getSystemService(InputManager.class).unregisterInputDeviceListener(padWatch);
         super.onDestroy();
@@ -326,6 +383,9 @@ public class GameActivity extends SDLActivity {
         super.onCreate(b);
         if (mSurface == null) return;
         running = getIntent().getStringExtra(EXTRA_NAME);
+        autosave = getSharedPreferences(Launcher.PREFS, MODE_PRIVATE).getBoolean(Launcher.PREF_AUTOSAVE, false);
+        SaveTransfer.copies(this, running).finish();
+        copySaves();
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING);
         // (Android paints a strip behind each system bar, and the upper one can stay over the game after the bar has gone)
         getWindow().setStatusBarColor(Color.TRANSPARENT);
