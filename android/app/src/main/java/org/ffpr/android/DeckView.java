@@ -303,7 +303,7 @@ final class DeckView extends View {
     void showGuide(Guide.Screen s) {
         if (guideFailed) return;
         if (s.reaches != reaches) {
-            if (reaches >= 0 && now.playing()) {
+            if (reaches >= 0 && now.playing() && !s.reached.isEmpty()) {
                 reached = s.reached.size() > 1 ? getContext().getString(R.string.guide_reached_more, s.reached.get(0), s.reached.size() - 1) : s.reached.get(0);
                 reachedAt = Motion.now();
             }
