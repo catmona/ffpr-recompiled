@@ -5,15 +5,17 @@
 [English](README.md) · **Español**
 
 Una **versión derivada, de catmona**, de [FFPR Recomp](https://github.com/ElKiro1311/ffpr-recompiled), de ElKiro1311, que lleva los seis
-Final Fantasy Pixel Remaster a Android. **No es la app oficial**, y su autor no tiene nada que ver con lo que esta añade:
+Final Fantasy Pixel Remaster a Android. **No es la app oficial**, y su autor no responde de esta versión. El port en sí, y casi todo lo que
+hace funcionar los juegos, es obra suya. Esta versión añade:
 
 - **Una guía en la segunda pantalla, para los seis juegos**: qué te queda por encontrar donde estás, un aviso antes de que se pierda para
-  siempre, y pistas cuando no sabes seguir. No dice nada de lo que aún no has conocido.
+  siempre, y pistas cuando no sabes seguir. No dice nada de lo que aún no has conocido. (La original tiene la guía de *Final Fantasy I*,
+  que también salió de aquí; las demás se le van ofreciendo.)
 - **Inicio de sesión en Steam, si quieres**: lo que consigues, y tus horas, cuentan en tu propia cuenta de Steam.
 - **Extras, cada uno con su interruptor**: avance rápido, un guardado rápido, paquetes hechos para Magicite, correr en el mapa del mundo y
   sin logotipos.
 - **Otra pantalla de inicio**, dibujada como una carta de navegar, con páginas para las opciones, los logros, las partidas y Steam.
-- **Más en la segunda pantalla**: los mapas cambian sin huecos, y el aviso de la esquina dice también cuándo empieza una última oportunidad.
+- **Un poco más en la segunda pantalla**: más movimiento, y el aviso de la esquina dice también cuándo empieza una última oportunidad.
 
 La guía, Steam y los extras están apagados hasta que los enciendas. Sin iniciar sesión en Steam, la app nunca se conecta a internet.
 
@@ -44,7 +46,7 @@ nombre, tu contraseña y Steam Guard.
 
 ## La guía (opcional)
 
-En una consola con dos pantallas, activa el modo de dos pantallas y después **Guía**, debajo. Vale para *Final Fantasy I* a *VI*, sigue el
+En una consola con dos pantallas, activa **Dos pantallas** y después **Guía**, debajo. Vale para *Final Fantasy I* a *VI*, sigue el
 juego por sí sola y no usa la red.
 
 - **Lo que queda aquí**: los cofres y las cosas ocultas del lugar donde estás, y en el mapa dónde están, si lo pides.
@@ -52,7 +54,8 @@ juego por sí sola y no usa la red.
 - **Pistas**: primero una pista, y la respuesta solo si vuelves a preguntar. También para los desvíos, donde se pueden hacer.
 - **Ya visitado**: los lugares donde has estado, con lo que encontraste y lo que dejaste.
 - **Metas**: cuánto te falta para los logros.
-- **Sin destripes**: no nombra nada que no hayas conocido, salvo que se lo pidas. Tres niveles deciden cuánto enseña.
+- **Sin destripes**: no nombra nada que no hayas conocido, salvo que se lo pidas. Tres niveles deciden cuánto enseña:
+  **Solo números**, **Pistas** y **Todo**.
 
 Se ha comparado con los datos de los propios juegos en muchos miles de momentos de sus historias, pero nadie ha jugado aún los seis de principio a
 fin con ella. Si dice algo que no es, [avísame](https://github.com/catmona/ffpr-recompiled/issues), por favor.
@@ -63,8 +66,9 @@ fin con ella. Si dice algo que no es, [avísame](https://github.com/catmona/ffpr
 
 - **Avance rápido**: mientras mantienes un botón, o con un toque para empezar y otro para parar, a la velocidad que elijas, hasta 5x. En los
   combates los enemigos también van más rápido. No actúa en los menús, en los minijuegos ni donde hay un límite de tiempo.
+  Con **Velocidad al andar** en *Final Fantasy I* llega a menos fuera de los combates, para no saltarse ningún paso.
 - **Guardado rápido**: guardar y cargar con dos botones, donde el juego abriría su menú, a pie. Hay uno por juego. Nunca toca las partidas
-  del propio juego.
+  del propio juego. **Copiar partidas** no se lo lleva.
 - **Paquetes** hechos para [Magicite](https://github.com/Silvris/Magicite), un cargador de mods de las versiones de PC: otros colores, dibujos y
   textos. Vienen con el juego cuando lo copias, y tú eliges cuáles valen. Lo que no encaja con tu versión del juego se queda fuera, y la
   página dice por qué.
@@ -83,7 +87,8 @@ fin con ella. Si dice algo que no es, [avísame](https://github.com/catmona/ffpr
 
 # La original: FFPR Recomp
 
-Lo que sigue es el README de la original, con los nombres y los sitios de esta app donde cambian.
+Lo que sigue es el README de la original, cambiado donde esta app es distinta: sus nombres y sus sitios, la guía de los seis juegos, Steam y
+las opciones.
 
 Versión no oficial para **Android** de los seis **Final Fantasy Pixel Remaster** (los de PC, de Steam). La app recompila el código
 de cada juego a ARM64 en el propio aparato y hace para el juego lo que haría Windows: ventanas, archivos, hilos, sonido, mandos y
@@ -114,8 +119,9 @@ Cada juego tiene que ser la versión 1.2.0 (el VI, la 1.2.1): con una copia más
 Solo se ha visto funcionar con gráficas Adreno: en las que no leen las texturas comprimidas de PC, como las PowerVR, los juegos ahora
 deberían abrirse, gastando más memoria.
 
-1. Instala la app. Esta versión aún no tiene descarga: compílala como se explica abajo. La original tiene
-   [sus versiones](https://github.com/ElKiro1311/ffpr-recompiled/releases), sin lo que añade esta.
+1. Instala `FFPR-Recomp-VERSIÓN.apk`, de la
+   [lista de versiones de esta app](https://github.com/catmona/ffpr-recompiled/releases). No la de la
+   [original](https://github.com/ElKiro1311/ffpr-recompiled/releases): es otra app, sin lo que añade esta.
 2. Copia la carpeta de tu instalación de PC al aparato, a una tarjeta o a un USB: la que tiene `FINAL FANTASY….exe` junto a su
    carpeta `_Data`. Cada juego ocupa entre 0,4 y 1 GB.
 3. Abre la app, toca **Añadir un juego** y elige esa carpeta. Si lo prefieres, cópiala por USB directamente en
@@ -135,8 +141,8 @@ am start -n org.ffpr.android.steam/org.ffpr.android.Launcher --es play "FINAL FA
 al lado, las que hubiera en el aparato. **Copiar partidas** es el camino de vuelta. Hazlo antes de desinstalar la app:
 Android borra con ella sus juegos y sus partidas.
 
-**Partidas en la nube.** Con [RecompLauncher](https://recomplauncher.com) en el mismo aparato y esta app en su biblioteca, sus partidas en la nube funcionan sin
-configurar nada: la app lleva la «puerta de partidas» de RecompLauncher, que deja solo a RecompLauncher (comprueba su nombre y su
+**Partidas en la nube.** Con [RecompLauncher](https://recomplauncher.com) en el mismo aparato y esta app en su biblioteca, sus partidas en la nube
+funcionan: la app lleva la «puerta de partidas» de RecompLauncher, que deja solo a RecompLauncher (comprueba su nombre y su
 firma) copiar las partidas de los seis juegos, y nada más, mientras no hay ningún juego abierto.
 
 **Logros.** La app guarda en el aparato los logros de los seis juegos, avisa cuando consigues uno y los enseña con tu progreso en
@@ -146,6 +152,10 @@ salvo que inicies sesión en Steam. Desinstalar la app los borra, y **Copiar par
 
 **Controles.** Los mandos funcionan, y los juegos dibujan los botones del que uses. Sin mando aparece uno en la pantalla, y los
 menús se pueden tocar: el primer toque elige y el segundo acepta.
+
+**Velocidad al andar (*Final Fantasy I*).** El juego anda a una velocidad que no encaja en 60 imágenes por segundo, y por eso el fondo avanza
+a tironcitos. **Opciones**, **Velocidad al andar** ofrece **Suave, a la misma velocidad**, **Suave, más lento (75 %)** y **Suave, más rápido
+(150 %)** cuando ese juego está; se queda **Como en el juego** hasta que la cambies, y se nota la próxima vez que abras el juego.
 
 **Dos pantallas.** En un aparato con dos pantallas propias, como la AYN Thor, se activa con el interruptor de la pantalla
 de inicio. La otra pantalla enseña entonces el mapa del sitio con sus puertas y
@@ -159,7 +169,7 @@ pierda para siempre. Si te atascas da primero una pista, y la respuesta solo si 
 encontraste en los lugares que dejaste atrás y cómo van tus metas. Sigue el juego por su cuenta, no nombra nada que no hayas visto si no
 se lo pides, y en sus ajustes eliges cuánto enseña. No usa la red. Viene apagada.
 
-**Ajustes.** Si el aparato se calienta, **Menos resolución** ayuda un poco. Si su controlador de Vulkan da problemas, la app puede usar
+**Ajustes.** Si el aparato se calienta, **Opciones**, **Imagen**, **Ligera** ayuda un poco. Si su controlador de Vulkan da problemas, la app puede usar
 uno que importes: un `.zip` de Adrenotools o un `.so`.
 
 Los juegos siguen el idioma del aparato, entre los doce que tienen. La app está en inglés y en español.

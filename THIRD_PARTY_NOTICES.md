@@ -9,7 +9,7 @@ from [RecompLauncher](https://github.com/elripalda/RecompLauncher) by elripalda.
 it). Because the app includes it, the APK as a whole is distributed under the GPL 3.0; the rest of the code keeps the MIT licence,
 which the GPL 3.0 allows, and the whole source is in this repository.
 
-The build downloads these projects and links them into the app. Their full licences are in the app ("About and licences") and
+The build downloads these projects and links them into the app (the Java part of SDL 3 is in this repository). Their full licences are in the app ("About and licences") and
 in `android/app/src/main/assets/licenses.txt`, which `tools/licenses.py` writes.
 
 | Project | Licence | What for |

@@ -15,13 +15,13 @@ ask for the internet and for Steam logins (pull request 3, 2026-12-25). So the s
 | The movements of the second screen, and the map's picture before the game's own image is bright again | `Motion.java`, `DeckView.java`, `runtime/src/deck.c` | The way from one map to the next is the original's since 0.7.0-alpha (pull request 7). Ours is the larger, later form of the same code, with its fixes in it but for two that do not fit here: the arrow does not fade in (ours glides from the old map to the new one, and is there with the first frame of a map), and a second door does not give the old map another 1.5 s (ours goes 1.5 s after the first word of the place behind the first door; "no map here" counts for each place anew). The map of a world is taken as soon as the game has loaded its drawing (`world` in `deck.c`, `tools/test_deck_world.sh`), and not only when the player may move |
 | The number and the name of a game on the black while it opens | `Opening.java`, `firstImage` in `GameActivity.java`, `first_image` in `android_main.c`, `w64_first_image` in `runtime/src/failure.c` | Not offered yet; the number is of our start screen |
 | The start screen and its pages | `Page.java`, `Home.java`, `*Page.java`, `Question.java`, `Library.java`, `Copying.java`, `Scene.java`, `PageArt.java`, `res/values*/pages.xml`, and what they took out of `Launcher.java` | No |
-| The extras: fast-forward and its buttons, no logos, running on the map of the world, packs for Magicite, a quick save of its own | `runtime/src/speed.c`, `logos.c`, `run.c`, `packs.c`, `packs_rule.c`, `quick.c` and their lines in `user32.c`, `xinput.c`, `w64.h` and `android_main.c`; `Speed.java`, `Packs.java`, `ExtrasPage.java`, `ic_fast.xml`, `ic_quick.xml`, `res/values*/extras.xml` | No: its author does not want them (2026-12-26) |
+| The extras: fast-forward and its buttons, no logos, running on the map of the world, packs for Magicite, a quick save of its own | `runtime/src/speed.c`, `logos.c`, `run.c`, `packs.c`, `packs_rule.c`, `quick.c` and their lines in `user32.c`, `xinput.c`, `w64.h` and `android_main.c`; `Speed.java`, `Packs.java`, `ExtrasPage.java`, `ic_fast.xml`, `ic_quick.xml`, `res/values*/extras.xml` | No |
 | Where **Walking speed** (*Final Fantasy I*, the original's since 0.7.0-alpha) is chosen: a line of the options, instead of the list of games | `pace`, `paces` and `walked` in `OptionsPage.java`, `page_walk` in `res/values*/pages.xml`; `walk.c`, its texts and `PREF_WALK` are the original's. `CHANGELOG.md` is the original's too and says "the list of games": here it is **Options**, **Walking speed (FF I)** | No |
 | With **Walking speed** on, fast-forward goes outside of battles only so far that the party is seen on the second half of every tile, because `walk.c` takes out the game's own stop at the half. At 60 images per second, of 5x: running or on the ship 4.4x (75%), 3.4x (same speed), 2.1x (150%); walking 4.6x, 4.3x, 2.8x; in the airship 2x, 1.9x, 2x | `frames` and `longest` in `runtime/src/speed.c`, `w64_speed_tiles` in `modules.c`, `tools/test_walk_speed.c` | No |
 | The Steam sign-in | `Steam*.java`, `QrCode.java`, the permission INTERNET, most of what changed in `runtime/src/achievements.c` | No |
 | The colour behind the icon, so that the two apps look different side by side | `res/drawable/ic_launcher_background.xml` | No |
 | Name, version, About | `android/version.properties`, `res/values*/fork.xml`, `app_name`, `about` in `Launcher.java`, `--rename-manifest-package` in `tools/build_apk_win.sh` | No |
-| `README.md`, `README.es.md` | Their first part is of the fork. Below the line it is the original's, with our package name and links | No |
+| `README.md`, `README.es.md` | Their first part is of the fork. Below the line it is the original's, with our package name and links, and changed where the guide, Steam and the options differ | No |
 
 **The name that Android knows the app by is one line**: `applicationId` in `android/version.properties`. The authority of RecompLauncher's
 save door follows it. The Java package, `R` and the names of the native functions stay `org.ffpr.android`, so that the original's code
@@ -66,7 +66,7 @@ As in the README ("Building"), with a `tools/local.env` of its own in this check
 same key as before. It is made once, by the maintainer, in a folder outside of the repository:
 
 ```sh
-keytool -genkeypair -keystore ../ffpr-keys/ffpr-steam.p12 -storetype PKCS12 -alias ffpr-steam -keyalg RSA -keysize 4096 -validity 10000
+keytool -genkeypair -keystore PATH/TO/release.p12 -storetype PKCS12 -alias NAME -keyalg RSA -keysize 4096 -validity 10000
 ```
 
 It asks for a password and for a name, which anybody can read in the app. Then `KEYSTORE`, `KEYSTORE_PASSWORD` and `KEY_ALIAS` go in

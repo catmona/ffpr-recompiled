@@ -5,14 +5,16 @@
 **English** · [Español](README.es.md)
 
 A **fork by catmona** of [FFPR Recomp](https://github.com/ElKiro1311/ffpr-recompiled) by ElKiro1311, which plays the six Final Fantasy
-Pixel Remasters on Android. **This is not the official app**, and its author has nothing to do with what this one adds:
+Pixel Remasters on Android. **This is not the official app**, and its author is not responsible for this version. The port itself, and
+most of what makes the games run, is his work. This fork adds:
 
 - **A guide on the second screen, for all six games**: what you can still find where you are, a warning before it is lost for good, and
-  hints when you are stuck. It keeps quiet about what you have not met yet.
+  hints when you are stuck. It keeps quiet about what you have not met yet. (The original has the guide for *Final Fantasy I*, also from
+  this fork; the others are being offered to it.)
 - **Steam sign-in, if you want it**: what you earn, and your hours, count on your own Steam account.
 - **Extras, each with its own switch**: fast-forward, a quick save, packs made for Magicite, running on the world map, and no logos.
 - **Another start screen**, drawn as a sea chart, with pages for the options, the achievements, the saves and Steam.
-- **More on the second screen**: the maps change without a gap, and the notice in the corner also says when a last chance begins.
+- **A little more on the second screen**: more movement on it, and the notice in the corner also says when a last chance begins.
 
 The guide, Steam and the extras are off until you turn them on. Without a sign-in to Steam the app never connects to the internet.
 
@@ -26,8 +28,8 @@ password and Steam Guard.
 
 - **It is not Valve's client.** It is a small connection written for this app. Steam's terms do not cover it, and Valve has not approved
   it: using it is your choice and your risk.
-- **Your password is never kept.** It goes to Steam and nowhere else. The app keeps the name of the account and a token, encrypted with a
-  key of the device. They are not in backups, in **Copy saves**, in the saved log or in RecompLauncher's saves.
+- **Your password is never kept.** It goes to Steam and nowhere else. The app keeps the name of the account, and a token that is encrypted
+  with a key of the device. They are not in backups, in **Copy saves**, in the saved log or in RecompLauncher's saves.
 - **To leave**: **Sign out** deletes both. To be sure, also remove the device in Steam, under
   [your authorised devices](https://store.steampowered.com/account/authorizeddevices). It is called *FFPR Recomp Steam* and the model of yours.
 - **What you earn by playing goes to Steam.** What you had before, or comes with a save that you load, waits for your answer in the list of
@@ -41,7 +43,7 @@ password and Steam Guard.
 
 ## The guide (optional)
 
-On a console with two screens, turn on the dual-screen mode and then **Guide**, under it. It covers *Final Fantasy I* to *VI*, follows the
+On a console with two screens, turn on **Second screen** and then **Guide**, under it. It covers *Final Fantasy I* to *VI*, follows the
 game by itself, and uses no network.
 
 - **What is left here**: the chests and the hidden things of the place where you are, and on the map where they are, if you ask.
@@ -60,9 +62,10 @@ with it yet. If it says something wrong, please [tell me](https://github.com/cat
 **Options**, **Extras**. Each has its own switch, and counts from the next start of a game.
 
 - **Fast-forward**: while you hold a button, or on and off with a tap, at the speed that you choose, up to 5x. In battle the enemies are
-  faster too. It stays out of menus, minigames and whatever has a time limit.
+  faster too. It stays out of menus, minigames and whatever has a time limit. With **Walking speed** on in *Final Fantasy I* it goes less
+  far outside of battles, so that no step is skipped.
 - **Quick save**: save and load with two buttons, wherever the game would open its menu, on foot. There is one for each game. It never
-  touches the game's own saves.
+  touches the game's own saves. **Copy saves** does not take it along.
 - **Packs** made for [Magicite](https://github.com/Silvris/Magicite), a mod loader for the PC versions: other colours, pictures and texts.
   They come along when you copy a game that has them, and you choose which ones count. What does not fit your version of the game is left out,
   and the page says why.
@@ -81,7 +84,8 @@ with it yet. If it says something wrong, please [tell me](https://github.com/cat
 
 # The original: FFPR Recomp
 
-What follows is the original's README, with the names and places of this app where they differ.
+What follows is the original's README, changed where this app is different: its names and places, the guide for six games, Steam, and the
+options.
 
 An unofficial port of the six **Final Fantasy Pixel Remasters** (the PC versions, from Steam) to **Android**. The app
 recompiles the code of each game to ARM64 on the device itself, and does for the game what Windows would do: windows, files,
@@ -112,8 +116,9 @@ Each game has to be version 1.2.0 (1.2.1 for VI): with an older copy the app war
 Only Adreno graphics chips have been seen working: on chips that cannot read the compressed textures of the PC games, such as PowerVR,
 the games should now open, using more memory.
 
-1. Install the app. There is no ready-made download of this fork yet: build it as below ([Building](#building)). The original has
-   [releases](https://github.com/ElKiro1311/ffpr-recompiled/releases), without what this fork adds.
+1. Install `FFPR-Recomp-VERSION.apk` from the
+   [releases of this fork](https://github.com/catmona/ffpr-recompiled/releases). Not the one of the
+   [original](https://github.com/ElKiro1311/ffpr-recompiled/releases): that is another app, without what this fork adds.
 2. Copy the folder of your PC installation to the device, to a card or to a USB drive: the one that holds
    `FINAL FANTASY….exe` next to its `_Data` folder. Each game takes between 0.4 and 1 GB.
 3. Open the app, tap **Add a game** and choose that folder. If you prefer, copy it over USB straight to
@@ -156,13 +161,13 @@ The other screen then shows the map of the place with its
 doors and shops, your party, the items with what they do, the enemies and their HP in a battle, and the boosts of the game, to
 change with a tap. **Hide** closes it until you come back to the game. It is off until you turn it on. A TV or a monitor keeps mirroring the game.
 
-**Guide.** With the dual-screen mode on, the **Guide** switch under it adds a guide to the other screen, for the six games. It counts the
+**Guide.** With **Second screen** on, the **Guide** switch under it adds a guide to the other screen, for the six games. It counts the
 chests and the hidden things that are left where you are, and shows them on the map if you ask. It says so before something is lost
 for good. When you are stuck it gives a nudge first, and the answer only if you ask again. It also remembers what you found in the
 places behind you, and how far your goals are. It follows the game by itself, names nothing that you have not met unless you ask for
 it, and its settings say how much it shows. It uses no network. It is off until you turn it on.
 
-**Settings.** If the device gets hot, **Lower resolution** helps a little. If its own Vulkan driver gives trouble, the app can
+**Settings.** If the device gets hot, **Options**, **Picture**, **Lighter** helps a little. If its own Vulkan driver gives trouble, the app can
 use one that you import: an Adrenotools `.zip` or an `.so`.
 
 The games follow the language of the device, among the twelve that they have. The app is in English and Spanish.
