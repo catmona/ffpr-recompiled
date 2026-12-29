@@ -91,7 +91,7 @@ fin con ella. Si dice algo que no es, [avísame](https://github.com/catmona/ffpr
 - **Combate en pausa** (de *IV* a *VI*): el tiempo del combate se para mientras eliges, desde la primera orden hasta el objetivo. El modo de
   espera de los juegos solo lo hace en algunas listas. Al huir, en automático y con un límite de tiempo sigue corriendo.
 - **Un solo mapa**: el mapa pequeño del juego se quita mientras la segunda pantalla enseña el suyo. El botón del propio juego lo trae de
-  vuelta hasta que lo pulses otra vez o cierres la segunda pantalla.
+  vuelta hasta que cierres la segunda pantalla o, dentro de un lugar, lo pulses otra vez. En el mapa del mundo cambia el tamaño, como siempre.
 - **Aspecto**: otro color para las ventanas de los juegos, dibujos propios para los botones del mando y retratos en los diálogos: quien
   habla de tu grupo sale junto al cuadro, con la imagen del menú del propio juego (*II*, *IV*, *V* y *VI*).
 - **Correr en el mapa**: B también corre en el mapa del mundo.
