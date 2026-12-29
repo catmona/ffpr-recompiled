@@ -13,7 +13,7 @@
  *
  * W64_QUICK="<save> <load>": the buttons, as in speed.c, always with Select. To load they are pressed twice.
  */
-#include "managed.h"
+#include "may_save.h"
 #include <pthread.h>
 #include <sys/stat.h>
 #include <time.h>
@@ -100,18 +100,6 @@ static int bring(part_t p[4])
 }
 
 /* ---- the game's side, on its main thread ---- */
-static uint64_t of(CPU *c, const char *ns, const char *name) { return class_of(c, "Assembly-CSharp", ns, name); }
-static uint64_t one(CPU *c, const char *ns, const char *name, const char *how) { return invoke(c, method_of(c, of(c, ns, name), how, 0), 0, NULL, NULL); }
-static int yes(CPU *c, uint64_t o, const char *name, int unsure)
-{
-    int failed = 1; uint64_t b = o ? invoke(c, method_of(c, class_of_object(c, o), name, 0), o, NULL, &failed) : 0;
-    return failed || !b ? unsure : *(uint8_t *)(uintptr_t)(b + 16) != 0;
-}
-static int none(CPU *c, uint64_t o, const char *name, uint64_t bits)
-{
-    API(class_get_field_from_name);
-    return w64_call(c, f_class_get_field_from_name, 2, class_of_object(c, o), PTR(name)) && !(field(c, o, name) & bits);
-}
 /* All that is asked for here by name. The first that this version of the game does not have, NULL = all there. */
 static const char *lacking(CPU *c)
 {
@@ -143,18 +131,6 @@ static void low(CPU *c)
     if (!f || !who) return;
     w64_call(c, f_runtime_class_init, 1, k); w64_call(c, f_field_static_get_value, 2, f, PTR(&id));
     invoke(c, method_of(c, class_of_object(c, who), "PlaySe", 4), who, a, NULL);
-}
-/* Whether the game would open its menu here and now. Whatever cannot be asked counts as no; -1: it can never be asked. */
-static int calm(CPU *c)
-{
-    if (game_state(c) != GS_PLAYER) return 0;
-    uint64_t map = find_object(c, of(c, "", "FieldMap")), timers = one(c, "Last.Management", "TimerInstanceManager", "get_Instance"), scripts = find_object(c, of(c, "Last.Interpreter", "Integrator"));
-    uint64_t all = one(c, "Serial", "ProviderManager", "get_Instance"), flags = all ? invoke(c, method_of(c, class_of_object(c, all), "get_SpcialFlagProvider", 0), all, NULL, NULL) : 0;
-    uint64_t who = field(c, field(c, map, "fieldController"), "player");
-    if (!map || !timers || !scripts || !flags || !who) return 0;
-    if (!method_of(c, class_of_object(c, flags), "CanOpenFieldMenu", 0)) return -1;
-    return none(c, timers, "<GrobalTimer>k__BackingField", ~0ull) && none(c, scripts, "working", 0xFF) && none(c, scripts, "reservedScript", ~0ull) &&
-           yes(c, map, "IsGameUiOperable", 0) && yes(c, flags, "CanOpenFieldMenu", 0) && !yes(c, who, "get_IsMoving", 1);
 }
 static int save(CPU *c)
 {
@@ -229,8 +205,8 @@ void w64_quick_poll(CPU *c)
         if (game_state(c) != GS_PLAYER) { loading = 0; g_shut = 0; }            /* it has begun: the rest is the game's */
         else if (t - loading > STUCK) { loading = 0; leaving = t; said = QUICK_FAILED; to_title(c); }
     } else if (!wish) { }
-    else if ((can = calm(c)) < 0) off("CanOpenFieldMenu");
-    else if (!can) { asked = 0; said = QUICK_NOT_HERE; }
+    else if ((can = may_save(c)) == MAY_LACKS) off("CanOpenFieldMenu");
+    else if (can != MAY_NOW) { asked = 0; said = QUICK_NOT_HERE; }
     else if (wish == SAVE) { asked = 0; said = save(c) ? QUICK_SAVED : QUICK_FAILED; }
     else {
         part_t p[4]; int is = bring(p);

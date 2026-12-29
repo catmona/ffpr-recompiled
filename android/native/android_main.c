@@ -465,6 +465,8 @@ JNIEXPORT void JNICALL Java_org_ffpr_android_GameActivity_nativeMutePad(JNIEnv *
 
 void w64_autosave_ask(void);
 void w64_autosave_wait(int ms);
+void w64_autosave_back(void);
+JNIEXPORT void JNICALL Java_org_ffpr_android_GameActivity_nativeBack(JNIEnv *env, jclass cls) { (void)env; (void)cls; w64_autosave_back(); }
 JNIEXPORT void JNICALL Java_org_ffpr_android_GameActivity_nativeLeaving(JNIEnv *env, jclass cls) { (void)env; (void)cls; w64_autosave_ask(); }
 JNIEXPORT void JNICALL Java_org_ffpr_android_GameActivity_nativeLeft(JNIEnv *env, jclass cls, jint ms) { (void)env; (void)cls; w64_autosave_wait(ms); }
 
