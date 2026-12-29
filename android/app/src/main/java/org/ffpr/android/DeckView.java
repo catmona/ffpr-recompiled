@@ -290,7 +290,7 @@ final class DeckView extends View {
     }
     /** The guide or the sheet of the enemies goes if it cannot be drawn; any other fault is not theirs. */
     private void broken(RuntimeException e) {
-        if (telling) { sheetOff(e); return; }
+        if (telling && !tellFailed) { sheetOff(e); return; }
         if (!guide.ready()) throw e;
         Log.w(Deck.TAG, "the guide is off, it cannot be drawn: " + e);
         guideOff();
