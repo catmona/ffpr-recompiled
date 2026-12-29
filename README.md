@@ -73,6 +73,8 @@ with it yet. If it says something wrong, please [tell me](https://github.com/cat
   of their own, because they give something away (*Final Fantasy III* to *VI*; the maps of the first two have none).
 - **Words tried (II)**: in *Final Fantasy II*, the words and things that you have already tried with somebody are grey. **Copy saves** does
   not take this along.
+- **Battles wait** (*IV* to *VI*): the time of a battle stands still for as long as you choose, from the first command to the target. The games' own
+  Wait mode only does that in some of the lists. While you run away, on auto-battle and with a time limit it goes on.
 - **Only one map**: the game's small map is away while the second screen shows its map. The game's own button for it brings it back until
   you close the second screen.
 - **Run on the map**: B runs on the world map too.

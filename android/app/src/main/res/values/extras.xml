@@ -55,6 +55,8 @@
     <string name="extras_words_what">Grey once tried with somebody.</string>
     <string name="extras_map">Only one map</string>
     <string name="extras_map_what">With the second screen on.</string>
+    <string name="extras_wait">Battles wait</string>
+    <string name="extras_wait_what">IV to VI: time stands still while you choose.</string>
     <string name="extras_lacks">Not with this version of %1$s.</string>
     <string name="extras_lacks_all">Not with your games\' versions.</string>
 </resources>

@@ -31,7 +31,7 @@ import java.nio.charset.StandardCharsets;
  */
 public class Launcher extends Activity {
     private static final int PICK_FOLDER = 1, PICK_VK_DRIVER = 2, EXPORT_LOG = 3, SAVES_IN = 4, SAVES_OUT = 5;
-    static final String PREFS = "ffpr", PREF_LOW_RES = "low_res", PREF_TOUCH_PAD = "touch_pad", PREF_NOTICE_TOP = "notice_top", PREF_DECK = "second_screen", PREF_GUIDE = "guide", PREF_LOGOS = "skip_logos", PREF_RUN = "run", PREF_WORDS = "words_tried", PREF_ONE_MAP = "one_map", PREF_LAST = "last", PREF_TREE = "tree", PREF_WALK = "walk_speed";
+    static final String PREFS = "ffpr", PREF_LOW_RES = "low_res", PREF_TOUCH_PAD = "touch_pad", PREF_NOTICE_TOP = "notice_top", PREF_DECK = "second_screen", PREF_GUIDE = "guide", PREF_LOGOS = "skip_logos", PREF_RUN = "run", PREF_WORDS = "words_tried", PREF_ONE_MAP = "one_map", PREF_WAIT = "battles_wait", PREF_LAST = "last", PREF_TREE = "tree", PREF_WALK = "walk_speed";
     /** A game by its name or its folder, to open it without showing this list. */
     static final String EXTRA_PLAY = "play";
     /** A game whose copy is unfinished, to say so when a shortcut brings the list up. */

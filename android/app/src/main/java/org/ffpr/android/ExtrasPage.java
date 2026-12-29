@@ -24,8 +24,8 @@ final class ExtrasPage extends Page {
     /** What is at the right. */
     private static final int SPEEDS = 0, QUICK = 1, PACKS = 2, SHOW = 3;
     private int side;
-    /** The second half of what there is at the left. */
-    private boolean second;
+    /** Which part of what there is at the left. */
+    private int part;
     /** The packs: of which game (1 to 6), from which one on, and what became of them the last time. */
     private int game, from;
     private final List<List<String>> have = new ArrayList<>();
@@ -58,9 +58,9 @@ final class ExtrasPage extends Page {
     }
     /** What is at the right goes with the hand, or with the finger. */
     @Override void moved(String key) { for (String k : KEYS) if (k.equals(key)) side(sideOf(key)); }
-    private static final String[] KEYS = { "speed", "logos", "run", "quick", "show", "words", "map", "packs" };
-    private static final int HALF = 4;
-    private static int sideOf(String key) { return key.equals("packs") ? PACKS : key.equals("quick") ? QUICK : key.equals("show") || key.equals("words") || key.equals("map") ? SHOW : SPEEDS; }
+    private static final String[] KEYS = { "speed", "wait", "quick", "logos", "run", "map", "show", "words", "packs" };
+    private static final int EACH = 3;
+    private static int sideOf(String key) { return key.equals("packs") ? PACKS : key.equals("quick") ? QUICK : key.equals("show") || key.equals("words") ? SHOW : SPEEDS; }
     private void side(int s) { if (side != s || choosing >= 0) { side = s; choosing = -1; redo(); } }
     private void chosen() {
         String to = "button" + choosing;
@@ -73,25 +73,25 @@ final class ExtrasPage extends Page {
         draw(c -> c.drawColor(Color.BLACK));
         header(say(R.string.page_extras), null, 0, say(R.string.extras_when), true);
         draw(c -> window(c, 24, 140, 856, h - 164, PLAIN));
-        int from = second ? HALF : 0, rows = second ? KEYS.length - HALF : HALF;
-        float least = (h - 164 - 96 - HALF * 14) / (HALF + 1), each = (h - 164 - 96 - rows * 14) / (rows + 1);
-        String[] pref = { Speed.PREF_ON, Launcher.PREF_LOGOS, Launcher.PREF_RUN, Speed.PREF_QUICK, Speed.PREF_SHOW, Launcher.PREF_WORDS, Launcher.PREF_ONE_MAP }, art = { PageArt.FAST, PageArt.PAST, GuideArt.WORLD, PageArt.MARK, GuideArt.CHEST, GuideArt.PERSON, PageArt.DUO, PageArt.FOLDER },
-                name = { say(R.string.extras_speed), say(R.string.extras_logos), say(R.string.extras_run), say(R.string.extras_quick), say(R.string.extras_show), say(R.string.extras_words), say(R.string.extras_map), say(R.string.extras_packs) },
-                what = { say(R.string.extras_speed_what), say(R.string.extras_logos_what), say(R.string.extras_run_what), say(R.string.extras_quick_what), say(R.string.extras_show_what), say(R.string.extras_words_what), say(R.string.extras_map_what), say(game == 0 ? R.string.extras_packs_none : R.string.extras_packs_what) };
+        int from = part * EACH;
+        float each = (h - 164 - 96 - EACH * 14) / (EACH + 1);
+        String[] pref = { Speed.PREF_ON, Launcher.PREF_WAIT, Speed.PREF_QUICK, Launcher.PREF_LOGOS, Launcher.PREF_RUN, Launcher.PREF_ONE_MAP, Speed.PREF_SHOW, Launcher.PREF_WORDS }, art = { PageArt.FAST, GuideArt.GLASS, PageArt.MARK, PageArt.PAST, GuideArt.WORLD, PageArt.DUO, GuideArt.CHEST, GuideArt.PERSON, PageArt.FOLDER },
+                name = { say(R.string.extras_speed), say(R.string.extras_wait), say(R.string.extras_quick), say(R.string.extras_logos), say(R.string.extras_run), say(R.string.extras_map), say(R.string.extras_show), say(R.string.extras_words), say(R.string.extras_packs) },
+                what = { say(R.string.extras_speed_what), say(R.string.extras_wait_what), say(R.string.extras_quick_what), say(R.string.extras_logos_what), say(R.string.extras_run_what), say(R.string.extras_map_what), say(R.string.extras_show_what), say(R.string.extras_words_what), say(game == 0 ? R.string.extras_packs_none : R.string.extras_packs_what) };
         for (int i = 0; i < KEYS.length; i++) { List<String> l = lacks.get(KEYS[i]); if (l != null) what[i] = l.size() > 3 ? say(R.string.extras_lacks_all) : say(R.string.extras_lacks, String.join(", ", l)); }
-        Words[] t = alike(M, true, 604 - 24 - 190, name), more = alike(S, false, 604, least - 16 - t[0].high() - 4, what);
-        for (int i = from; i < from + rows && i < pref.length; i++) {
+        Words[] t = alike(M, true, 604 - 24 - 190, name), more = alike(S, false, 604, each - 16 - t[0].high() - 4, what);
+        for (int i = from; i < from + EACH && i < pref.length; i++) {
             int to = sideOf(KEYS[i]);
             String p = pref[i];
             extra(KEYS[i], app.is(p), app.is(p) ? say(R.string.page_on) : say(R.string.page_off), art[i], name[i], what[i], t[i], more[i], 188 + (i - from) * (each + 14), each, () -> { side(to); app.set(p, !app.is(p)); redo(); });
         }
         int on = 0;
         for (int i = 0; i < 6; i++) for (String p : have.get(i)) if (Packs.on(prefs, Games.KNOWN[i]).contains(p)) on++;
-        if (second) extra("packs", on > 0, String.valueOf(on), art[7], name[7], what[7], t[7], more[7], 188 + 3 * (each + 14), each, () -> { side(PACKS); if (game > 0) aim("game" + game); });
-        button("more", say(R.string.page_more), false, 72, 188 + rows * (each + 14), 760, each, () -> {
-            second = !second;
-            first = second ? KEYS[HALF] : KEYS[0];
-            side = second ? SHOW : SPEEDS;
+        if (part == 2) extra("packs", on > 0, String.valueOf(on), art[8], name[8], what[8], t[8], more[8], 188 + 2 * (each + 14), each, () -> { side(PACKS); if (game > 0) aim("game" + game); });
+        button("more", say(R.string.page_more), false, 72, 188 + EACH * (each + 14), 760, each, () -> {
+            part = (part + 1) % (KEYS.length / EACH);
+            first = KEYS[part * EACH];
+            side = sideOf(first);
             choosing = -1;
             redo();
             aim(first);

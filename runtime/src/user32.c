@@ -391,6 +391,7 @@ static void PeekMessageW_(CPU *c)
     void w64_guide_poll(CPU *c); w64_guide_poll(c);
     void w64_achievements_poll(CPU *c); w64_achievements_poll(c);
     void w64_one_map_poll(CPU *c); w64_one_map_poll(c);
+    void w64_wait_poll(CPU *c); w64_wait_poll(c);
     void w64_speed_poll(CPU *c); w64_speed_poll(c);
     void w64_logos_poll(CPU *c); w64_logos_poll(c);
     void w64_run_poll(CPU *c); w64_run_poll(c);

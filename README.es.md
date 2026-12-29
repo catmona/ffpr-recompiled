@@ -76,6 +76,8 @@ fin con ella. Si dice algo que no es, [avísame](https://github.com/catmona/ffpr
   Los pasadizos ocultos se eligen aparte, porque delatan algo (de *Final Fantasy III* a *VI*; en los mapas de los dos primeros no hay).
 - **Palabras (II)**: en *Final Fantasy II*, las palabras y los objetos que ya has probado con alguien salen en gris. Al copiar las partidas
   esto no va con ellas.
+- **Combate en pausa** (de *IV* a *VI*): el tiempo del combate se para mientras eliges, desde la primera orden hasta el objetivo. El modo de
+  espera de los juegos solo lo hace en algunas listas. Al huir, en automático y con un límite de tiempo sigue corriendo.
 - **Un solo mapa**: el mapa pequeño del juego se quita mientras la segunda pantalla enseña el suyo. El botón del propio juego lo trae de
   vuelta hasta que cierres la segunda pantalla.
 - **Correr en el mapa**: B también corre en el mapa del mundo.
