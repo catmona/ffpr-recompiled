@@ -32,17 +32,37 @@ static void see(CPU *c, int i, uint64_t map, int hide)
     g_map[i].away = hide;
 }
 
+/* The first that this version of the game does not have, NULL = all there. */
+static const char *lacking(CPU *c)
+{
+    static const struct { const char *assembly, *ns, *name, *what; int n; } need[] = {      /* n: how many arguments, -1 = a field */
+        { "Assembly-CSharp", "Last.Map", "MapUIManager", "get_Instance", 0 }, { "Assembly-CSharp", "Last.Map", "MapUIManager", "minimap", -1 }, { "Assembly-CSharp", "Last.Map", "MapUIManager", "gpsOverlay", -1 },
+        { "Assembly-CSharp", "Last.Map", "MapUIManager", "SwitchActiveMiniMapImage", 0 }, { "Assembly-CSharp", "Last.Map", "SaveMapManager", "get_Instance", 0 }, { "Assembly-CSharp", "Last.Map", "SaveMapManager", "<SaveData>k__BackingField", -1 },
+        { "UnityEngine.CoreModule", "UnityEngine", "Transform", "get_localScale", 0 }, { "UnityEngine.CoreModule", "UnityEngine", "Transform", "set_localScale", 1 }, { "UnityEngine.CoreModule", "UnityEngine", "Component", "get_transform", 0 } };
+    API(class_get_field_from_name);
+    for (size_t i = 0; i < sizeof need / sizeof *need; i++) {
+        uint64_t k = class_of(c, need[i].assembly, need[i].ns, need[i].name);
+        if (!k || !(need[i].n < 0 ? w64_call(c, f_class_get_field_from_name, 2, k, PTR(need[i].what)) : method_of(c, k, need[i].what, need[i].n))) return need[i].what;
+    }
+    return NULL;
+}
+
 /* Called each time the main thread looks for messages, once per frame. */
 void w64_one_map_poll(CPU *c)
 {
-    static uint64_t main_thread; static int inside, warm, frame, pressed, played, on, size;
-    int want = g_want;
+    static uint64_t main_thread; static int inside, warm, frame, pressed, played, on, size, off;
+    int want = off ? 0 : g_want;
     if (!(want & 8) && !g_map[0].away && !g_map[1].away) { played = 0; if (!want) pressed = 0; return; }
     if (!main_thread) main_thread = w64_thread_id();
     if (w64_thread_id() != main_thread || inside) return;
     if (warm < 300) { warm += api("il2cpp_domain_get") != 0; return; }          /* the engine has started by then */
     if (++frame % 4) return;
     inside = 1;
+    if (warm == 300) {
+        const char *no = lacking(c);
+        warm++;
+        if (no) { off = 1; inside = 0; w64_log("[one map] this game has no %s", no); lacks("map"); return; }
+    }
     int state = game_state(c), plays = state == GS_PLAYER || state == GS_RIDE;
     uint64_t ui = state >= GS_MAP && state != GS_TITLE ? one(c, "Last.Map", "MapUIManager") : 0, world = field(c, ui, "gpsOverlay");
     uint64_t save = field(c, ui ? one(c, "Last.Map", "SaveMapManager") : 0, "<SaveData>k__BackingField");

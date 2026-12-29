@@ -93,33 +93,20 @@ static int moment(CPU *c, uint64_t store, try_t *t)
 /* One of the colours of the game (TextColors). */
 static int colour(CPU *c, const char *name, float to[4])
 {
-    API(class_get_field_from_name); API(field_static_get_value);
+    API(runtime_class_init); API(class_get_field_from_name); API(field_static_get_value);
     uint64_t k = of(c, "Last.UI", "TextColors"), f = k ? w64_call(c, f_class_get_field_from_name, 2, k, PTR(name)) : 0; uint8_t b[4] = { 0 };
     if (!f) return 0;
+    w64_call(c, f_runtime_class_init, 1, k);
     w64_call(c, f_field_static_get_value, 2, f, PTR(b));
     for (int i = 0; i < 4; i++) to[i] = (float)b[i] / 255;
     return 1;
-}
-/* The method with n parameters of which the first is of that type (part of its name). */
-static uint64_t method_with(CPU *c, uint64_t klass, const char *name, int n, const char *first)
-{
-    API(class_get_methods); API(method_get_name); API(method_get_param_count); API(method_get_param); API(type_get_name); API(free);
-    uint64_t it = 0, m;
-    while (klass && (m = w64_call(c, f_class_get_methods, 2, klass, PTR(&it)))) {
-        if ((int)w64_call(c, f_method_get_param_count, 1, m) != n || strcmp((const char *)(uintptr_t)w64_call(c, f_method_get_name, 1, m), name)) continue;
-        uint64_t t = w64_call(c, f_type_get_name, 1, w64_call(c, f_method_get_param, 2, m, 0ull));
-        int same = t && strstr((const char *)(uintptr_t)t, first);
-        if (t) w64_call(c, f_free, 1, t);
-        if (same) return m;
-    }
-    return 0;
 }
 static uint64_t part(CPU *c, uint64_t object, const char *name)
 {
     API(class_get_type); API(type_get_object);
     static uint64_t m;
     uint64_t k = of(c, "Last.UI.KeyInput", name);
-    if (!m) m = method_with(c, class_of(c, "UnityEngine.CoreModule", "UnityEngine", "GameObject"), "GetComponent", 1, "System.Type");
+    if (!m) m = method_taking(c, class_of(c, "UnityEngine.CoreModule", "UnityEngine", "GameObject"), "GetComponent", 1, 0, "System.Type");
     if (!k || !m) return 0;
     void *a[1] = { (void *)(uintptr_t)w64_call(c, f_type_get_object, 1, w64_call(c, f_class_get_type, 1, k)) };
     return invoke(c, m, object, a, NULL);
@@ -160,7 +147,7 @@ static const char *lacking(CPU *c)
         uint64_t k = of(c, need[i].ns, need[i].name);
         if (!k || !(need[i].n < 0 ? w64_call(c, f_class_get_field_from_name, 2, k, PTR(need[i].what)) : method_of(c, k, need[i].what, need[i].n))) return need[i].what;
     }
-    uint64_t k = of(c, "Last.UI.KeyInput", "SecretWordController"), word = method_with(c, k, "ContentUpdate", 2, "SelectFieldContentData"), thing = method_with(c, k, "ContentUpdate", 2, "ItemListContentData");
+    uint64_t k = of(c, "Last.UI.KeyInput", "SecretWordController"), word = method_taking(c, k, "ContentUpdate", 2, 0, "SelectFieldContentData"), thing = method_taking(c, k, "ContentUpdate", 2, 0, "ItemListContentData");
     if (!word || !thing || !rd64(word) || !rd64(thing)) return "ContentUpdate";
     /* WHY: the list calls it through a delegate, and that takes the address from the MethodInfo, where it is the first field, not from the table of the class. */
     g_row[SAID] = rd64(word); g_row[SHOWN] = rd64(thing);

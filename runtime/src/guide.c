@@ -148,7 +148,9 @@ static void owned(uint64_t user, const char *want)
             none = 1;
             w64_log("[guide] this game does not say what is in the bag");
         }
-        if (m) put("%s%d", k++ ? "," : "", invoke(C, m, user, a, NULL) ? id : -id);
+        int failed = 1;
+        uint64_t has = m ? invoke(C, m, user, a, &failed) : 0;
+        if (!failed) put("%s%d", k++ ? "," : "", has ? id : -id);
     }
     put("]");
 }

@@ -165,7 +165,10 @@ void w64_show_poll(CPU *c)
     g_field = field_now;
     if (!field_now && g_ours && state != GS_MAP && state != GS_READY) g_ours = -1;      /* (through a door it goes on) */
     pthread_mutex_unlock(&g_mu);
-    if (state == GS_MAP || state < 0 || state == GS_TITLE) { as_before(); shown = opened = 0; }      /* the things of this map are gone */
+    if (state == GS_MAP || state < 0 || state == GS_TITLE) {  /* the things of this map are gone; not always its passages: after a battle it is the same one */
+        as_before(); shown = 0;
+        if (state != GS_MAP) opened = 0;
+    }
     else if (!field_now) { if (shown) things(c, field_map(c), shown = 0); }
     else if (held) {
         uint64_t map = field_map(c);
