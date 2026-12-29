@@ -1350,7 +1350,7 @@ final class GuideView {
         int as = both && Math.max(wide(chests, M, true), wide(hides, M, true)) > half ? S : M;
         if (p.all > 0) {
             things(Guide.CHEST, p.found, p.all - p.found - p.lost, p.lost, x, 168, g, 2.6f * g[0]);
-            if (said == null) is = text(chests, x, y, as, INK, true, -1, both ? half : in);
+            if (said == null) is = text(chests, x, y, as, INK, true, -1, !both ? in : wide(chests, LEAST, true) > half ? half + 26 : half);      // (into the gap between the columns before it is cut)
         }
         if (hid.all > 0) {
             float hx = both ? x + half + 50 : x;
