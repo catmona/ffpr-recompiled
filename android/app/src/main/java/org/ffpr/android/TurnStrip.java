@@ -37,7 +37,7 @@ final class TurnStrip {
     /** In their order; and those that are on their way out. */
     private final List<Place> line = new ArrayList<>(), going = new ArrayList<>(), spare = new ArrayList<>();
     private DeckState of;
-    private float room, u, more;
+    private float room, u;
     private int rest;
     private String others = "";
 
@@ -53,7 +53,7 @@ final class TurnStrip {
         u = unit;
         if (s.state != DeckState.BATTLE || s.line.isEmpty()) {
             boolean over = s.state != DeckState.BATTLE;
-            for (Place p : line) if (over || p.shown == null) spare.add(p); else go(p);
+            for (Place p : line) if (over || p != line.get(0)) spare.add(p); else go(p);
             line.clear();
             if (over) { spare.addAll(going); going.clear(); }
             rest = 0;
@@ -82,7 +82,7 @@ final class TurnStrip {
             if (turned || !t.name.equals(p.name)) measure(p, t.name);
             line.add(p);
         }
-        for (Place o : old) if (!o.there) { if (o.shown == null) spare.add(o); else go(o); }
+        for (Place o : old) if (!o.there) { if (o != old.get(0)) spare.add(o); else go(o); }       // (one that is beaten while it waits is away at once, and the gap closes)
         sort(old);
         place(turned);
     }
@@ -114,7 +114,7 @@ final class TurnStrip {
     private static boolean ahead(Place p, Place before) { return p.fill >= 100 ? before.fill < 100 : p.fill >= before.fill + PAST; }
     /** From the left as many as there is room for, whole; the first one always, shortened when it has to be; and how many more. */
     private void place(boolean turned) {
-        float x = MARK * u;
+        float x = MARK * u, before = x;                 // before: where it would stand now, behind the one before it that is still on its way
         int n = 0;
         for (; n < line.size(); n++) {
             Place p = line.get(n);
@@ -130,12 +130,13 @@ final class TurnStrip {
                 p.shown = TextUtils.ellipsize(p.name, pen, room - x - end, TextUtils.TruncateAt.END).toString();
                 p.wide = pen.measureText(p.shown);
             }
-            if (fresh || turned) { p.x.set(x); p.came = turned ? 0 : Motion.now(); } else p.x.to(x, Motion.GLIDE);
+            if (fresh || turned) { p.x.set(turned ? x : before); p.came = turned ? 0 : Motion.now(); }
+            p.x.to(x, Motion.GLIDE);
+            before = p.x.at() + p.wide + GAP * u;
             x += p.wide + GAP * u;
         }
         for (int i = n; i < line.size(); i++) line.get(i).shown = null;
         if (rest != line.size() - n) { rest = line.size() - n; others = "+" + rest; }
-        more = x;
     }
     private float number(int n) {
         pen.setTypeface(view.plain);
@@ -185,7 +186,8 @@ final class TurnStrip {
             pen.setTypeface(view.plain);
             pen.setTextSize(SIZE * u);
             pen.setColor(DeckView.DIM);
-            c.drawText(others, x + more, base, pen);
+            Place last = line.get(line.size() - rest - 1);
+            c.drawText(others, x + last.x.at() + last.wide + GAP * u, base, pen);
         }
         c.restore();
         return true;
