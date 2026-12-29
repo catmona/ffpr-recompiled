@@ -64,8 +64,8 @@ final class GuideMoves {
         Set<String> still = new HashSet<>();
         for (Guide.Line l : now.lines) still.add(l.id);
         done.clear();
-        for (Guide.Line l : was.lines) if (l.id != null && !still.contains(l.id)) done.add(l.id);
-        if (chests + hidden == 0) return false;             // (a line can also go because the story goes on: nothing was done then)
+        for (Guide.Line l : was.lines) if (l.id != null && !still.contains(l.id) && now.done.contains(l.id)) done.add(l.id);
+        if (chests + hidden == 0) return false;
         taken[CHEST] = chests;
         taken[HIDDEN] = hidden;
         gone.clear();

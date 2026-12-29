@@ -73,6 +73,8 @@ final class Guide {
         int hiddenFound, hiddenAll, hiddenLeft, hiddenLater, hiddenSoon, hiddenHere, hiddenElsewhere;
         /** At most three, the most urgent first; empty: nothing to miss. extra: only on request. */
         final List<Line> lines = new ArrayList<>(), extra = new ArrayList<>();
+        /** The warnings (Line.id) of which all is had: they have no line any more, and went because they are done. */
+        final Set<String> done = new HashSet<>();
         /** Drawn only when the player asks, or at EVERYTHING; empty at COUNTS. */
         final List<Spot> spots = new ArrayList<>();
         /** Of the hidden things; fewer than hiddenLeft when a person has one of them. */
@@ -386,6 +388,18 @@ final class Guide {
         return on(w.from) && !over(w) && !past(w.hide) && !past(w.done) && met(w.needs) && (w.within == null || open.contains(w.within)) && (w.areas.length == 0 || in(w.areas, area)) && !in(w.unless, area);
     }
 
+    /** All that it asks for is had: it has not only ended because the story went on, a last chance is gone, a way is shut or the party is in another place. */
+    private boolean done(Warning w) {
+        if (past(w.done)) return true;
+        int all = 0;
+        for (Part p : w.parts) {
+            if (!on(p.when)) continue;
+            for (int id : p.ids) if (!has(p.store, id)) return false;
+            all += p.ids.length;
+        }
+        return all > 0;
+    }
+
     /**
      * What it needs named, for the game: "area:number of its text", only places where the player has been, and
      * "c&lt;flag&gt;:text" for what was in a chest there, only once it is lost ("a&lt;area&gt;:text" for a place whose name is not one of the
@@ -485,6 +499,7 @@ final class Guide {
         Map<Line, Missing> all = new HashMap<>();
         Map<Integer, Line> soon = new HashMap<>();
         for (Warning w : warnings) {
+            if (done(w)) s.done.add(w.id);
             if (!near(w)) continue;
             Missing m = missing(w);
             if (m == null || m.all > 0 && m.left == 0) continue;
