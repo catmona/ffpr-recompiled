@@ -68,7 +68,7 @@
     <string name="extras_map">Un solo mapa</string>
     <string name="extras_map_what">Con la segunda pantalla.</string>
     <string name="extras_wait">Combate en pausa</string>
-    <string name="extras_wait_what">De IV a VI: el tiempo se para mientras eliges.</string>
+    <string name="extras_wait_what">De IV a VI: espera a que elijas.</string>
     <string name="extras_lacks">No con esta versión de %1$s.</string>
     <string name="extras_lacks_all">No con tus versiones de los juegos.</string>
     <string name="extras_saves">Partidas a salvo</string>
@@ -81,4 +81,12 @@
     <string name="left_ask">¿Quieres seguir desde ahí? Ocupa el lugar del autoguardado del juego: una vez dentro, carga el autoguardado. Las partidas que tienes ahora se guardan antes, en «Partidas anteriores».</string>
     <string name="btn_left">Seguir desde ahí</string>
     <string name="btn_left_not">Abrir el juego como está</string>
+    <string name="extras_part_play">Al jugar</string>
+    <string name="extras_part_field">Por el mundo</string>
+    <string name="extras_part_look">Cómo se ve</string>
+    <string name="extras_wait_tell">En IV, V y VI el tiempo del combate se para mientras eliges, desde la primera orden hasta el objetivo. Sigue al huir, en automático y con un límite de tiempo.</string>
+    <string name="extras_run_tell">B también corre en el mapa del mundo. Si el juego está en correr siempre, B camina.</string>
+    <string name="extras_words_tell">En Final Fantasy II, las palabras y los objetos que ya has probado con alguien salen en gris.</string>
+    <string name="extras_map_tell">El mapa pequeño del juego se quita mientras la segunda pantalla enseña el suyo. El botón del propio juego lo trae de vuelta.</string>
+    <string name="extras_logos_tell">El juego pasa los logotipos de las empresas y va directo a su título.</string>
 </resources>

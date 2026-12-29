@@ -68,7 +68,7 @@
     <string name="extras_map">Only one map</string>
     <string name="extras_map_what">With the second screen on.</string>
     <string name="extras_wait">Battles wait</string>
-    <string name="extras_wait_what">IV to VI: time stands still while you choose.</string>
+    <string name="extras_wait_what">IV to VI: time waits for you.</string>
     <string name="extras_lacks">Not with this version of %1$s.</string>
     <string name="extras_lacks_all">Not with your games\' versions.</string>
     <string name="extras_saves">Safe saves</string>
@@ -81,4 +81,12 @@
     <string name="left_ask">Do you want to go on from there? It takes the place of the game\'s autosave: in the game, load the autosave. The saves you have now are kept first, under “Older saves”.</string>
     <string name="btn_left">Go on from there</string>
     <string name="btn_left_not">Open the game as it is</string>
+    <string name="extras_part_play">Playing</string>
+    <string name="extras_part_field">In the field</string>
+    <string name="extras_part_look">How it looks</string>
+    <string name="extras_wait_tell">In IV, V and VI the time of a battle stands still for as long as you choose, from the first command to the target. It goes on while you run away, on auto-battle and with a time limit.</string>
+    <string name="extras_run_tell">B runs on the map of the world too. If the game is set to always run, B walks.</string>
+    <string name="extras_words_tell">In Final Fantasy II, the words and things that you have already tried with somebody are grey.</string>
+    <string name="extras_map_tell">The game\'s small map is away while the second screen shows its map. The game\'s own button brings it back.</string>
+    <string name="extras_logos_tell">A game goes past the companies\' logos, straight to its title.</string>
 </resources>
