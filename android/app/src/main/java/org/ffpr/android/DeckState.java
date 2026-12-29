@@ -16,6 +16,12 @@ final class DeckState {
         int level, hp, maxHp, mp, maxMp;
         /** Magic in uses per level (FF I and III): left and most, of levels 1 to 8. */
         int[] uses;
+        Known known;
+    }
+    static final class Trait { String name = ""; int kind, money, most; boolean twice; }
+    static final class Known {
+        int id;
+        List<Trait> weak, resist, immune, absorb, steal, drop;
     }
     static final class Icon { float x, y; int type; }
     /** A place on the map of the world. */
@@ -38,7 +44,8 @@ final class DeckState {
     int mapId;
     float x, y, dx, dy, scale = 1;
     final List<Boost> boosts = new ArrayList<>();
-    /** The game's own words: "hp", "mp", "lv" (empty in FF II, which has no levels), "gil", "keys", and the multipliers: "x0", "x0.5"… */
+    /** The game's own words: "hp", "mp", "lv" (empty in FF II, which has no levels), "gil", "keys", the multipliers ("x0", "x0.5"…),
+     *  and how the bestiary calls its lines: "weak", "resist", "immune", "absorb", "steal", "drop", "none" (empty where that game has none). */
     JSONObject words = new JSONObject();
 
     boolean playing() { return !party.isEmpty(); }
@@ -113,8 +120,54 @@ final class DeckState {
                 u.uses = new int[l.length()];
                 for (int k = 0; k < u.uses.length; k++) u.uses[k] = l.getInt(k);
             }
+            u.known = known(o.optJSONObject("k"));
             to.add(u);
         }
+    }
+    private static Known known(JSONObject o) throws JSONException {
+        if (o == null) return null;
+        Known k = new Known();
+        k.id = o.getInt("id");
+        k.weak = elements(o.getJSONArray("weak"));
+        k.resist = elements(o.getJSONArray("resist"));
+        k.immune = elements(o.getJSONArray("immune"));
+        k.absorb = elements(o.getJSONArray("absorb"));
+        JSONArray states = o.getJSONArray("states");
+        for (int i = 0; i < states.length(); i++) {
+            Trait t = new Trait();
+            t.name = states.getString(i);
+            boolean had = false;
+            for (Trait e : k.resist) had |= e.name.equals(t.name);      // WHY: instant death is an element and a status in some of the games
+            if (!had) k.resist.add(t);
+        }
+        k.steal = things(o.getJSONArray("steal"));
+        k.drop = things(o.getJSONArray("drop"));
+        return k;
+    }
+    private static List<Trait> elements(JSONArray a) throws JSONException {
+        List<Trait> to = new ArrayList<>();
+        for (int i = 0; i < a.length(); i++) {
+            Trait t = new Trait();
+            t.kind = a.getJSONArray(i).getInt(0);
+            t.twice = a.getJSONArray(i).getInt(1) == 2;
+            t.name = a.getJSONArray(i).getString(2);
+            to.add(t);
+        }
+        return to;
+    }
+    private static List<Trait> things(JSONArray a) throws JSONException {
+        List<Trait> to = new ArrayList<>();
+        Trait gil = null;
+        for (int i = 0; i < a.length(); i++) {
+            int money = a.getJSONArray(i).getInt(0);
+            Trait t = money > 0 && gil != null ? gil : new Trait();
+            t.name = a.getJSONArray(i).getString(1);
+            t.money = t.money == 0 ? money : Math.min(t.money, money);
+            t.most = Math.max(t.most, money);
+            if (money > 0) gil = t; else to.add(t);
+        }
+        if (gil != null) to.add(gil);
+        return to;
     }
 
     static List<Item> items(String json, String which) throws JSONException {

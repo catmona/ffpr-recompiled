@@ -16,7 +16,7 @@ static pthread_mutex_t g_mu = PTHREAD_MUTEX_INITIALIZER;
 static text_t g_out[2];
 static struct { int id, w, h; uint32_t *px; } g_pic;         /* 0xAARRGGBB, from the top */
 static char g_do[16][48]; static int g_ndo;
-static volatile int g_want;                                  /* 1 = there is a panel; 2 = it shows the items */
+static volatile int g_want;                                  /* 1 = there is a panel; 2 = it shows the items; 16 = it tells what the bestiary knows of the enemies */
 
 void w64_deck_want(int want) { g_want = want; }
 void w64_deck_do(const char *what)
@@ -179,25 +179,35 @@ static void message(uint64_t key)                             /* the text of a k
     } else put("%s", *s);
 }
 /* The game's own words for what the panel shows (HP is VIT in one game and PV in another), in its language. */
-static void say(const char *name)                              /* a text of the menus of the game, by the name that the six share */
+static void say_as(uint64_t key, const char *name)              /* a text of the menus of the game, by the name that the six share */
 {
     API(string_new);
-    char **s = said(PTR(name) << 8 | 3);
+    char **s = said(key);
     if (!*s) {
         size_t from = O->n; void *a[1] = { (void *)(uintptr_t)w64_call(C, f_string_new, 1, PTR(name)) };
         text(call(ask("Last.Management", "MessageManager", "get_Instance", 0, NULL), "GetMessageByMessageConclusion", 1, a));
         keep_text(s, from);
     } else put("%s", *s);
 }
+static void say(const char *name) { say_as(PTR(name) << 8 | 3, name); }
 static void words(void)
 {
     static const char *w[][2] = { { "lv", "MENU_PARAMETER_LV" }, { "hp", "MENU_PARAMETER_HP" }, { "mp", "MENU_PARAMETER_MP" }, { "gil", "MENU_TOP_GILL" }, { "keys", "MENU_ITEM_IMPORTANT_OBJECT" },
-        { "x0", "CS_GAME_BOOSTER_ITEMS_00_04" }, { "x0.5", "CS_GAME_BOOSTER_ITEMS_00_05" }, { "x1", "CS_GAME_BOOSTER_ITEMS_00_06" }, { "x2", "CS_GAME_BOOSTER_ITEMS_00_07" }, { "x4", "CS_GAME_BOOSTER_ITEMS_00_08" } };
+        { "x0", "CS_GAME_BOOSTER_ITEMS_00_04" }, { "x0.5", "CS_GAME_BOOSTER_ITEMS_00_05" }, { "x1", "CS_GAME_BOOSTER_ITEMS_00_06" }, { "x2", "CS_GAME_BOOSTER_ITEMS_00_07" }, { "x4", "CS_GAME_BOOSTER_ITEMS_00_08" },
+        { "weak", "MONSTER_BOOK_WEAK_POINT" }, { "resist", "MONSTER_BOOK_RESISTANCE" }, { "immune", "MONSTER_BOOK_INVALID" }, { "absorb", "MONSTER_BOOK_ABSORPTION" }, { "none", "MONSTER_BOOK_CATEGORY_NONE" },
+        { "steal", "MONSTER_BOOK_STEAL_ITEM" }, { "drop", "MONSTER_BOOK_DROP_ITEM" } };
     put(",\"words\":{");
-    for (int i = 0; i < (int)(sizeof w / sizeof w[0]); i++) { put("%s\"%s\":", i ? "," : "", w[i][0]); say(w[i][1]); }
+    for (int i = 0; i < (int)(sizeof w / sizeof w[0]) - (g_want & 16 ? 0 : 7); i++) { put("%s\"%s\":", i ? "," : "", w[i][0]); say(w[i][1]); }
     put("}");
 }
 
+static int which_game(void)                                   /* "C:\\...\\FINAL FANTASY IV.exe" */
+{
+    static int n;
+    static const char *name[] = { " I.", " II.", " III.", " IV.", " V.", " VI." };
+    for (int i = 1; !n && i < 6; i++) if (strstr(w64_exe_win(), name[i])) n = i + 1;
+    return n ? n : (n = 1);
+}
 /* ---- the party and the enemies ---- */
 static void life(uint64_t par)
 {
@@ -251,18 +261,159 @@ static void party(uint64_t ud)
     }
     put("]");
 }
+#define KINDS 1024
+static struct { int id, first, open; } g_book[KINDS]; static int g_nbook;
+/* WHY: an entry of a Dictionary<int, T> is { hash, next, key, value }, 16 or 24 bytes, and one that was taken out has a hash below 0. */
+static int at_key(uint64_t dictionary, int size, int key, uint64_t *entry)
+{
+    uint64_t e = fld(dictionary, "entries"); int n = e ? (int)(uint32_t)fld(dictionary, "count") : 0;
+    for (int i = 0; i < n; i++) {
+        *entry = e + 32 + (uint64_t)size * (uint64_t)i;
+        if ((int)rd32(*entry) >= 0 && (int)rd32(*entry + 8) == key) return 1;
+    }
+    return 0;
+}
+/* WHY: the game counts all the forms of an enemy under the first of them, and keeps a 0 for one that was only seen. */
+static void book(void)
+{
+    uint64_t all, t0 = w64_now_ns(); int n = list(get(ask("Last.Management", "PictureBookClient", "Instance", 0, NULL), "GetPictureBooks"), &all);
+    for (int i = 0; i < n; i++) {
+        uint64_t forms, pages; int k = list(quick(at(all, i), "get_GroupMonsters"), &forms), m = list(quick(at(all, i), "get_PictureBooks"), &pages);
+        for (int j = 0; k && j < m && g_nbook < KINDS; j++, g_nbook++) {
+            g_book[g_nbook].id = num(at(pages, j), "get_MonsterId");
+            g_book[g_nbook].first = num(at(forms, 0), "get_Id");
+            g_book[g_nbook].open = num(at(pages, j), "get_StatusDisplay");
+        }
+    }
+    w64_log("[deck] bestiary: %d enemies in %d entries, %.1f ms", g_nbook, n, (double)(w64_now_ns() - t0) / 1e6);
+}
+static int beaten(int id)
+{
+    uint64_t counts = quick(quick(ask("Last.Management", "PictureBookSaveManager", "Instance", 0, NULL), "get_SaveData"), "get_MonsterDefeats"), e;
+    for (int i = 0; id > 0 && i < g_nbook; i++)
+        if (g_book[i].id == id) return g_book[i].open == 1 && at_key(counts, 16, g_book[i].first, &e) && (int)rd32(e + 12) > 0;
+    return 0;
+}
+/* WHY: these are the numbers of MasterManager.DataType, the same in the six games. */
+enum { CONTENT = 7, CONDITION = 20 };
+static uint64_t row(int table, int id)
+{
+    uint64_t e, r;
+    if (!at_key(fld(ask("Last.Data.Master", "MasterManager", "get_Instance", 0, NULL), "masterList"), 24, table, &e) || !at_key(rd64(e + 16), 24, id, &e)) return 0;
+    r = rd64(e + 16);
+    return r && !strcmp(class_name(C, class_of_object(C, r)), table == CONTENT ? "Content" : "Condition") ? r : 0;
+}
+enum { NO_ART, FIRE, ICE, LIGHTNING, EARTH, WIND, WATER, POISON, LIGHT, DARK, DEATH, MIND, TIME, ARROW, CHANGE, GHOST };
+/* WHY: the same number is another element in each game. */
+static const uint8_t k_element[6][10] = {
+    { NO_ART, FIRE, ICE, LIGHTNING, EARTH, MIND, POISON, TIME, DEATH, LIGHT }, { NO_ART, FIRE, ICE, LIGHTNING, POISON, MIND, GHOST, DEATH, CHANGE },
+    { NO_ART, FIRE, ICE, LIGHTNING, EARTH, WIND, LIGHT, DARK, WATER }, { NO_ART, FIRE, ICE, LIGHTNING, DARK, LIGHT, ARROW },
+    { NO_ART, FIRE, ICE, LIGHTNING, EARTH, WATER, POISON, LIGHT, WIND }, { NO_ART, FIRE, ICE, LIGHTNING, EARTH, WATER, POISON, LIGHT, WIND } };
+/* WHY: the types are the game's ResistanceAttributeType; its 403 is weak to weapons and absorbs magic at once. */
+static void elements(const char *key, uint64_t d, int type, int twice, const char *part)
+{
+    uint64_t e = fld(d, "entries"); int n = e ? (int)(uint32_t)fld(d, "count") : 0, k = 0;
+    put(",\"%s\":[", key);
+    for (int i = 0; i < n; i++) {
+        uint64_t x = e + 32 + 16 * (uint64_t)i;
+        int a = (int)rd32(x + 8), t = (int)rd32(x + 12), half = part && t == 403;
+        if ((int)rd32(x) < 0 || a <= 0 || (t != type && t != twice && !half)) continue;
+        char name[64]; size_t from = O->n, word;
+        snprintf(name, sizeof name, "MONSTER_BOOK_ATTRIBUTE_CATEGORY_%d%s%s", a, half ? "_403_" : "", half ? part : "");
+        put("%s[%d,%d,", k ? "," : "", a < 10 ? k_element[which_game() - 1][a] : 0, t == twice ? 2 : 1);
+        word = O->n;
+        say_as((uint64_t)a << 8 | (half ? part[0] == 'W' ? 0x5700000000000005ull : 0x4100000000000005ull : 5), name);
+        if (O->n == word + 2) O->n = from; else { put("]"); k++; }
+    }
+    put("]");
+}
+static void conditions(uint64_t d)
+{
+    static uint16_t type_plus_1[2048];
+    uint64_t e = fld(d, "entries"); int n = e ? (int)(uint32_t)fld(d, "count") : 0, k = 0, had[64];
+    put(",\"states\":[");
+    for (int i = 0; i < n && k < 64; i++) {
+        uint64_t x = e + 32 + 16 * (uint64_t)i; int id = (int)rd32(x + 8), j = 0;
+        if ((int)rd32(x) < 0 || rd32(x + 12) != 1 || id <= 0 || id >= 2048) continue;
+        if (!type_plus_1[id]) type_plus_1[id] = (uint16_t)(1 + num(row(CONDITION, id), "get_ConditionType"));
+        had[k] = type_plus_1[id] - 1;
+        while (had[j] != had[k]) j++;
+        if (!had[k] || j < k) continue;
+        char name[64]; size_t from = O->n, word;
+        snprintf(name, sizeof name, "MONSTER_BOOK_CONDITION_TYPE_%d", had[k]);
+        if (k) put(",");
+        word = O->n;
+        say_as((uint64_t)had[k] << 8 | 6, name);
+        if (O->n == word + 2) O->n = from; else k++;
+    }
+    put("]");
+}
+/* WHY: in the game's tables thing number 1 is money, and its amount stands beside it. */
+static void things(const char *key, uint64_t monster, const char *const *id, const char *const *much, int n)
+{
+    int had[8][2], k = 0;
+    put(",\"%s\":[", key);
+    for (int i = 0; i < n; i++) {
+        int j = 0, gil;
+        had[k][0] = num(monster, id[i]); gil = had[k][0] == 1;
+        had[k][1] = gil && much ? num(monster, much[i]) : 0;
+        while (had[j][0] != had[k][0] || had[j][1] != had[k][1]) j++;
+        if (had[k][0] <= 0 || j < k || (gil && had[k][1] <= 0)) continue;
+        size_t from = O->n, word;
+        put("%s[%d,", k ? "," : "", had[k][1]);
+        word = O->n;
+        message(gil ? 0 : quick(row(CONTENT, had[k][0]), "get_MesIdName"));
+        if (!gil && O->n == word + 2) O->n = from; else { put("]"); k++; }
+    }
+    put("]");
+}
+static void known(uint64_t par, uint64_t monster)
+{
+    static const char *const drop[] = { "get_DropContentId1", "get_DropContentId2", "get_DropContentId3", "get_DropContentId4", "get_DropContentId5", "get_DropContentId6", "get_DropContentId7", "get_DropContentId8" },
+        *const much[] = { "get_DropContentId1Value", "get_DropContentId2Value", "get_DropContentId3Value", "get_DropContentId4Value", "get_DropContentId5Value", "get_DropContentId6Value", "get_DropContentId7Value", "get_DropContentId8Value" },
+        *const steal[] = { "get_StealContentId1", "get_StealContentId2", "get_StealContentId3", "get_StealContentId4" };
+    /* WHY: the game's own scan spell reads this list; the game spells the other one "Condtion". */
+    uint64_t d = get(par, "ConfirmedResistanceAttributeList");
+    if (!d) return;
+    put(",\"k\":{\"id\":%d", num(monster, "get_Id"));
+    elements("weak", d, 1, 401, "WEAK");
+    elements("resist", d, 2, 402, NULL);
+    elements("immune", d, 3, -1, NULL);
+    elements("absorb", d, 4, -1, "ABSORP");
+    conditions(get(par, "ConfirmedResistanceCondtionList"));
+    things("steal", monster, steal, NULL, 4);
+    things("drop", monster, drop, much, 8);
+    put("}");
+}
+/* WHY: the game counts a win while its battle is still on, and may put another enemy at the address of an old one. */
+static struct { uint64_t par; int id, may; char *s; } g_told[16];
+static void no_foes(void) { for (int i = 0; i < 16; i++) g_told[i].par = 0; }
 static void foes(void)
 {
+    static unsigned turn; static int tried;
     uint64_t arr = get(ask("Last.Battle", "BattlePlugManager", "Instance", 0, NULL), "GetEnemyUnits");
-    int n = arr ? (int)rd32(arr + 24) : 0, k = 0;
+    int n = arr ? (int)rd32(arr + 24) : 0, k = 0, tell = g_want & 16;
+    if (!tell) no_foes();
+    else if (!g_nbook && tried < 3) { tried++; book(); }
+    turn++;
     put(",\"foes\":[");
     for (int i = 0; i < n && i < 16; i++) {
-        uint64_t u = at(arr, i), par = quick(quick(u, "get_BattleUnitDataInfo"), "get_Parameter");
+        uint64_t u = at(arr, i), par = quick(quick(u, "get_BattleUnitDataInfo"), "get_Parameter"), monster = quick(u, "get_MonsterMaster");
         if (!par) continue;
         put("%s{\"n\":", k++ ? "," : "");
-        message(quick(quick(u, "get_MonsterMaster"), "get_MesIdName"));
+        message(quick(monster, "get_MesIdName"));
         put(",");
         life(par);
+        if (tell) {
+            int id = num(monster, "get_Id"), fresh = g_told[i].par != par || g_told[i].id != id;
+            if (fresh) { g_told[i].par = par; g_told[i].id = id; g_told[i].may = beaten(id); }
+            if (g_told[i].may && (fresh || turn % 16 == (unsigned)i)) {
+                size_t from = O->n;
+                known(par, monster);
+                free(g_told[i].s);
+                keep_text(&g_told[i].s, from);
+            } else if (g_told[i].may) put("%s", g_told[i].s);
+        }
         put("}");
     }
     put("]");
@@ -493,13 +644,6 @@ static const struct { const char *id, *name, *get, *set; unsigned in; int on_off
     { "gil", "CS_GAME_BOOSTER_ITEMS_00_03", "get_GilRate", "set_GilRate", ~0u, 0 },
 };
 #define BOOSTS (int)(sizeof k_boost / sizeof k_boost[0])
-static int which_game(void)                                   /* "C:\\...\\FINAL FANTASY IV.exe" */
-{
-    static int n;
-    static const char *name[] = { " I.", " II.", " III.", " IV.", " V.", " VI." };
-    for (int i = 1; !n && i < 6; i++) if (strstr(w64_exe_win(), name[i])) n = i + 1;
-    return n ? n : (n = 1);
-}
 int w64_deck_game(void) { return which_game(); }
 static void boosts(uint64_t ud)
 {
@@ -559,7 +703,7 @@ void w64_deck_poll(CPU *c)
     static double sum, worst; static int turns;
 #ifdef W64_TOUR
     static const char *dir; static int first = 1;
-    if (first) { first = 0; if ((dir = getenv("W64_DECK"))) w64_deck_want(3); }
+    if (first) { first = 0; if ((dir = getenv("W64_DECK"))) w64_deck_want(19); }
 #endif
     if (!main_thread) main_thread = w64_thread_id();
     if (w64_thread_id() != main_thread || inside || !g_want) return;
@@ -600,7 +744,7 @@ void w64_deck_poll(CPU *c)
     float fast = w64_speed_shown();
     if (fast > 0) put(",\"fast\":%.2g", (double)fast);
     if (ud) party(ud);
-    if (ud && state == GS_BATTLE) foes();
+    if (ud && state == GS_BATTLE) foes(); else no_foes();
     t3 = w64_now_ns();
     if (ud && state != GS_BATTLE && state != GS_MAP) map(ud, state);
     put("}");

@@ -168,6 +168,8 @@ de inicio. La otra pantalla enseña entonces el mapa del sitio con sus puertas y
 tiendas, tu grupo, los objetos con lo que hacen, los enemigos con su vida durante un combate y las ayudas del juego, que se cambian
 con un toque. **Ocultar** la cierra hasta que vuelvas al juego. Viene apagado. Una tele o un monitor siguen copiando el
 juego.
+En **Ayudas**, **Qué mostrar de los enemigos** se puede poner en **Bestiario**: en un combate se ven entonces también sus debilidades, sus
+resistencias y lo que se les puede robar o sueltan, pero solo de las clases de enemigos que ya has vencido antes. Está apagado hasta que lo eliges.
 
 **Guía.** Con el modo de dos pantallas activado, el interruptor **Guía** que sale debajo añade una guía a la otra pantalla, para los seis
 juegos. Cuenta los cofres y las cosas ocultas que quedan donde estás, y los enseña en el mapa si se lo pides. Avisa antes de que algo se

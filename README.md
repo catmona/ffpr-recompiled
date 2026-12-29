@@ -166,6 +166,8 @@ the world map, as fast as **Walking speed** says.
 The other screen then shows the map of the place with its
 doors and shops, your party, the items with what they do, the enemies and their HP in a battle, and the boosts of the game, to
 change with a tap. **Hide** closes it until you come back to the game. It is off until you turn it on. A TV or a monitor keeps mirroring the game.
+Under **Boosts**, **What to show of the enemies** can be set to **Bestiary**: a battle then also shows weaknesses, resistances, and what can be
+stolen or dropped, but only of the kinds of enemies that you have beaten before. It is off until you choose it.
 
 **Guide.** With **Second screen** on, the **Guide** switch under it adds a guide to the other screen, for the six games. It counts the
 chests and the hidden things that are left where you are, and shows them on the map if you ask. It says so before something is lost

@@ -1,0 +1,240 @@
+package org.ffpr.android;
+
+import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.RectF;
+import android.text.Layout;
+import android.text.StaticLayout;
+import android.text.TextPaint;
+import android.text.TextUtils;
+
+import java.text.NumberFormat;
+import java.util.ArrayList;
+import java.util.List;
+
+final class FoeSheet {
+    private static final int ALL = 0, ONE = 1, PAGE = 2;
+    private static final float ROW = 11.6f, MOST = 14, NAME = 31, INFO = 40, TEXT = 3.4f, LINE = 4.9f, CLOSE = 4.1f, GAP = 1.1f, HEAD = 6.2f, HINT = 5.4f, PAD = 3;
+
+    private final DeckView view;
+    private final TextPaint pen = new TextPaint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG | Paint.LINEAR_TEXT_FLAG);
+    private final Paint line = new Paint();
+    private final RectF at = new RectF(), body = new RectF();
+    private final NumberFormat thousands;
+    private List<DeckState.Unit> foes, kinds = new ArrayList<>();
+    private float u, names, space, apart = LINE, gap = GAP, pan, hidden;
+    private int mode, columns, touched = -1;
+    private boolean beside, alone;
+
+    FoeSheet(DeckView v) {
+        view = v;
+        thousands = NumberFormat.getIntegerInstance(v.getContext().getResources().getConfiguration().getLocales().get(0));
+    }
+
+    void forget() { touch(-1); foes = null; }
+    void touch(int i) { touched = i; pan = 0; }
+    void drag(float by) { pan = Math.max(0, Math.min(hidden, pan + by)); }
+
+    boolean draw(Canvas c, RectF in, float unit, List<DeckState.Unit> now) {
+        if (now != foes || !in.equals(body) || unit != u) {
+            foes = now;
+            body.set(in);
+            u = unit;
+            plan();
+        }
+        hidden = 0;
+        if (kinds.isEmpty()) return false;
+        line.setColor(DeckView.SHADE);
+        line.setStrokeWidth(Math.max(2, 0.35f * u));
+        if (touched >= foes.size()) touched = -1;
+        if (mode == PAGE) page(c); else list(c);
+        return true;
+    }
+
+    private void plan() {
+        kinds = new ArrayList<>();
+        apart = LINE;
+        gap = GAP;
+        alone = true;
+        for (DeckState.Unit p : foes) {
+            boolean had = p.known == null;
+            for (DeckState.Unit k : kinds) had |= p.known != null && k.known.id == p.known.id;
+            if (!had) kinds.add(p);
+            alone &= p.known != null && kinds.get(0) != null && p.known.id == kinds.get(0).known.id;
+        }
+        if (kinds.isEmpty()) return;
+        names = 0;
+        for (DeckState.Unit p : kinds) names = Math.max(names, namesOf(p.known));
+        for (mode = ALL; mode < PAGE; mode++)
+            for (columns = 1; columns <= 3; columns++)
+                for (int side = 0; side < 2; side++) if (fits(beside = side == (foes.size() == 1 ? 1 : 0))) return;
+        float wide = body.width() / u, high = body.height() / u - 2 - HINT;
+        beside = false;
+        columns = 1;
+        while (columns < 3 && rows() * ROW > high && wide / (columns + 1) >= NAME) columns++;
+    }
+    private int rows() { return (foes.size() + columns - 1) / columns; }
+    private float listWide() { return !beside ? body.width() : u * (columns == 1 ? Math.max(34, 0.45f * body.width() / u) : columns * NAME + 1); }
+    private float infoWide() { return (beside ? body.width() - listWide() : body.width()) - 2 * PAD * u; }
+    private float infoHigh() { return body.height() - 2 * u - (beside ? 0 : rows() * ROW * u + 2 * u); }
+    private boolean fits(boolean side) {
+        if (rows() * ROW * u > body.height() - 2 * u || listWide() / columns < NAME * u || side && infoWide() < INFO * u) return false;
+        float most = space = 0;
+        for (DeckState.Unit p : kinds) {
+            float high = sheet(null, p, 0, 0, infoWide(), !alone);
+            space += high;
+            most = Math.max(most, high);
+        }
+        if (mode == ONE) space = most;
+        return space <= infoHigh();
+    }
+
+    private void list(Canvas c) {
+        int one = touched;
+        for (int i = 0; one < 0 && i < foes.size(); i++) if (foes.get(i).known != null && foes.get(i).hp > 0 && !foes.get(i).known.weak.isEmpty()) one = i;
+        for (int i = 0; one < 0 && i < foes.size(); i++) if (foes.get(i).known != null && foes.get(i).hp > 0) one = i;
+        for (int i = 0; one < 0 && i < foes.size(); i++) if (foes.get(i).known != null) one = i;
+        float high = Math.min(MOST * u, (body.height() - 2 * u - (beside ? 0 : space + 2 * u)) / rows()), wide = listWide() / columns;
+        rows(c, wide, high, mode == ONE ? one : -1, mode == ONE);
+        float l = body.left + (beside ? listWide() : 0) + PAD * u, t = body.top + u;
+        if (beside) c.drawLine(l - PAD * u, t + u, l - PAD * u, body.bottom - 2 * u, line);
+        else {
+            t += rows() * high + u;
+            c.drawLine(l, t, body.right - PAD * u, t, line);
+            t += u;
+        }
+        if (mode == ALL) for (DeckState.Unit p : kinds) t += sheet(c, p, l, t, infoWide(), !alone);
+        else tell(c, foes.get(one), l, t, true);
+    }
+    private void rows(Canvas c, float wide, float high, int lit, boolean touch) {
+        for (int i = 0; i < foes.size(); i++) {
+            float l = body.left + i / rows() * wide, t = body.top + u + i % rows() * high;
+            at.set(l + u, t + 0.3f * u, l + wide - u, t + high - 0.5f * u);
+            if (i == lit) {
+                pen.setColor(DeckView.SHADE);
+                c.drawRoundRect(at, u, u, pen);
+            }
+            if (touch) view.touchable(at.left, t, at.right, t + high, "foe", i);
+            view.drawFoe(c, i, l + PAD * u, l + wide - PAD * u, t);
+            if (touch && foes.get(i).known != null && foes.get(i).hp > 0) weak(c, foes.get(i), l + PAD * u, t, wide - 2 * PAD * u);
+        }
+    }
+    private void page(Canvas c) {
+        float l = body.left + PAD * u, t = body.top + u;
+        boolean single = foes.size() == 1;
+        if (touched < 0 && !single) {
+            int rows = rows();
+            float high = Math.min(MOST * u, (body.height() - 2 * u) / rows), wide = body.width() / columns, left = body.height() - 2 * u - rows * high;
+            if (left < HINT * u && rows * ROW * u <= body.height() - (2 + HINT) * u) high = (body.height() - (2 + HINT) * u) / rows;
+            rows(c, wide, high, -1, true);
+            if (body.height() - 2 * u - rows * high >= HINT * u - 1) hint(c, R.string.deck_touch_foe);
+            return;
+        }
+        int one = single ? 0 : touched;
+        if (!single) view.touchable(body.left, body.top, body.right, body.bottom, "foe", -1);
+        view.drawFoe(c, one, l, body.right - PAD * u, t);
+        t += (ROW + 0.7f) * u;
+        float room = body.bottom - t - 2 * u;
+        apart = LINE;
+        gap = GAP;
+        if (foes.get(one).known != null && sheet(null, foes.get(one), l, t, infoWide(), false) > room) { apart = CLOSE; gap = 0.4f; }
+        float high = foes.get(one).known == null ? 0 : sheet(null, foes.get(one), l, t, infoWide(), false);
+        if (high > room) {
+            c.drawLine(l, t, body.right - PAD * u, t, line);
+            at.set(body.left, t + 0.3f * u, body.right, body.bottom - HINT * u);
+            hidden = high + 0.6f * u - at.height();
+            drag(0);
+            c.save();
+            c.clipRect(at);
+            sheet(c, foes.get(one), l, t + 0.6f * u - pan, infoWide(), false);
+            c.restore();
+            hint(c, R.string.deck_drag);
+            return;
+        }
+        c.drawLine(l, t, body.right - PAD * u, t, line);
+        t += tell(c, foes.get(one), l, t + 0.6f * u, false);
+        if (!single && t < body.bottom - (HINT + 1) * u) hint(c, R.string.deck_touch_back);
+    }
+    private float tell(Canvas c, DeckState.Unit p, float l, float t, boolean name) {
+        if (p.known != null) return sheet(c, p, l, t, infoWide(), name && !alone);
+        float y = t;
+        if (name) y = head(c, p, l, t, infoWide());
+        StaticLayout s = layout(view.getContext().getString(R.string.deck_unknown), infoWide(), 3, DeckView.DIM, false);
+        put(c, s, l, y + 0.6f * u);
+        return y - t + s.getHeight() + u;
+    }
+    private void hint(Canvas c, int text) { view.write(c, view.getContext().getString(text), body.centerX(), body.bottom - 2.2f * u, TEXT * u, DeckView.DIM, false, 0, body.width() - 2 * PAD * u); }
+    private void weak(Canvas c, DeckState.Unit p, float l, float t, float wide) {
+        pen.setTypeface(view.strong);
+        pen.setTextSize(TEXT * u);
+        float x = l + pen.measureText(view.word("hp")) + 1.2f * u, end = l + wide - pen.measureText(p.hp + "/" + p.maxHp) - 1.2f * u;
+        for (DeckState.Trait i : p.known.weak) {
+            String art = FoeArt.element(i.kind);
+            if (art == null || x + icon() * 12 > end) continue;
+            GuideArt.draw(c, art, icon(), Math.round(x), Math.round(t + 6.5f * u), 1);
+            x += icon() * 12 + 0.8f * u;
+        }
+    }
+    private int icon() { return Math.max(1, Math.round(TEXT * u / 12)); }
+
+    private String name(String key, int own) { return view.word(key).isEmpty() ? view.getContext().getString(own) : view.word(key); }
+    private String[] names() {
+        return new String[] { name("weak", R.string.deck_weak), name("resist", R.string.deck_resist), name("immune", R.string.deck_immune), name("absorb", R.string.deck_absorb),
+                name("steal", R.string.deck_steal), name("drop", R.string.deck_drop) };
+    }
+    private static List<List<DeckState.Trait>> lines(DeckState.Known k) { return List.of(k.weak, k.resist, k.immune, k.absorb, k.steal, k.drop); }
+    private float namesOf(DeckState.Known k) {
+        String[] name = names();
+        float most = 0;
+        pen.setTypeface(view.strong);
+        pen.setTextSize(TEXT * u);
+        for (int i = 0; i < name.length; i++) if (i == 0 || !lines(k).get(i).isEmpty()) most = Math.max(most, pen.measureText(name[i]));
+        return Math.min(most + 1, 20 * u);
+    }
+    private float sheet(Canvas c, DeckState.Unit p, float l, float t, float wide, boolean name) {
+        float y = name ? head(c, p, l, t, wide) : t + 0.8f * u;
+        String[] is = names();
+        List<List<DeckState.Trait>> lines = lines(p.known);
+        for (int i = 0; i < is.length; i++) if (i == 0 || !lines.get(i).isEmpty()) y += line(c, is[i], lines.get(i), i == 0 ? DeckView.GOLD : DeckView.INK, l, y, wide) + gap * u;
+        return y - t;
+    }
+    private float head(Canvas c, DeckState.Unit p, float l, float t, float wide) {
+        if (c != null) view.write(c, p.name, l, t + 4.6f * u, 4.2f * u, DeckView.INK, true, -1, wide);
+        return t + HEAD * u;
+    }
+    private float line(Canvas c, String name, List<DeckState.Trait> all, int color, float l, float t, float wide) {
+        StaticLayout s = layout(name, names, 2, DeckView.DIM, true);
+        if (c != null) put(c, s, l, t + 0.5f * u);
+        float from = l + names + 2 * u, end = l + wide, x = from, base = t + 3.7f * u;
+        if (all.isEmpty() && c != null) view.write(c, name("none", R.string.deck_no_weakness), x, base, TEXT * u, DeckView.INK, false, -1, end - x);
+        for (int i = 0; i < all.size(); i++) {
+            DeckState.Trait o = all.get(i);
+            String art = FoeArt.element(o.kind), what = o.money > 0 ? thousands.format(o.money) + (o.most > o.money ? "–" + thousands.format(o.most) : "") + " " + view.word("gil") : o.twice ? o.name + " ×2" : o.name;
+            if (art == null && i < all.size() - 1) what += ",";
+            float drawn = art == null ? 0 : icon() * 12 + 0.7f * u;
+            pen.setTypeface(view.plain);
+            pen.setTextSize(TEXT * u);
+            float w = Math.min(drawn + pen.measureText(what), end - from);
+            if (x + w > end + 1 && x > from) { x = from; base += apart * u; }
+            if (c != null) {
+                if (art != null) GuideArt.draw(c, art, icon(), Math.round(x), Math.round(base - 1.2f * u - 6 * icon()), 1);
+                view.write(c, what, x + drawn, base, TEXT * u, color, false, -1, w - drawn + 1);
+            }
+            x += w + (art == null ? 1.1f : 2.2f) * u;
+        }
+        return Math.max(base - t + 1.2f * u, s.getHeight() + 0.5f * u);
+    }
+    private StaticLayout layout(String text, float wide, int lines, int color, boolean bold) {
+        pen.setTypeface(bold ? view.strong : view.plain);
+        pen.setTextSize(TEXT * u);
+        pen.setColor(color);
+        return StaticLayout.Builder.obtain(text, 0, text.length(), pen, (int) Math.ceil(wide)).setAlignment(Layout.Alignment.ALIGN_NORMAL).setMaxLines(lines).setEllipsize(TextUtils.TruncateAt.END).setIncludePad(false).build();
+    }
+    private static void put(Canvas c, StaticLayout s, float l, float t) {
+        c.save();
+        c.translate(l, t);
+        s.draw(c);
+        c.restore();
+    }
+}

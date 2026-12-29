@@ -43,7 +43,7 @@ final class DeckView extends View {
     interface Listener {
         /** An order for the game: "encounters 0", "exp 2", "gil 0.5". */
         void onOrder(String order);
-        /** Whether the items are on view. */
+        /** Whether the items are on view; also when the player has chosen what is told of the enemies. */
         void onWant(boolean items);
         /** Whether the map is what it shows. */
         default void onMap(boolean shown) { }
@@ -56,8 +56,8 @@ final class DeckView extends View {
             GOLD = Color.rgb(255, 214, 110), GREEN = Color.rgb(112, 222, 126), BLUE = Color.rgb(112, 172, 255), RED = Color.rgb(255, 104, 96), SHADE = Color.argb(70, 255, 255, 255);
     private static final int[] NAMES = { R.string.deck_map, R.string.deck_items, R.string.deck_keys, R.string.deck_helps, R.string.deck_hide, R.string.deck_guide };
     private static final float[] RATES = { 0, 0.5f, 1, 2, 4 };
-    private static final String[] RATE = { "0", "0.5", "1", "2", "4" }, RATE_WORD = { "x0", "x0.5", "x1", "x2", "x4" }, YES_NO = { "1", "0" };
-    private static final String PREF_FOES = "deck_foes";
+    private static final String[] RATE = { "0", "0.5", "1", "2", "4" }, RATE_WORD = { "x0", "x0.5", "x1", "x2", "x4" }, YES_NO = { "1", "0" }, TOLD = { "0", "1", "2" };
+    private static final String PREF_FOES = "deck_foes", PREF_BESTIARY = "deck_bestiary";
     /** Of the guide. Deck reads the level and the notice too. */
     static final String PREF_LEVEL = "guide_level", PREF_NOTICE = "guide_notice", PREF_LARGE = "guide_large";
 
@@ -65,12 +65,13 @@ final class DeckView extends View {
     private final SharedPreferences prefs;
     private final TextPaint pen = new TextPaint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG | Paint.LINEAR_TEXT_FLAG);
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG), line = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Typeface plain = Typeface.create("sans-serif", Typeface.NORMAL), strong = Typeface.create("sans-serif", Typeface.BOLD);
+    final Typeface plain = Typeface.create("sans-serif", Typeface.NORMAL), strong = Typeface.create("sans-serif", Typeface.BOLD);
     private final NumberFormat thousands;
     private final Path arrow = new Path();
     private final OverScroller scroller;
     private final GestureDetector touch;
     private final GuideView guide;
+    private final FoeSheet bestiary;
     private volatile boolean guideFailed;           // the reader looks at it too
 
     private DeckState now = new DeckState(), here = new DeckState();     // here: the last one that said where the party is on the map that is shown
@@ -80,7 +81,7 @@ final class DeckView extends View {
     private Bitmap nextMap;                         // the next one waits for what the game says with it
     private Rect used = new Rect(), nextUsed;       // the part of the picture with something on it
     private int mapId, nextId, tab = MAP, chosen = -1;
-    private boolean near, foesLife;
+    private boolean near, foesLife, tells;
     private DeckState.Town town;                    // the one that the player has touched
     private float zoom = 1, left, top;              // how the map was drawn last
     private float x, y, panX, panY;                 // where the party is drawn, on its way to where it is; the player's finger
@@ -112,7 +113,7 @@ final class DeckView extends View {
     private static final class Button { final RectF at = new RectF(); String what, choice; final Motion.Glide lit = new Motion.Glide(); }
     private final List<Button> buttons = new ArrayList<>();
     private int touchable;
-    private final String[] rates = new String[RATES.length], yesNo = new String[2];
+    private final String[] rates = new String[RATES.length], yesNo = new String[2], told = new String[3];
     /** Texts stay as they are from one frame to the next, so they are kept. */
     private final Map<String, SparseArray<String>> numbers = new HashMap<>();
     private final Map<String, StaticLayout> laid = new HashMap<>();
@@ -131,6 +132,8 @@ final class DeckView extends View {
         thousands = NumberFormat.getIntegerInstance(c.getResources().getConfiguration().getLocales().get(0));
         prefs = c.getSharedPreferences(Launcher.PREFS, Context.MODE_PRIVATE);
         foesLife = prefs.getBoolean(PREF_FOES, true);
+        tells = foesLife && prefs.getBoolean(PREF_BESTIARY, false);
+        bestiary = new FoeSheet(this);
         scroller = new OverScroller(c);
         line.setStyle(Paint.Style.STROKE);
         guide = new GuideView(c, new GuideView.Listener() {
@@ -159,6 +162,8 @@ final class DeckView extends View {
         });
         touch.setOnDoubleTapListener(null);             // (or the second of two quick taps would not count)
     }
+
+    boolean tells() { return tells; }
 
     // ---- what comes from the game ----
 
@@ -189,6 +194,7 @@ final class DeckView extends View {
             if (leaving) shade.to(1, Motion.LEAVE);
             if (leaving && late == 0) late = Motion.now();
         }
+        if (s.state != DeckState.BATTLE) bestiary.forget();
         if (!leaving && words != null) {
             if (came != before) wordsAt = came;
             hear(words);
@@ -343,7 +349,7 @@ final class DeckView extends View {
     }
 
     /** One line of text: align < 0 starts at x, 0 is centred on it, > 0 ends there. Returns its width. */
-    private float write(Canvas c, String s, float x, float base, float size, int color, boolean bold, int align, float max) {
+    float write(Canvas c, String s, float x, float base, float size, int color, boolean bold, int align, float max) {
         pen.setTypeface(bold ? strong : plain);
         pen.setTextSize(size);
         pen.setColor(color);
@@ -360,7 +366,7 @@ final class DeckView extends View {
         c.drawText(s, align < 0 ? x : align > 0 ? x - w : x - w / 2, base, pen);
         return w;
     }
-    private String word(String key) { return now.words.optString(key); }
+    String word(String key) { return now.words.optString(key); }
     private String number(int n) { return number("", "", n); }
     private String number(String before, String between, int n) {
         SparseArray<String> all = numbers.get(before);
@@ -632,20 +638,22 @@ final class DeckView extends View {
     }
 
     private void drawFoes(Canvas c) {
+        if (tells && bestiary.draw(c, body, u, now.foes)) return;
         int n = now.foes.size(), cols = n > 6 ? 2 : 1, rows = Math.max(5, (n + cols - 1) / cols);
         float pad = 3 * u, w = body.width() / cols, h = Math.min(14 * u, (body.height() - 2 * u) / rows);
-        for (int i = 0; i < n; i++) {
-            DeckState.Unit p = now.foes.get(i);
-            float l = body.left + i / rows * w + pad, r = body.left + (i / rows + 1) * w - pad, t = body.top + u + i % rows * h;
-            boolean gone = p.hp <= 0;
-            float side = p.ailments.isEmpty() || gone ? 0 : write(c, p.ailments, r, t + 5 * u, 3.3f * u, GOLD, false, 1, (r - l) * 0.5f);
-            write(c, p.name, l, t + 5 * u, 4.2f * u, gone ? DIM : INK, true, -1, r - l - side - u);
-            float left = bar(foeLife, i, p.name, p.hp, p.maxHp);
-            if (!foesLife || gone && left <= 0) continue;    // (the bar of a beaten one still runs empty)
-            if (!gone) amount(c, word("hp"), p.hp, p.maxHp, l, r, t + 9.4f * u, 3.4f * u, lifeColor(p));
-            gauge(c, l, t + 10.3f * u, r, left, RED);
-        }
+        for (int i = 0; i < n; i++) drawFoe(c, i, body.left + i / rows * w + pad, body.left + (i / rows + 1) * w - pad, body.top + u + i % rows * h);
     }
+    void drawFoe(Canvas c, int i, float l, float r, float t) {
+        DeckState.Unit p = now.foes.get(i);
+        boolean gone = p.hp <= 0;
+        float side = p.ailments.isEmpty() || gone ? 0 : write(c, p.ailments, r, t + 5 * u, 3.3f * u, GOLD, false, 1, (r - l) * 0.5f);
+        write(c, p.name, l, t + 5 * u, 4.2f * u, gone ? DIM : INK, true, -1, r - l - side - u);
+        float left = bar(foeLife, i, p.name, p.hp, p.maxHp);
+        if (!foesLife || gone && left <= 0) return;      // (the bar of a beaten one still runs empty)
+        if (!gone) amount(c, word("hp"), p.hp, p.maxHp, l, r, t + 9.4f * u, 3.4f * u, lifeColor(p));
+        gauge(c, l, t + 10.3f * u, r, left, RED);
+    }
+    void touchable(float l, float t, float r, float b, String what, int which) { button(l, t, r, b, what, number(which), false); }
 
     // ---- the map ----
 
@@ -838,7 +846,10 @@ final class DeckView extends View {
             }
             t += h;
         }
-        yesNo(c, t, h, getContext().getString(R.string.deck_foes), "foes", foesLife);
+        told[0] = getContext().getString(R.string.deck_off);
+        told[1] = getContext().getString(R.string.deck_foes_hp);
+        told[2] = getContext().getString(R.string.deck_foes_bestiary);
+        choices(c, t, h, getContext().getString(R.string.deck_foes), told, "foes", TOLD, tells ? 2 : foesLife ? 1 : 0);
     }
     private void yesNo(Canvas c, float t, float h, String label, String what, boolean on) {
         yesNo[0] = getContext().getString(R.string.deck_on);
@@ -908,13 +919,17 @@ final class DeckView extends View {
             listener.onMap(tab == MAP || tab == GUIDE);
             listener.onWant(listed());
         } else if (o.startsWith("foes ")) {
-            foesLife = o.endsWith("1");
-            prefs.edit().putBoolean(PREF_FOES, foesLife).apply();
-        } else listener.onOrder(o);
+            tells = o.endsWith("2");
+            foesLife = tells || o.endsWith("1");
+            prefs.edit().putBoolean(PREF_FOES, foesLife).putBoolean(PREF_BESTIARY, tells).apply();
+            listener.onWant(listed());
+        } else if (o.startsWith("foe ")) bestiary.touch(Integer.parseInt(o.substring(4)));
+        else listener.onOrder(o);
         invalidate();
     }
     private void drag(float dx, float dy) {
-        if (tab == GUIDE) guide.drag(dy);
+        if (tells && now.state == DeckState.BATTLE && (tab == MAP || tab == GUIDE && !guide.whole())) bestiary.drag(dy);
+        else if (tab == GUIDE) guide.drag(dy);
         else if (listed()) panY = Math.max(0, Math.min(bottom(), panY + dy));
         else if (tab == MAP && near && map != null) {
             panX += dx / zoom;

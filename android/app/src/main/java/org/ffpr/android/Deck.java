@@ -138,7 +138,7 @@ final class Deck implements DisplayManager.DisplayListener {
         Log.i(TAG, "second screen: " + d.getName());
     }
 
-    private void want(boolean items) { nativeWant(1 | (items ? 2 : 0) | (guided ? 4 : 0) | (oneMap && mapped ? 8 : 0)); }
+    private void want(boolean items) { nativeWant(1 | (items ? 2 : 0) | (guided ? 4 : 0) | (oneMap && mapped ? 8 : 0) | (view.tells() ? 16 : 0)); }
     private void remove() {
         nativeWant(0);
         thread.quit();
@@ -281,7 +281,7 @@ final class Deck implements DisplayManager.DisplayListener {
         }
     }
 
-    /** 0 = no panel; 1 = the panel, with 2 for the items, 4 for the guide and 8 while the game's small map is to be away. */
+    /** 0 = no panel; 1 = the panel, with 2 for the items, 4 for the guide, 8 while the game's small map is to be away and 16 for what the bestiary knows of the enemies. */
     private static native void nativeWant(int want);
     private static native void nativeDo(String order);
     /** The places that the guide wants named (Guide.areas); the game is asked nothing for the guide before the first call. */
