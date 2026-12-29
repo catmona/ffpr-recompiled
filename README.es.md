@@ -82,6 +82,8 @@ fin con ella. Si dice algo que no es, [avísame](https://github.com/catmona/ffpr
   guarda cuando pasas a otra app o el aparato se duerme, a pie y donde se abre el menú del juego. Si Android cierra el juego, la app te
   pregunta la próxima vez si quieres seguir desde ahí. Solo entonces ocupa el lugar del autoguardado, tras copiar tus partidas. Si al salir
   no se pudo guardar, te lo dice.
+- **Filtro**: la imagen del juego como en una tele antigua, con líneas finas y bordes más suaves, y con el mismo brillo. La página de los
+  extras enseña un ejemplo. Está solo sobre el juego, no sobre la segunda pantalla ni los avisos. Apagado, no se añade nada.
 - **Paquetes** hechos para [Magicite](https://github.com/Silvris/Magicite), un cargador de mods de las versiones de PC: otros colores, dibujos y
   textos. Vienen con el juego cuando lo copias, y tú eliges cuáles valen. Lo que no encaja con tu versión del juego se queda fuera, y la
   página dice por qué.

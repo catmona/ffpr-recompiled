@@ -338,6 +338,22 @@ final class PageArt {
             nWmmmmmmmmmmmmWn
             nWWWWWWWWWWWWWWn
             nnnnnnnnnnnnnnnn""";
+    /** A television. */
+    static final String SCREEN = """
+            ....n......n....
+            ....nWn..nWn....
+            .....nWnnWn.....
+            nnnnnnnnnnnnnnnn
+            nBBBBBBBBBBBBBBn
+            nBggggggggggBWBn
+            nBAAAAAAAAAABBBn
+            nBggggggggggBWBn
+            nBAAAAAAAAAABBBn
+            nBggggggggggBbBn
+            nBAAAAAAAAAABbBn
+            nbbbbbbbbbbbbbbn
+            nnnnnnnnnnnnnnnn
+            ..nn........nn..""";
     /** A bookmark. */
     static final String MARK = """
             nnnnnnnnnn

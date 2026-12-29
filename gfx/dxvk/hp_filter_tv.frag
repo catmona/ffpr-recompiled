@@ -14,15 +14,15 @@ layout(location = 0) in  vec2 i_coord;
 layout(location = 0) out vec4 o_color;
 
 const float LINES = 360.0;     // the rows of the games' maps; a battle has 216 or 360
-const float BLUR  = 0.5;       // to each side, in pixels
+const float BLUR  = 0.25;      // to each side, in pixels
 const float LINE  = 0.5;       // how much light the dark row of a line gives away
 const float MASK  = 0.08;
 
 void main() {
   vec2 size = vec2(textureSize(s_image, 0));
   vec2 at = i_coord * size;
-  float left = clamp(at.x - BLUR, 0.5, size.x - 0.5), right = clamp(at.x + BLUR, 0.5, size.x - 0.5);
-  vec4 color = 0.5 * (textureLod(s_image, vec2(left, at.y), 0.0) + textureLod(s_image, vec2(right, at.y), 0.0));
+  vec2 left = clamp(at - vec2(BLUR, 0.0), vec2(0.5), size - 0.5), right = clamp(at + vec2(BLUR, 0.0), vec2(0.5), size - 0.5);
+  vec4 color = 0.5 * (textureLod(s_image, left, 0.0) + textureLod(s_image, right, 0.0));
 
   if (s_gamma_bound) {
     color = vec4(

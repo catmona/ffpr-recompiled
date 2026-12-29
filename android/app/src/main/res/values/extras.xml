@@ -97,4 +97,8 @@
     <string name="extras_words_tell">In Final Fantasy II, the words and things that you have already tried with somebody are grey.</string>
     <string name="extras_map_tell">The game\'s small map is away while the second screen shows its map. The game\'s own button brings it back.</string>
     <string name="extras_logos_tell">A game goes past the companies\' logos, straight to its title.</string>
+    <string name="extras_filter">Filter</string>
+    <string name="extras_filter_what">The picture as on an old TV.</string>
+    <string name="filter_tv">Old TV</string>
+    <string name="extras_filter_tell">Fine lines and softer edges, as on a television of that time. The picture stays as bright as it was. It is only for the game, not for the second screen.</string>
 </resources>
