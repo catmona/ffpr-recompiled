@@ -153,7 +153,8 @@
     <string name="page_help">Ayuda: carpetas y partidas</string>
     <string name="page_help_text">Cada juego necesita la carpeta de tu propia instalación de PC (la que tiene el .exe y la carpeta _Data). Elígela en la pantalla de inicio, o cópiala por USB a\n%1$s\n\nPartidas y ajustes: %2$s</string>
     <string name="page_log">Guardar un registro del fallo</string>
-    <string name="page_walk">Velocidad al andar (FF I): %1$s</string>
+    <string name="page_walk">Velocidad al andar: %1$s</string>
+    <string name="page_walk_smooth">suave</string>
     <string name="page_notices">Avisos sobre el juego</string>
     <string name="page_notice_bottom">Abajo a la derecha</string>
     <string name="page_notice_top">Arriba a la derecha</string>

@@ -178,9 +178,10 @@ salvo que inicies sesión en Steam. Desinstalar la app los borra, y **Copiar par
 **Controles.** Los mandos funcionan, y los juegos dibujan los botones del que uses. Sin mando aparece uno en la pantalla, y los
 menús se pueden tocar: el primer toque elige y el segundo acepta.
 
-**Velocidad al andar (*Final Fantasy I*).** El juego anda a una velocidad que no encaja en 60 imágenes por segundo, y por eso el fondo avanza
-a tironcitos. **Opciones**, **Velocidad al andar** ofrece **Suave, a la misma velocidad**, **Suave, más lento (75 %)** y **Suave, más rápido
-(150 %)** cuando ese juego está; se queda **Como en el juego** hasta que la cambies, y se nota la próxima vez que abras el juego.
+**Velocidad al andar.** Los juegos andan a una velocidad que no encaja en 60 imágenes por segundo, y por eso el fondo avanza a
+tironcitos. **Opciones**, **Velocidad al andar** ofrece **Suave, un poco más rápido**, **Suave, más lento (75 %)** y **Suave, más rápido
+(150 %)**, en los seis juegos; se queda **Como en el juego** hasta que la cambies, y se nota la próxima vez que abras un juego. Suave,
+el grupo va un poco más rápido que en el juego (visto en una AYN Thor en *I*: andando un 11 %, corriendo un 4 %).
 
 **Dos pantallas.** En un aparato con dos pantallas propias, como la AYN Thor, se activa con el interruptor de la pantalla
 de inicio. La otra pantalla enseña entonces el mapa del sitio con sus puertas y

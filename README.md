@@ -177,10 +177,10 @@ zero, unless you sign in to Steam. Uninstalling the app deletes them, and **Copy
 **Controls.** Gamepads work, and the games draw the buttons of the one you use. Without a gamepad there is one on the screen, and
 the menus can be tapped: the first tap selects and the second one confirms.
 
-**Walking speed (*Final Fantasy I*).** The game walks at a speed that does not fit 60 images per second, so the background moves
-in small jerks. **Options**, **Walking speed** offers **Smooth, same speed**, **Smooth, slower (75%)** and **Smooth, faster (150%)**
-when that game is there; it stays **As in the game** until you change it, and takes effect the next time you open the game. The
-slower and the faster one change running and the ship too. **Extras**, **Run on the map** is something else: it lets the party run on
+**Walking speed.** The games walk at a speed that does not fit 60 images per second, so the background moves in small jerks.
+**Options**, **Walking speed** offers **Smooth, a little faster**, **Smooth, slower (75%)** and **Smooth, faster (150%)**, in all six
+games; it stays **As in the game** until you change it, and takes effect the next time you open a game. Smooth, the party is a
+little faster than in the game (seen on an AYN Thor in *I*: walking 11%, running 4%). The slower and the faster one change running and the ship too. **Extras**, **Run on the map** is something else: it lets the party run on
 the world map, as fast as **Walking speed** says.
 
 **Second screen.** On a device with two screens of its own, such as the AYN Thor, the switch on the start screen turns it on.

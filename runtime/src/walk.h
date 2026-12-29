@@ -47,7 +47,8 @@ int w64_walk_option(void);
 
 /* Changes the bytes of the game's own table in `img` when `option` is 60, 80 or 120. Called once for every
  * module as it is mapped; for the whole startup it logs at most one line (w64_walk_done closes it). Returns 0
- * when it changed them or when there was nothing to do, -1 when it refused (the module is not in the table, or
+ * when it changed them or when there was nothing to do, 1 when it changed II to VI (there the stop at half a tile
+ * stays, so fast-forward need not heed it), -1 when it refused (the module is not in the table, or
  * a site does not hold the expected bytes). */
 int w64_walk_apply(uint8_t *img, size_t size, uint32_t time_date_stamp, uint32_t size_of_image, int option);
 
