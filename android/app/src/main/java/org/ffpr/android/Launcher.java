@@ -15,15 +15,19 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.DocumentsContract;
+import android.text.format.DateUtils;
 import android.view.WindowManager;
 import android.widget.Toast;
 
 import java.io.BufferedReader;
 import java.io.File;
+import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.io.RandomAccessFile;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Start screen: the installed games, adding one from a folder, and the settings.
@@ -31,7 +35,7 @@ import java.nio.charset.StandardCharsets;
  */
 public class Launcher extends Activity {
     private static final int PICK_FOLDER = 1, PICK_VK_DRIVER = 2, EXPORT_LOG = 3, SAVES_IN = 4, SAVES_OUT = 5;
-    static final String PREFS = "ffpr", PREF_LOW_RES = "low_res", PREF_TOUCH_PAD = "touch_pad", PREF_NOTICE_TOP = "notice_top", PREF_DECK = "second_screen", PREF_GUIDE = "guide", PREF_LOGOS = "skip_logos", PREF_RUN = "run", PREF_LAST = "last", PREF_TREE = "tree", PREF_WALK = "walk_speed";
+    static final String PREFS = "ffpr", PREF_LOW_RES = "low_res", PREF_TOUCH_PAD = "touch_pad", PREF_NOTICE_TOP = "notice_top", PREF_DECK = "second_screen", PREF_GUIDE = "guide", PREF_LOGOS = "skip_logos", PREF_RUN = "run", PREF_LAST = "last", PREF_TREE = "tree", PREF_WALK = "walk_speed", PREF_COPIES = "save_copies";
     /** A game by its name or its folder, to open it without showing this list. */
     static final String EXTRA_PLAY = "play";
     /** A game whose copy is unfinished, to say so when a shortcut brings the list up. */
@@ -42,7 +46,7 @@ public class Launcher extends Activity {
     Home home;
     private Page page;
     /** For the page of the saves: bring them, take them, and which of the two is running now (0: none). */
-    static final int IN = SAVES_IN, OUT = SAVES_OUT;
+    static final int IN = SAVES_IN, OUT = SAVES_OUT, BACK = 6;
     static int busy;
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final java.util.concurrent.ExecutorService reader = java.util.concurrent.Executors.newSingleThreadExecutor();
@@ -65,6 +69,55 @@ public class Launcher extends Activity {
     void steam() { startActivity(new Intent(this, SteamActivity.class)); }
     void saves() { open(new SavesPage(this)); }
     void folder(int what) { pickFolder(what); }
+    void older() {
+        List<String> games = new ArrayList<>();
+        for (String g : Games.KNOWN) if (!SaveTransfer.copies(this, g).list().isEmpty()) games.add(g);
+        if (games.isEmpty()) { say(getString(R.string.page_saves_old), getString(R.string.copies_none)); return; }
+        if (games.size() == 1) { older(games.get(0), 0); return; }
+        Question q = Question.menu(this, null, getString(R.string.page_saves_old));
+        for (String g : games) q.row(PageArt.number(Games.order(g) + 1, false), g, () -> older(g, 0));
+        q.show();
+    }
+    private void older(String game, int from) {
+        if (game.equals(GameActivity.running)) { say(game, getString(R.string.copies_open)); return; }
+        List<File> all = SaveTransfer.copies(this, game).list();
+        int left = all.size() - from, to = from + (left > 6 ? 5 : left);
+        Question q = Question.menu(this, PageArt.number(Games.order(game) + 1, false), game);
+        for (File f : all.subList(from, to)) {
+            String date = DateUtils.formatDateTime(this, SaveCopies.dateOf(f).getTime(), DateUtils.FORMAT_NO_YEAR | DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_SHOW_WEEKDAY | DateUtils.FORMAT_SHOW_TIME | DateUtils.FORMAT_ABBREV_ALL);
+            q.row(GuideArt.CHEST, date, () -> {
+                AlertDialog d = Question.on(this).setTitle(date).setMessage(getString(R.string.copies_ask, game))
+                        .setPositiveButton(R.string.btn_go_back, (d2, w) -> goBack(game, f, date)).setNegativeButton(R.string.btn_close, null).show();
+                d.getButton(AlertDialog.BUTTON_NEGATIVE).requestFocus();
+            });
+        }
+        if (left > 6) q.row(PageArt.GO, getString(R.string.page_more), () -> older(game, to));
+        q.show();
+    }
+    private void goBack(String game, File copy, String date) {
+        Context app = getApplicationContext();
+        busy = BACK;
+        page.redo();
+        new Thread(() -> {
+            String msg;
+            boolean good = false;
+            try {
+                if (game.equals(GameActivity.running)) msg = app.getString(R.string.copies_open);
+                else {
+                    SaveTransfer.copies(app, game).goBack(copy);
+                    msg = app.getString(R.string.copies_back, game, date);
+                    good = true;
+                }
+            } catch (IOException e) { msg = app.getString(R.string.err_failed, String.valueOf(e.getMessage())); }
+            String m = msg;
+            boolean ok = good;
+            ui.post(() -> {
+                busy = 0;
+                if (shown == null) Toast.makeText(app, m, Toast.LENGTH_LONG).show();
+                else if (!shown.page.told(BACK, m, ok)) shown.say(shown.getString(R.string.page_saves_old), m);
+            });
+        }, "ffpr-io").start();
+    }
     /** game: 0 for the last one. */
     void achievements(int game) {
         int last = Games.order(last()) + 1;

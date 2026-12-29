@@ -51,6 +51,8 @@ final class SaveTransfer {
 
     private static File myGames(Context c, String game) { return new File(Games.userDir(c, game), "C/Users/Player/Documents/My Games/" + game + " PR/Steam/" + ACCOUNT); }
 
+    static SaveCopies copies(Context c, String game) { return new SaveCopies(Games.userDir(c, game), myGames(c, game), SETTINGS); }
+
     private List<Doc> children(Uri tree, String id) {
         List<Doc> out = new ArrayList<>();
         try (Cursor c = cr.query(DocumentsContract.buildChildDocumentsUriUsingTree(tree, id), new String[] {

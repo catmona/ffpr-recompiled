@@ -180,4 +180,12 @@
     <string name="page_saves_wait">No cierres la app. Tarda un momento.</string>
     <string name="page_saves_done">Hecho</string>
     <string name="page_saves_failed">No ha funcionado</string>
+    <string name="page_saves_old">Partidas anteriores</string>
+    <string name="page_saves_old_help">Vuelve a una copia que ha hecho la app.</string>
+    <string name="page_saves_old_go">Elegir una copia</string>
+    <string name="copies_none">Todavía no hay copias. Activa «Copias de las partidas» en Opciones, Extras, y la app hará una al abrir un juego o salir de él.</string>
+    <string name="btn_go_back">Volver a estas</string>
+    <string name="copies_open">Este juego sigue abierto. Ciérralo primero.</string>
+    <string name="copies_ask">Todas las partidas de %1$s quedarán como estaban entonces. Las que tienes ahora se guardan antes, como la copia más reciente de esta lista.</string>
+    <string name="copies_back">%1$s: %2$s.</string>
 </resources>

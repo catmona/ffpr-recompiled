@@ -25,6 +25,7 @@ import org.libsdl.app.SDLActivity;
 import org.libsdl.app.SDLControllerManager;
 
 import java.io.File;
+import java.io.IOException;
 import java.util.List;
 import java.util.Locale;
 
@@ -144,9 +145,19 @@ public class GameActivity extends SDLActivity {
     }
 
     @Override protected void onStop() {
+        copySaves();
         unseen = true;
         if (earned != null) earned.hold(true);
         super.onStop();
+    }
+
+    private void copySaves() {
+        if (running == null || !getSharedPreferences(Launcher.PREFS, MODE_PRIVATE).getBoolean(Launcher.PREF_COPIES, false)) return;
+        SaveCopies copies = SaveTransfer.copies(this, running);
+        new Thread(() -> {
+            try { copies.keep(); }
+            catch (IOException e) { Log.w("ffpr", "no copy of the saves: " + e.getMessage()); }
+        }, "ffpr-copies").start();
     }
 
     private Opening opening;
@@ -326,6 +337,8 @@ public class GameActivity extends SDLActivity {
         super.onCreate(b);
         if (mSurface == null) return;
         running = getIntent().getStringExtra(EXTRA_NAME);
+        SaveTransfer.copies(this, running).finish();
+        copySaves();
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING);
         // (Android paints a strip behind each system bar, and the upper one can stay over the game after the bar has gone)
         getWindow().setStatusBarColor(Color.TRANSPARENT);

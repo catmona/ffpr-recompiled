@@ -69,6 +69,10 @@ fin con ella. Si dice algo que no es, [avísame](https://github.com/catmona/ffpr
   Con **Velocidad al andar** en *Final Fantasy I* llega a menos fuera de los combates, para no saltarse ningún paso.
 - **Guardado rápido**: guardar y cargar con dos botones, donde el juego abriría su menú, a pie. Hay uno por juego. Nunca toca las partidas
   del propio juego. **Copiar partidas** no se lo lleva.
+- **Partidas a salvo**: la app copia las partidas de un juego al abrirlo y al salir de él, si algo ha cambiado. Quedan las 10 últimas copias
+  y, antes de esas, una por cada uno de 10 días: suelen ocupar menos de medio megabyte cada una. **Partidas anteriores**, en la página
+  **Partidas**, recupera una y antes guarda las de ahora. RecompLauncher no ve las copias, y al desinstalar la app también se borran. Con
+  menos de 64 MB libres no se hace ninguna copia.
 - **Paquetes** hechos para [Magicite](https://github.com/Silvris/Magicite), un cargador de mods de las versiones de PC: otros colores, dibujos y
   textos. Vienen con el juego cuando lo copias, y tú eliges cuáles valen. Lo que no encaja con tu versión del juego se queda fuera, y la
   página dice por qué.
