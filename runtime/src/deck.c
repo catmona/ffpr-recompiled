@@ -406,7 +406,7 @@ static void robbed(uint64_t battle, uint64_t enemy, int *yes)
 {
     uint64_t e;
     if (quick(quick(battle, "get_BattleActExection"), "get_InStagingBattleActData")) return;
-    *yes = at_key(fld(quick(battle, "get_BattleStealItemPlug"), "stealedTargetsDic"), 16, num(enemy, "get_UniqueId"), &e) && (int)rd32(e + 12) > 0;
+    *yes = at_key(fld(quick(battle, "get_BattleStealItemPlug"), "stealedTargetsDic"), 16, num(enemy, "get_UniqueId"), &e) && (int)rd32(e + 12) >= 1;
 }
 static void foes(void)
 {
@@ -427,7 +427,8 @@ static void foes(void)
         if (tell) {
             put(",\"u\":%llu", (unsigned long long)par);
             int id = num(monster, "get_Id"), fresh = g_told[i].par != par || g_told[i].id != id;
-            if (fresh) { g_told[i].par = par; g_told[i].id = id; g_told[i].may = beaten(id); g_told[i].robbed = 0; }
+            if (fresh) { g_told[i].par = par; g_told[i].id = id; g_told[i].may = beaten(id); }
+            if (fresh) g_told[i].robbed = 0;
             if (g_told[i].may && (fresh || turn % 16 == (unsigned)i)) {
                 size_t from = O->n;
                 known(par, monster);
