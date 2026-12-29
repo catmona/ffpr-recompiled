@@ -115,7 +115,7 @@ final class ExtrasPage extends Page {
         int most = 0;
         for (int i = 0; i < PARTS.length; i++) most = Math.max(most, part(i).size());
         for (int i = 0; i < LINES.length; i++) {
-            List<String> l = lacks.get(LINES[i].key);
+            List<String> l = lacks.get(LINES[i].key.equals("saves") ? "autosave" : LINES[i].key);
             name[i] = say(LINES[i].name);
             what[i] = l != null ? l.size() > 3 ? say(R.string.extras_lacks_all) : say(R.string.extras_lacks, String.join(", ", l)) : say(LINES[i].side == PACKS && game == 0 ? R.string.extras_packs_none : LINES[i].what);
         }

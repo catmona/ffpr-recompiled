@@ -74,11 +74,17 @@
     <string name="extras_saves">Partidas a salvo</string>
     <string name="extras_saves_what">Copias, y guardar al salir.</string>
     <string name="extras_copies">Copias de las partidas</string>
-    <string name="extras_copies_how">De cada juego al abrirlo y al salir de él, si algo ha cambiado. Quedan las 10 últimas y, antes de esas, una al día durante 10 días. La vuelta atrás está en la página Partidas.</string>
+    <string name="extras_copies_how">De cada juego al abrirlo y al pasar a otra app, si algo ha cambiado. Quedan las 10 últimas y, antes de esas, una por cada uno de 10 días. La vuelta atrás está en la página Partidas.</string>
     <string name="extras_left">Guardar al salir</string>
     <string name="extras_left_how">A pie, donde se abre el menú, no en una escena ni en un combate. Si Android cierra el juego, la app te pregunta si quieres seguir desde ahí. Tus partidas no se tocan hasta que tú lo digas.</string>
     <string name="left_title">Saliste el %1$s, después de la última partida guardada</string>
     <string name="left_ask">¿Quieres seguir desde ahí? Ocupa el lugar del autoguardado del juego: una vez dentro, carga el autoguardado. Las partidas que tienes ahora se guardan antes, en «Partidas anteriores».</string>
+    <string name="left_none_title">Al salir el %1$s no se pudo guardar</string>
+    <string name="left_none_here">Para guardar, el grupo tiene que ir a pie, donde se abre el menú: no en una escena, un combate o un menú.</string>
+    <string name="left_none_failed">Falló; «Guardar un registro», en la página Opciones, tiene el motivo.</string>
+    <string name="left_none_lacks">A esta versión del juego le falta algo que hace falta.</string>
+    <string name="left_none_before">La anterior es del %1$s, y lo que hiciste después no está en ella.</string>
+    <string name="left_none_go">El juego se abre con sus propias partidas.</string>
     <string name="btn_left">Seguir desde ahí</string>
     <string name="btn_left_not">Abrir el juego como está</string>
 </resources>

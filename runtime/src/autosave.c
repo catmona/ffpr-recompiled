@@ -1,11 +1,10 @@
-#include "managed.h"
+#include "may_save.h"
 #include <pthread.h>
 #include <time.h>
 #include <unistd.h>
 
 #define AUTO_SLOT 21
 enum { NOTHING, ASKED, SAVING };
-enum { NEVER, SOON, NOW };
 static pthread_mutex_t g_mu = PTHREAD_MUTEX_INITIALIZER;
 static pthread_cond_t g_cv = PTHREAD_COND_INITIALIZER;
 static volatile int g_wish;
@@ -19,6 +18,14 @@ static int wish(int from, int to)
     return is;
 }
 void w64_autosave_ask(void) { wish(NOTHING, ASKED); }
+static void because(const char *why)
+{
+    char p[1300]; snprintf(p, sizeof p, "%s/left.no", w64_userdir);
+    if (!why) { unlink(p); return; }
+    FILE *f = fopen(p, "wb");
+    if (f) { fputs(why, f); fclose(f); }
+}
+void w64_autosave_back(void) { wish(ASKED, NOTHING); because(NULL); }
 void w64_autosave_wait(int ms)
 {
     struct timespec end;
@@ -27,29 +34,27 @@ void w64_autosave_wait(int ms)
     end.tv_sec += end.tv_nsec / 1000000000; end.tv_nsec %= 1000000000;
     pthread_mutex_lock(&g_mu);
     while (g_wish && !pthread_cond_timedwait(&g_cv, &g_mu, &end)) {}
-    if (g_wish == ASKED) g_wish = NOTHING;
+    int late = g_wish == ASKED;
+    if (late) g_wish = NOTHING;
     pthread_mutex_unlock(&g_mu);
+    if (late) because("here");
 }
 
-static uint64_t of(CPU *c, const char *ns, const char *name) { return class_of(c, "Assembly-CSharp", ns, name); }
-static uint64_t one(CPU *c, const char *ns, const char *name, const char *how) { return invoke(c, method_of(c, of(c, ns, name), how, 0), 0, NULL, NULL); }
 static uint64_t ask(CPU *c, uint64_t o, const char *name) { return o ? invoke(c, method_of(c, class_of_object(c, o), name, 0), o, NULL, NULL) : 0; }
-static int yes(CPU *c, uint64_t o, const char *name) { uint64_t b = ask(c, o, name); return b && *(uint8_t *)(uintptr_t)(b + 16); }
-static int no(CPU *c, uint64_t o, const char *name) { uint64_t b = ask(c, o, name); return b && !*(uint8_t *)(uintptr_t)(b + 16); }
-static int none(CPU *c, uint64_t o, const char *name, uint64_t bits)
+static const char *lacking(CPU *c)
 {
-    API(class_get_field_from_name);
-    return o && w64_call(c, f_class_get_field_from_name, 2, class_of_object(c, o), PTR(name)) && !(field(c, o, name) & bits);
-}
-static int when(CPU *c)
-{
-    if (game_state(c) != GS_PLAYER) return NEVER;
-    uint64_t map = find_object(c, of(c, "", "FieldMap")), timers = one(c, "Last.Management", "TimerInstanceManager", "get_Instance");
-    uint64_t scripts = find_object(c, of(c, "Last.Interpreter", "Integrator")), flags = ask(c, one(c, "Serial", "ProviderManager", "get_Instance"), "get_SpcialFlagProvider");
-    if (!none(c, timers, "<GrobalTimer>k__BackingField", ~0ull) || !none(c, scripts, "working", 0xFF) || !none(c, scripts, "reservedScript", ~0ull) || !yes(c, flags, "CanOpenFieldMenu")) return NEVER;
-    uint64_t who = field(c, field(c, map, "fieldController"), "player");
-    if (yes(c, who, "get_IsMoving")) return SOON;
-    return no(c, who, "get_IsMoving") && yes(c, map, "IsGameUiOperable") ? NOW : NEVER;
+    static const struct { const char *in, *ns, *name, *what; int n; } need[] = {
+        { "Assembly-CSharp", "Last.Management", "SaveSlotManager", "Instance", 0 }, { "Assembly-CSharp", "Last.Management", "SaveSlotManager", "CloudConvertEncryptData", 1 },
+        { "Assembly-CSharp", "Last.Management", "SaveSlotData", ".ctor", 0 }, { "Assembly-CSharp", "Last.Management", "SaveSlotData", "set_Id", 1 }, { "Assembly-CSharp", "Last.Management", "SaveSlotData", "set_UserData", 1 },
+        { "Assembly-CSharp", "Last.Management", "SaveSlotData", "set_ConfigData", 1 }, { "Assembly-CSharp", "Last.Management", "SaveSlotData", "set_MapData", 1 }, { "Assembly-CSharp", "Last.Management", "SaveSlotData", "set_DataStorage", 1 },
+        { "Assembly-CSharp", "Last.Management", "SaveSlotData", "set_TimeStamp", 1 }, { "Assembly-CSharp", "Last.Management", "SaveSlotData", "set_IsCompleteFlag", 1 }, { "Assembly-CSharp", "Last.Management", "UserDataManager", "Instance", 0 },
+        { "Assembly-CSharp", "Last.Management", "UserDataManager", "ToJSON", 1 }, { "Assembly-CSharp", "Last.Management", "UserDataManager", "ConfigToJSON", 0 }, { "Assembly-CSharp", "Last.Management", "UserDataManager", "GetCompleteFlag", 0 },
+        { "Assembly-CSharp", "Last.Map", "SaveMapManager", "get_Instance", 0 }, { "Assembly-CSharp", "Last.Map", "SaveMapManager", "ToJson", 1 }, { "Assembly-CSharp", "Last.Interpreter", "DataStorage", "get_Instance", 0 },
+        { "Assembly-CSharp", "Last.Interpreter", "DataStorage", "Serialize", 0 }, { "mscorlib", "System", "DateTime", "get_Now", 0 }, { "mscorlib", "System", "DateTime", "ToString", 0 },
+        { "Assembly-CSharp", "", "FieldMap", "IsGameUiOperable", 0 }, { "Assembly-CSharp", "Last.Entity.Field", "FieldPlayer", "get_IsMoving", 0 }, { "Assembly-CSharp", "Last.Management", "TimerInstanceManager", "get_Instance", 0 },
+        { "Assembly-CSharp", "Serial", "ProviderManager", "get_Instance", 0 }, { "Assembly-CSharp", "Serial", "ProviderManager", "get_SpcialFlagProvider", 0 } };
+    for (size_t i = 0; i < sizeof need / sizeof *need; i++) if (!method_of(c, class_of(c, need[i].in, need[i].ns, need[i].name), need[i].what, need[i].n)) return need[i].what;
+    return NULL;
 }
 
 static int set(CPU *c, uint64_t slot, const char *name, uint64_t value)
@@ -70,6 +75,7 @@ static int write_out(uint64_t bytes)
     if (fclose(f) || !ok) { unlink(new); return 0; }
     return !rename(new, to);
 }
+// WHY: il2cpp_runtime_invoke wants the value of a DateTime, not its box: for a value type it takes 16 off, and the method adds them again.
 static int save(CPU *c)
 {
     API(gc_disable); API(gc_enable); API(object_new);
@@ -95,15 +101,22 @@ static int save(CPU *c)
 
 void w64_autosave_poll(CPU *c)
 {
-    static uint64_t main_thread; static int inside;
+    static uint64_t main_thread; static int inside; static const char *lack = "";
     if (!main_thread) main_thread = w64_thread_id();
     if (w64_thread_id() != main_thread || inside || !g_wish) return;
     inside = 1;
-    int is = api("il2cpp_domain_get") && !w64_quick_shut() ? when(c) : NEVER;
-    if (is == NEVER && wish(ASKED, NOTHING)) w64_log("[autosave] not here");
-    if (is == NOW && wish(ASKED, SAVING)) {
+    int up = api("il2cpp_domain_get") != 0;
+    if (up && lack && !*lack && (lack = lacking(c))) lacks("autosave");
+    int is = !up || w64_quick_shut() ? MAY_NOT : lack ? MAY_LACKS : may_save(c);
+    if (is == MAY_LACKS && !lack) { lack = "CanOpenFieldMenu"; lacks("autosave"); }
+    if (is <= MAY_NOT && wish(ASKED, NOTHING)) {
+        w64_log("[autosave] %s%s", is == MAY_LACKS ? "this game has no " : "not here", is == MAY_LACKS ? lack : "");
+        because(is == MAY_LACKS ? "lacks" : "here");
+    }
+    if (is == MAY_NOW && wish(ASKED, SAVING)) {
         uint64_t t = w64_now_ns(); int ok = save(c);
         w64_log("[autosave] %s in %.0f ms", ok ? "saved" : "NOT saved", (double)(w64_now_ns() - t) / 1e6);
+        because(ok ? NULL : "failed");
         wish(SAVING, NOTHING);
     }
     inside = 0;

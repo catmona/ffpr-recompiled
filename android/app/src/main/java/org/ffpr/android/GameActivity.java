@@ -1,5 +1,6 @@
 package org.ffpr.android;
 
+import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -30,6 +31,8 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.io.File;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.List;
 import java.util.Locale;
 
@@ -43,7 +46,7 @@ public class GameActivity extends SDLActivity {
     static final int RENDER_MAX = 1280;
 
     /** The game that this process runs, null until one starts. */
-    static String running;
+    static volatile String running;
 
     static Intent intent(Context c, Games.Game g) {
         c.getSharedPreferences(Launcher.PREFS, MODE_PRIVATE).edit().putString(Launcher.PREF_LAST, g.name).apply();
@@ -55,6 +58,7 @@ public class GameActivity extends SDLActivity {
     @Override protected String[] getArguments() {
         File user = Games.userDir(this, String.valueOf(getIntent().getStringExtra(EXTRA_NAME)));
         user.mkdirs();
+        readySaves();
         askWhereLeft();
         return new String[] { String.valueOf(getIntent().getStringExtra(EXTRA_DIR)), user.getAbsolutePath() };
     }
@@ -62,27 +66,42 @@ public class GameActivity extends SDLActivity {
     private final CountDownLatch answered = new CountDownLatch(1);
 
     private void askWhereLeft() {
-        File left = new File(Games.userDir(this, running), "left.sav");
+        if (!autosave) return;
         SaveCopies saves = SaveTransfer.copies(this, running);
-        if (!saves.olderThan(left, SaveTransfer.AUTOSAVE)) return;
+        File user = Games.userDir(this, running), left = new File(user, "left.sav"), none = new File(user, "left.no");
         AtomicBoolean yes = new AtomicBoolean();
-        runOnUiThread(() -> Question.on(this)
-                .setTitle(getString(R.string.left_title, DateUtils.formatDateTime(this, left.lastModified(), DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_SHOW_WEEKDAY | DateUtils.FORMAT_SHOW_TIME | DateUtils.FORMAT_ABBREV_ALL)))
-                .setMessage(R.string.left_ask)
-                .setPositiveButton(R.string.btn_left, (d, w) -> yes.set(true))
-                .setNegativeButton(R.string.btn_left_not, null)
-                .setOnDismissListener(d -> answered.countDown())
-                .show());
         try {
+            long newest = saves.newest();
+            boolean failed = none.lastModified() > newest && none.lastModified() >= left.lastModified();
+            boolean had = left.length() > 0 && left.lastModified() > newest && saves.has(SaveTransfer.AUTOSAVE);
+            if (!failed && !had) return;
+            String text = had ? getString(R.string.left_ask) : getString(R.string.left_none_go);
+            if (failed) text = whyNone(none) + " " + (had ? getString(R.string.left_none_before, date(left)) + " " : "") + text;
+            String said = text;
+            runOnUiThread(() -> {
+                AlertDialog.Builder ask = Question.on(this)
+                        .setTitle(failed ? getString(R.string.left_none_title, date(none)) : getString(R.string.left_title, date(left)))
+                        .setMessage(said);
+                if (had) ask.setPositiveButton(R.string.btn_left, (d, w) -> yes.set(true)).setNegativeButton(R.string.btn_left_not, null);
+                else ask.setPositiveButton(R.string.btn_left_not, null);
+                ask.show().setOnDismissListener(d -> answered.countDown());
+            });
             answered.await();
             if (yes.get()) saves.put(SaveTransfer.AUTOSAVE, left);
+            else if (!had) none.delete();
         } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
-        catch (IOException e) {
-            String why = getString(R.string.err_failed, String.valueOf(e.getMessage()));
+        catch (IOException | RuntimeException e) {
+            String why = getString(R.string.copies_failed, String.valueOf(e.getMessage()));
             runOnUiThread(() -> Toast.makeText(getApplicationContext(), why, Toast.LENGTH_LONG).show());
         }
     }
+    private String date(File f) { return DateUtils.formatDateTime(this, f.lastModified(), DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_SHOW_WEEKDAY | DateUtils.FORMAT_SHOW_TIME | DateUtils.FORMAT_ABBREV_ALL); }
+    private String whyNone(File none) throws IOException {
+        String why = new String(Files.readAllBytes(none.toPath()), StandardCharsets.UTF_8);
+        return getString(why.equals("here") ? R.string.left_none_here : why.equals("lacks") ? R.string.left_none_lacks : R.string.left_none_failed);
+    }
 
+    static native void nativeBack();
     static native void nativeLeaving();
     static native void nativeLeft(int ms);
     private boolean autosave;
@@ -180,19 +199,50 @@ public class GameActivity extends SDLActivity {
     @Override protected void onStop() {
         // WHY: Android takes the surface away after onStop, and the game cannot go on without it.
         if (autosave) nativeLeft(500);
-        copySaves();
+        if (running != null) {
+            SaveCopies copies = SaveTransfer.copies(this, running);
+            new Thread(() -> copySaves(copies), "ffpr-copies").start();
+        }
         unseen = true;
         if (earned != null) earned.hold(true);
         super.onStop();
     }
 
-    private void copySaves() {
-        if (running == null || !getSharedPreferences(Launcher.PREFS, MODE_PRIVATE).getBoolean(Launcher.PREF_COPIES, false)) return;
+    private void copySaves(SaveCopies copies) {
+        if (!getSharedPreferences(Launcher.PREFS, MODE_PRIVATE).getBoolean(Launcher.PREF_COPIES, false)) return;
+        try { copies.keep(); }
+        catch (Throwable t) { Log.w("ffpr", "no copy of the saves", t); }
+    }
+
+    private boolean stuck;
+
+    private void readySaves() {
         SaveCopies copies = SaveTransfer.copies(this, running);
-        new Thread(() -> {
-            try { copies.keep(); }
-            catch (IOException | RuntimeException e) { Log.w("ffpr", "no copy of the saves: " + e.getMessage()); }
-        }, "ffpr-copies").start();
+        for (String why; (why = finish(copies)) != null; ) askAgain(why);
+        copySaves(copies);
+    }
+    private static String finish(SaveCopies copies) {
+        try { copies.finish(); return null; }
+        catch (IOException | RuntimeException e) { return String.valueOf(e.getMessage()); }
+    }
+    private void askAgain(String why) {
+        CountDownLatch again = new CountDownLatch(1);
+        runOnUiThread(() -> {
+            stuck = true;
+            if (isDestroyed()) { close(); return; }
+            Question.on(this).setTitle(running)
+                    .setMessage(getString(R.string.copies_stuck, running, why))
+                    .setPositiveButton(R.string.page_try, (d, w) -> { stuck = false; again.countDown(); })
+                    .setNegativeButton(R.string.btn_close, (d, w) -> close())
+                    .setOnCancelListener(d -> close())
+                    .show();
+        });
+        try { again.await(); }
+        catch (InterruptedException ignored) { }
+    }
+    private void close() {
+        finish();
+        Process.killProcess(Process.myPid());
     }
 
     private Opening opening;
@@ -329,7 +379,7 @@ public class GameActivity extends SDLActivity {
         super.onResume();
         inFront = true;
         if (autosave) {
-            nativeLeft(0);
+            nativeBack();
             nativeMutePad(panel != null);
         }
         if (opening != null) opening.away(false);
@@ -374,6 +424,7 @@ public class GameActivity extends SDLActivity {
     @Override protected void onDestroy() {
         // WHY: SDL waits here for the thread that asks.
         answered.countDown();
+        if (stuck) Process.killProcess(Process.myPid());
         if (deck != null) deck.close();
         getSystemService(InputManager.class).unregisterInputDeviceListener(padWatch);
         super.onDestroy();
@@ -384,8 +435,6 @@ public class GameActivity extends SDLActivity {
         if (mSurface == null) return;
         running = getIntent().getStringExtra(EXTRA_NAME);
         autosave = getSharedPreferences(Launcher.PREFS, MODE_PRIVATE).getBoolean(Launcher.PREF_AUTOSAVE, false);
-        SaveTransfer.copies(this, running).finish();
-        copySaves();
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING);
         // (Android paints a strip behind each system bar, and the upper one can stay over the game after the bar has gone)
         getWindow().setStatusBarColor(Color.TRANSPARENT);

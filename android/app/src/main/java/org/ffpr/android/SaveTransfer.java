@@ -81,7 +81,8 @@ final class SaveTransfer {
         if (depth < 5) for (Doc d : ds) if (d.dir) find(tree, d.id, d.name, game, depth + 1, out);
     }
 
-    String bring(Uri tree) throws IOException {
+    String bring(Uri tree) throws IOException { synchronized (SaveCopies.LOCK) { return bringAll(tree); } }
+    private String bringAll(Uri tree) throws IOException {
         Map<String, Found> found = new LinkedHashMap<>();
         String id = DocumentsContract.getTreeDocumentId(tree), game = null, last = "";
         // (the folder picked can be inside a game's: its path says which)
@@ -128,7 +129,8 @@ final class SaveTransfer {
         return DocumentsContract.getDocumentId(u);
     }
 
-    String take(Uri tree) throws IOException {
+    String take(Uri tree) throws IOException { synchronized (SaveCopies.LOCK) { return takeAll(tree); } }
+    private String takeAll(Uri tree) throws IOException {
         String account = ctx.getSharedPreferences(Launcher.PREFS, Context.MODE_PRIVATE).getString(PREF_ACCOUNT, ACCOUNT);
         StringBuilder names = new StringBuilder();
         for (String g : Games.KNOWN) {

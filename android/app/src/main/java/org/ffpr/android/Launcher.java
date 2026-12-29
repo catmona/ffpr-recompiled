@@ -99,16 +99,19 @@ public class Launcher extends Activity {
         busy = BACK;
         page.redo();
         new Thread(() -> {
+            SaveCopies copies = SaveTransfer.copies(app, game);
             String msg;
             boolean good = false;
             try {
-                if (game.equals(GameActivity.running)) msg = app.getString(R.string.copies_open);
-                else {
-                    SaveTransfer.copies(app, game).goBack(copy);
-                    msg = app.getString(R.string.copies_back, game, date);
-                    good = true;
+                synchronized (SaveCopies.LOCK) {
+                    if (game.equals(GameActivity.running)) msg = app.getString(R.string.copies_open);
+                    else {
+                        copies.goBack(copy);
+                        msg = app.getString(R.string.copies_back, game, date);
+                        good = true;
+                    }
                 }
-            } catch (IOException | RuntimeException e) { msg = app.getString(R.string.err_failed, String.valueOf(e.getMessage())); }
+            } catch (Throwable t) { msg = copies.unfinished() ? app.getString(R.string.copies_stuck, game, t.getMessage()) : app.getString(R.string.copies_failed, t.getMessage()); }
             String m = msg;
             boolean ok = good;
             ui.post(() -> {
