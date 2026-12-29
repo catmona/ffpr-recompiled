@@ -597,13 +597,14 @@ final class DeckView extends View {
             spokenIn.set(in);
         }
         if (come >= 1 || !was) { c.drawPicture(spoken); guide.move(c); return; }
-        c.save();                                       // (from above, in steps: what is the same on both stays as it is)
-        c.clipRect(in.left, in.top + in.height() * come, in.right, in.bottom);
+        float edge = guide.edge(in);                    // (from above, in steps)
+        c.save();
+        c.clipRect(in.left, edge, in.right, in.bottom);
         c.drawPicture(before);
         guide.moved(c);
         c.restore();
         c.save();
-        c.clipRect(in.left, in.top, in.right, in.top + in.height() * come);
+        c.clipRect(in.left, in.top, in.right, edge);
         c.drawPicture(spoken);
         guide.move(c);
         c.restore();

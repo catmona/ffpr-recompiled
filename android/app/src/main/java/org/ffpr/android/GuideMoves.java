@@ -49,7 +49,7 @@ final class GuideMoves {
 
     private long since;
     private int length;
-    private boolean turned, turns;
+    private boolean turned, turns, lists;           // turns: the next page is laid out another way; lists: only in its list
     /** How many chests and hidden things of this place were found at this moment. */
     final int[] taken = new int[2];
     /** The lines that are done, and the things on the maps that are taken: the page that is still shown has them. */
@@ -71,7 +71,8 @@ final class GuideMoves {
         gone.clear();
         missing(was.spots, now.spots);
         missing(was.hiddenSpots, now.hiddenSpots);
-        turns = !still.equals(ids(was)) || (was.left > 0) != (now.left > 0) || (was.hiddenLeft > 0) != (now.hiddenLeft > 0) || was.last != now.last;
+        lists = (was.left > 0) == (now.left > 0) && (was.hiddenLeft > 0) == (now.hiddenLeft > 0) && was.last == now.last;
+        turns = !lists || !still.equals(ids(was));
         since = Motion.now();
         length = MARK + BEAT * (Math.min(ONE_BY_ONE, Math.max(chests + hidden, done.size())) - 1);
         turned = false;
@@ -108,6 +109,7 @@ final class GuideMoves {
     /** The page says it the new way from here on. */
     void turn() {
         turned = true;
+        from = to = 0;
         Page p = last;
         last = page;
         page = p;
@@ -120,6 +122,18 @@ final class GuideMoves {
     /** How far down the new page has come over the one before; 1: nothing but numbers is another there, and they turn by themselves. */
     float come() { return since == 0 || !turned || !turns ? 1 : Math.min(DOWN, (at() - length) / TURN + 1) / (float) DOWN; }
     private static final int DOWN = 5;
+    /** The list of the page that is being drawn is so high there. */
+    void list(float top, float bottom) {
+        if (!turned) return;
+        from = page.oy + top * page.s;
+        to = page.oy + bottom * page.s;
+    }
+    private float from, to;
+    /** Where the new page ends and the one before begins, between these two when it is all of the page; between two rows of pixels, so that what is the same on both stays as it is. */
+    float edge(float top, float bottom) {
+        boolean part = lists && to > from;
+        return Math.round((part ? from : top) + ((part ? to - from : bottom - top) * come()));
+    }
 
     boolean isDone(String id) { return marking() && id != null && done.contains(id); }
     /** Its number among those that are taken; -1: it is still there. */

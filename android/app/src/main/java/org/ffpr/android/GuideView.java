@@ -124,6 +124,7 @@ final class GuideView {
     void moved(Canvas canvas) { moves.drawBefore(canvas); }
     /** How far the page has come over the one before. */
     float come() { return moves.come(); }
+    float edge(RectF in) { return moves.edge(in.top, in.bottom); }
 
     private void take(Guide.Screen g) {
         changed++;
@@ -612,6 +613,7 @@ final class GuideView {
             }
             if (all > high && step < 3) continue;
             if (!draw) return all;
+            moves.list(y, y + high);
             float at = y + (high - all) / 2;
             int ticked = 0;
             for (int i = 0; i < tall.length; i++) {
