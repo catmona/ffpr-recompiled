@@ -469,6 +469,8 @@ public class GameActivity extends SDLActivity {
         SharedPreferences looks = getSharedPreferences(Launcher.PREFS, MODE_PRIVATE);
         String look = looks.getString(Looks.PREF_LOOK, ""), colour = Looks.colour(look);
         if (colour != null) nativeSetenv("W64_LOOK", colour);
+        String filter = Filters.env(looks.getString(Filters.PREF_FILTER, ""));
+        if (filter != null) nativeSetenv("W64_FILTER", filter);
         File buttons = new File(getFilesDir(), "buttons.bin");
         if (looks.getBoolean(Looks.PREF_BUTTONS, false) && Looks.write(buttons, look)) nativeSetenv("W64_BUTTONS", buttons.getAbsolutePath());
         if (looks.getBoolean(Launcher.PREF_PORTRAITS, false)) nativeSetenv("W64_PORTRAITS", "1");

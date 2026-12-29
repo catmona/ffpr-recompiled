@@ -79,6 +79,8 @@ with it yet. If it says something wrong, please [tell me](https://github.com/cat
   when you go to another app or the device goes to sleep, on foot and where the game's menu opens. If Android closes the game, the app asks
   the next time whether you want to go on from there. Only then does it take the place of the game's autosave, once your saves are copied.
   If there was no save when you left, it says so.
+- **Filter**: the picture of the game as on an old television, with fine lines and softer edges, and as bright as before. The page of the
+  extras shows an example. It is over the game only, not over the second screen or the notices. Off, nothing is added.
 - **Packs** made for [Magicite](https://github.com/Silvris/Magicite), a mod loader for the PC versions: other colours, pictures and texts.
   They come along when you copy a game that has them, and you choose which ones count. What does not fit your version of the game is left out,
   and the page says why.
