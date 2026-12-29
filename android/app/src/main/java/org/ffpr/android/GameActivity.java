@@ -351,6 +351,9 @@ public class GameActivity extends SDLActivity {
         if (getSharedPreferences(Launcher.PREFS, MODE_PRIVATE).getBoolean(Launcher.PREF_RUN, false)) nativeSetenv("W64_RUN", "1");
         String quick = Speed.quick(getSharedPreferences(Launcher.PREFS, MODE_PRIVATE));
         if (quick != null) nativeSetenv("W64_QUICK", quick);
+        String show = Speed.show(getSharedPreferences(Launcher.PREFS, MODE_PRIVATE));
+        if (show != null) nativeSetenv("W64_SHOW", show);
+        if (getSharedPreferences(Launcher.PREFS, MODE_PRIVATE).getBoolean(Launcher.PREF_WORDS, false)) nativeSetenv("W64_WORDS", "1");
         String packs = Packs.env(getSharedPreferences(Launcher.PREFS, MODE_PRIVATE), new File(String.valueOf(getIntent().getStringExtra(EXTRA_DIR))), running);
         if (packs != null) nativeSetenv("W64_PACKS", packs);
         nativeSetenv("W64_LANG", Locale.getDefault().stripExtensions().toLanguageTag());

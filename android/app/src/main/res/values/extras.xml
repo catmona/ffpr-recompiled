@@ -47,6 +47,14 @@
     <string name="quick_other">It is of another version of the game.</string>
     <string name="quick_not_here">Not here, or not now.</string>
     <string name="quick_failed">That did not work.</string>
+    <string name="extras_show">Marks</string>
+    <string name="extras_show_what">Shows what you can touch.</string>
+    <string name="extras_passages">Hidden passages too</string>
+    <string name="extras_show_how">On all that you can open, read or talk to. Hidden passages give something away; Final Fantasy I and II have none.</string>
+    <string name="extras_words">Words tried (II)</string>
+    <string name="extras_words_what">Grey once tried with somebody.</string>
+    <string name="extras_map">Only one map</string>
+    <string name="extras_map_what">With the second screen on.</string>
     <string name="extras_lacks">Not with this version of %1$s.</string>
     <string name="extras_lacks_all">Not with your games\' versions.</string>
 </resources>

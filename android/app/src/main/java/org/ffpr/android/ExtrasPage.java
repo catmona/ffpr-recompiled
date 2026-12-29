@@ -19,11 +19,13 @@ final class ExtrasPage extends Page {
 
     private final Launcher app;
     private final SharedPreferences prefs;
-    /** The button of this one is being chosen (Speed.HELD, TAPPED, SAVE or LOAD), -1: none. */
+    /** The button of this one is being chosen (Speed.HELD, TAPPED, SAVE, LOAD or SHOW), -1: none. */
     private int choosing = -1;
     /** What is at the right. */
-    private static final int SPEEDS = 0, QUICK = 1, PACKS = 2;
+    private static final int SPEEDS = 0, QUICK = 1, PACKS = 2, SHOW = 3;
     private int side;
+    /** The second half of what there is at the left. */
+    private boolean second;
     /** The packs: of which game (1 to 6), from which one on, and what became of them the last time. */
     private int game, from;
     private final List<List<String>> have = new ArrayList<>();
@@ -55,7 +57,10 @@ final class ExtrasPage extends Page {
         return true;
     }
     /** What is at the right goes with the hand, or with the finger. */
-    @Override void moved(String key) { if (key.equals("speed") || key.equals("logos") || key.equals("run") || key.equals("quick") || key.equals("packs")) side(key.equals("packs") ? PACKS : key.equals("quick") ? QUICK : SPEEDS); }
+    @Override void moved(String key) { for (String k : KEYS) if (k.equals(key)) side(sideOf(key)); }
+    private static final String[] KEYS = { "speed", "logos", "run", "quick", "show", "words", "map", "packs" };
+    private static final int HALF = 4;
+    private static int sideOf(String key) { return key.equals("packs") ? PACKS : key.equals("quick") ? QUICK : key.equals("show") || key.equals("words") || key.equals("map") ? SHOW : SPEEDS; }
     private void side(int s) { if (side != s || choosing >= 0) { side = s; choosing = -1; redo(); } }
     private void chosen() {
         String to = "button" + choosing;
@@ -68,25 +73,35 @@ final class ExtrasPage extends Page {
         draw(c -> c.drawColor(Color.BLACK));
         header(say(R.string.page_extras), null, 0, say(R.string.extras_when), true);
         draw(c -> window(c, 24, 140, 856, h - 164, PLAIN));
-        float each = (h - 164 - 96 - 4 * 14) / 5;
-        String[] key = { "speed", "logos", "run", "quick" }, pref = { Speed.PREF_ON, Launcher.PREF_LOGOS, Launcher.PREF_RUN, Speed.PREF_QUICK }, art = { PageArt.FAST, PageArt.PAST, GuideArt.WORLD, PageArt.MARK, PageArt.FOLDER },
-                name = { say(R.string.extras_speed), say(R.string.extras_logos), say(R.string.extras_run), say(R.string.extras_quick), say(R.string.extras_packs) },
-                what = { say(R.string.extras_speed_what), say(R.string.extras_logos_what), say(R.string.extras_run_what), say(R.string.extras_quick_what), say(game == 0 ? R.string.extras_packs_none : R.string.extras_packs_what) };
-        for (int i = 0; i < 5; i++) { List<String> l = lacks.get(i < 4 ? key[i] : "packs"); if (l != null) what[i] = l.size() > 3 ? say(R.string.extras_lacks_all) : say(R.string.extras_lacks, String.join(", ", l)); }
-        Words[] t = alike(M, true, 604 - 24 - 190, name), more = alike(S, false, 604, each - 16 - t[0].high() - 4, what);
-        for (int i = 0; i < 4; i++) {
-            int to = i == 3 ? QUICK : SPEEDS;
+        int from = second ? HALF : 0, rows = second ? KEYS.length - HALF : HALF;
+        float least = (h - 164 - 96 - HALF * 14) / (HALF + 1), each = (h - 164 - 96 - rows * 14) / (rows + 1);
+        String[] pref = { Speed.PREF_ON, Launcher.PREF_LOGOS, Launcher.PREF_RUN, Speed.PREF_QUICK, Speed.PREF_SHOW, Launcher.PREF_WORDS, Launcher.PREF_ONE_MAP }, art = { PageArt.FAST, PageArt.PAST, GuideArt.WORLD, PageArt.MARK, GuideArt.CHEST, GuideArt.PERSON, PageArt.DUO, PageArt.FOLDER },
+                name = { say(R.string.extras_speed), say(R.string.extras_logos), say(R.string.extras_run), say(R.string.extras_quick), say(R.string.extras_show), say(R.string.extras_words), say(R.string.extras_map), say(R.string.extras_packs) },
+                what = { say(R.string.extras_speed_what), say(R.string.extras_logos_what), say(R.string.extras_run_what), say(R.string.extras_quick_what), say(R.string.extras_show_what), say(R.string.extras_words_what), say(R.string.extras_map_what), say(game == 0 ? R.string.extras_packs_none : R.string.extras_packs_what) };
+        for (int i = 0; i < KEYS.length; i++) { List<String> l = lacks.get(KEYS[i]); if (l != null) what[i] = l.size() > 3 ? say(R.string.extras_lacks_all) : say(R.string.extras_lacks, String.join(", ", l)); }
+        Words[] t = alike(M, true, 604 - 24 - 190, name), more = alike(S, false, 604, least - 16 - t[0].high() - 4, what);
+        for (int i = from; i < from + rows && i < pref.length; i++) {
+            int to = sideOf(KEYS[i]);
             String p = pref[i];
-            extra(key[i], app.is(p), app.is(p) ? say(R.string.page_on) : say(R.string.page_off), art[i], name[i], what[i], t[i], more[i], 188 + i * (each + 14), each, () -> { side(to); app.set(p, !app.is(p)); redo(); });
+            extra(KEYS[i], app.is(p), app.is(p) ? say(R.string.page_on) : say(R.string.page_off), art[i], name[i], what[i], t[i], more[i], 188 + (i - from) * (each + 14), each, () -> { side(to); app.set(p, !app.is(p)); redo(); });
         }
         int on = 0;
         for (int i = 0; i < 6; i++) for (String p : have.get(i)) if (Packs.on(prefs, Games.KNOWN[i]).contains(p)) on++;
-        extra("packs", on > 0, String.valueOf(on), art[4], name[4], what[4], t[4], more[4], 188 + 4 * (each + 14), each, () -> { side(PACKS); if (game > 0) aim("game" + game); });
+        if (second) extra("packs", on > 0, String.valueOf(on), art[7], name[7], what[7], t[7], more[7], 188 + 3 * (each + 14), each, () -> { side(PACKS); if (game > 0) aim("game" + game); });
+        button("more", say(R.string.page_more), false, 72, 188 + rows * (each + 14), 760, each, () -> {
+            second = !second;
+            first = second ? KEYS[HALF] : KEYS[0];
+            side = second ? SHOW : SPEEDS;
+            choosing = -1;
+            redo();
+            aim(first);
+        });
         float x = 896, wide = w - 24 - x;
         draw(c -> window(c, x, 140, wide, h - 164, PLAIN));
         if (choosing >= 0) { buttons(); return; }
         if (side == PACKS) { packs(); return; }
         if (side == QUICK) { quick(); return; }
+        if (side == SHOW) { show(); return; }
         float step = 190 + (h - 1080) / 4;
         speeds(Speed.HELD, R.string.extras_held, 180);
         speeds(Speed.TAPPED, R.string.extras_tapped, 180 + step);
@@ -213,6 +228,21 @@ final class ExtrasPage extends Page {
         Words t = words(say(R.string.extras_quick_how), S, false, wide, h - 48 - 590);
         draw(c -> t.draw(c, x, 590, SOFTER));
     }
+    private void show() {
+        float x = 944, wide = w - 72 - x, each = (wide - 16) / 2;
+        boolean able = app.is(Speed.PREF_SHOW), on = prefs.getBoolean(Speed.PREF_PASSAGES, false);
+        Words held = word(say(R.string.extras_held), S, false, wide), hidden = word(say(R.string.extras_passages), S, false, wide);
+        draw(c -> { held.draw(c, x, 230 - held.high(), DIM); hidden.draw(c, x, 420 - hidden.high(), DIM); });
+        key(Speed.SHOW, say(R.string.extras_held), x, 238, 444, able, "show");
+        for (int i = 0; i < 2; i++) {
+            boolean is = i == 1;
+            pick("passages" + i, say(R.string.extras_passages) + ": " + say(is ? R.string.page_on : R.string.page_off), say(is ? R.string.page_on : R.string.page_off), is == on, x + i * (each + 16), 428, each, () -> { app.set(Speed.PREF_PASSAGES, is); redo(); }).setEnabled(able);
+        }
+        way("passages0", View.FOCUS_LEFT, "show");
+        if (able) way("show", View.FOCUS_RIGHT, "button" + Speed.SHOW);
+        Words t = words(say(R.string.extras_show_how), S, false, wide, h - 48 - 590);
+        draw(c -> t.draw(c, x, 590, SOFTER));
+    }
     /** One of several, of which one is chosen. */
     private Spot pick(String key, String name, String text, boolean chosen, float x, float y, float wide, Runnable does) {
         float tick = chosen ? 12 + 3 * PageArt.width(GuideArt.TICK) : 0;
@@ -234,13 +264,13 @@ final class ExtrasPage extends Page {
         boolean fast = which < Speed.SAVE;
         List<Integer> may = new ArrayList<>();
         for (int b : Speed.BUTTONS) if (Speed.can(which, b)) may.add(b);
-        Words t = word(say(which == Speed.HELD ? R.string.extras_which_held : which == Speed.TAPPED ? R.string.extras_which_tapped : which == Speed.SAVE ? R.string.extras_quick_save : R.string.extras_quick_load), S, false, w - 72 - x);
+        Words t = word(say(which == Speed.HELD ? R.string.extras_which_held : which == Speed.TAPPED ? R.string.extras_which_tapped : which == Speed.SAVE ? R.string.extras_quick_save : which == Speed.LOAD ? R.string.extras_quick_load : R.string.extras_held), S, false, w - 72 - x);
         draw(c -> t.draw(c, x, 230 - t.high(), DIM));
         for (int i = 0; i < may.size(); i++) {
             int b = may.get(i);
             pick("pick" + i, named(b), named(b), i == now, x + i % 2 * (each + 16), 238 + i / 2 * 108, each, () -> { Speed.give(prefs, which, b); chosen(); });
         }
-        for (int i = 0; i < may.size(); i += 2) way("pick" + i, View.FOCUS_LEFT, fast ? "speed" : "quick");
+        for (int i = 0; i < may.size(); i += 2) way("pick" + i, View.FOCUS_LEFT, fast ? "speed" : which == Speed.SHOW ? "show" : "quick");
         Words more = words(say(fast ? R.string.extras_buttons_what : R.string.extras_buttons_quick), S, false, w - 72 - x, h - 48 - 886);
         draw(c -> more.draw(c, x, h - 48 - more.high(), DIM));
     }

@@ -72,6 +72,12 @@ fin con ella. Si dice algo que no es, [avísame](https://github.com/catmona/ffpr
 - **Paquetes** hechos para [Magicite](https://github.com/Silvris/Magicite), un cargador de mods de las versiones de PC: otros colores, dibujos y
   textos. Vienen con el juego cuando lo copias, y tú eliges cuáles valen. Lo que no encaja con tu versión del juego se queda fuera, y la
   página dice por qué.
+- **Marcas**: mientras mantienes un botón, la marca del propio juego sale sobre todo lo que se puede abrir, leer o con quien se puede hablar.
+  Los pasadizos ocultos se eligen aparte, porque delatan algo (de *Final Fantasy III* a *VI*; en los mapas de los dos primeros no hay).
+- **Palabras (II)**: en *Final Fantasy II*, las palabras y los objetos que ya has probado con alguien salen en gris. Al copiar las partidas
+  esto no va con ellas.
+- **Un solo mapa**: el mapa pequeño del juego se quita mientras la segunda pantalla enseña el suyo. El botón del propio juego lo trae de
+  vuelta hasta que cierres la segunda pantalla.
 - **Correr en el mapa**: B también corre en el mapa del mundo.
 - **Saltar los logotipos**: el juego se abre en su título.
 

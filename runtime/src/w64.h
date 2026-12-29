@@ -144,6 +144,7 @@ extern int w64_speed_tiles;                                                   /*
 enum { QUICK_SAVED, QUICK_AGAIN, QUICK_NONE, QUICK_OTHER, QUICK_NOT_HERE, QUICK_FAILED, QUICK_AGAIN_OLD };
 int w64_quick_shut(void);
 void w64_quick_pad(uint16_t *buttons, uint8_t *lt, uint8_t *rt);
+void w64_show_pad(uint16_t *buttons, uint8_t *lt, uint8_t *rt);              /* (show.c) the same */
 extern void (*w64_quick_said)(int what);
 
 /* ---- progress and achievements (achievements.c): what a Steam client would remember ---- */

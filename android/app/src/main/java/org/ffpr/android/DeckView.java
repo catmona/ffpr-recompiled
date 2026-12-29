@@ -45,6 +45,8 @@ final class DeckView extends View {
         void onOrder(String order);
         /** Whether the items are on view. */
         void onWant(boolean items);
+        /** Whether the map is what it shows. */
+        default void onMap(boolean shown) { }
         void onHide();
     }
 
@@ -903,6 +905,7 @@ final class DeckView extends View {
             chosen = -1;
             chosenAt = 0;
             panX = panY = 0;
+            listener.onMap(tab == MAP || tab == GUIDE);
             listener.onWant(listed());
         } else if (o.startsWith("foes ")) {
             foesLife = o.endsWith("1");

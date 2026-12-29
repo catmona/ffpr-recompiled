@@ -40,7 +40,7 @@ final class Deck implements DisplayManager.DisplayListener {
     private Handler reader;
     private boolean front, hidden;
     /** Whether the player wants the guide too; without it neither the reader nor the game does anything for it. */
-    private boolean guided;
+    private boolean guided, oneMap, mapped;
     /** Here and not in the reader: hiding the panel and showing it again is no reason to say the same twice. */
     private final Guide.Call call = new Guide.Call();
 
@@ -111,6 +111,7 @@ final class Deck implements DisplayManager.DisplayListener {
         w.setAttributes(at);
         DeckView v = new DeckView(DeckView.speaking(p.getContext(), activity), new DeckView.Listener() {
             @Override public void onOrder(String order) { nativeDo(order); }
+            @Override public void onMap(boolean shown) { mapped = shown; }
             @Override public void onWant(boolean items) { if (window != null) want(items); }
             @Override public void onHide() { hide(); }
         });
@@ -131,11 +132,13 @@ final class Deck implements DisplayManager.DisplayListener {
         thread.start();
         reader = new Handler(thread.getLooper());
         reader.post(new Reader(activity, v, reader, guided, call));
+        oneMap = activity.getSharedPreferences(Launcher.PREFS, Context.MODE_PRIVATE).getBoolean(Launcher.PREF_ONE_MAP, false);
+        mapped = true;
         want(false);
         Log.i(TAG, "second screen: " + d.getName());
     }
 
-    private void want(boolean items) { nativeWant(1 | (items ? 2 : 0) | (guided ? 4 : 0)); }
+    private void want(boolean items) { nativeWant(1 | (items ? 2 : 0) | (guided ? 4 : 0) | (oneMap && mapped ? 8 : 0)); }
     private void remove() {
         nativeWant(0);
         thread.quit();
@@ -278,7 +281,7 @@ final class Deck implements DisplayManager.DisplayListener {
         }
     }
 
-    /** 0 = no panel; 1 = the panel, with 2 for the items and 4 for the guide. */
+    /** 0 = no panel; 1 = the panel, with 2 for the items, 4 for the guide and 8 while the game's small map is to be away. */
     private static native void nativeWant(int want);
     private static native void nativeDo(String order);
     /** The places that the guide wants named (Guide.areas); the game is asked nothing for the guide before the first call. */
