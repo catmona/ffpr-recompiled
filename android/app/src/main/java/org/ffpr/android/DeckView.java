@@ -92,6 +92,7 @@ final class DeckView extends View {
     private final Picture spoken = new Picture();    // what the guide has drawn, as long as it says the same
     private final RectF spokenIn = new RectF();
     private int spokenOf = -1, notedOf = -1;
+    private float noteFrom;                          // where the note begins
     private boolean moved, spoke;
     private Picture old;                            // the map of the place that the party has left, while the new one comes
     private long came, late;                        // since when it comes, and since when a new place waits for its picture
@@ -441,11 +442,20 @@ final class DeckView extends View {
         if (k < 1) c.drawColor(Motion.faded(Color.BLACK, 1 - k));
         if (busy) postInvalidateOnAnimation();
     }
+    /** Whether the guide has the whole page: when it needs that, or when the note with its warning would leave the map no room. */
+    private boolean guideFills() {
+        if (tab != GUIDE || guide.whole()) return tab == GUIDE;
+        if (notedOf != guide.changed) {
+            notedOf = guide.changed;
+            noteFrom = note.bottom - guide.noteHigh(note.width() / guideScale()) * guideScale();
+        }
+        return guide.warns() && noteFrom - body.top < 100 * guideScale();
+    }
     /** What is not the same as in the frame before begins to appear. */
     private void changes() {
         long t = Motion.now();
         String name = leaving ? here.place : now.place;
-        boolean noting = tab == GUIDE && !guide.whole(), all = lit == 0 || on != now.playing();
+        boolean noting = tab == GUIDE && !guideFills(), all = lit == 0 || on != now.playing();
         int p = tab != MAP && !noting ? tab : now.state == DeckState.BATTLE ? FOES : MAP;
         if (all) lit = t;
         if (all || p != sheet && (p == GUIDE || sheet == GUIDE)) for (Motion.Glide i : life) i.forget();
@@ -506,13 +516,9 @@ final class DeckView extends View {
         }
         drawBar(c);
         drawParty(c);
-        if (tab == GUIDE && notedOf != guide.changed) {  // (it is as high as what it says)
-            notedOf = guide.changed;
-            float top = note.bottom - guide.noteHigh(note.width() / guideScale()) * guideScale();
-            if (top != note.top) {
-                note.top = top;
-                paints[5] = new LinearGradient(0, top, 0, note.bottom, TOP, BOTTOM, Shader.TileMode.CLAMP);
-            }
+        if (tab == GUIDE && note.top != noteFrom) {         // (it is as high as what it says)
+            note.top = noteFrom;
+            paints[5] = new LinearGradient(0, noteFrom, 0, note.bottom, TOP, BOTTOM, Shader.TileMode.CLAMP);
         }
         body.bottom = tab == GUIDE ? note.top - u : note.bottom;
         box(c, body, 2);
@@ -962,7 +968,7 @@ final class DeckView extends View {
         invalidate();
     }
     private void drag(float dx, float dy) {
-        if (tells && now.state == DeckState.BATTLE && (tab == MAP || tab == GUIDE && !guide.whole())) bestiary.drag(dy);
+        if (tells && now.state == DeckState.BATTLE && (tab == MAP || tab == GUIDE && !guideFills())) bestiary.drag(dy);
         else if (tab == GUIDE) guide.drag(dy);
         else if (listed()) panY = Math.max(0, Math.min(bottom(), panY + dy));
         else if (tab == MAP && near && map != null) {

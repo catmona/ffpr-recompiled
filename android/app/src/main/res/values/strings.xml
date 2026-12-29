@@ -386,4 +386,14 @@
     <string name="guide_second">The answer</string>
     <string name="guide_still_stuck">Still stuck?</string>
     <string name="guide_slash">%1$d/%2$d</string>
+    <plurals name="guide_missed_hidden">
+        <item quantity="one">%d missed for good</item>
+        <item quantity="other">%d missed for good</item>
+    </plurals>
+    <plurals name="guide_older_hidden">
+        <item quantity="one">Missed for good. An older save may have it.</item>
+        <item quantity="other">Missed for good. An older save may have them.</item>
+    </plurals>
+    <string name="guide_mark_rest_any">The others once you are on their floor.</string>
+    <string name="guide_mark_rest_any_town">The others once you are in their part.</string>
 </resources>

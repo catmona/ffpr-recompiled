@@ -385,4 +385,14 @@
     <string name="guide_second">La respuesta</string>
     <string name="guide_still_stuck">¿Sigues sin verlo?</string>
     <string name="guide_slash">%1$d/%2$d</string>
+    <plurals name="guide_missed_hidden">
+        <item quantity="one">%d perdida</item>
+        <item quantity="other">%d perdidas</item>
+    </plurals>
+    <plurals name="guide_older_hidden">
+        <item quantity="one">Perdida para siempre. Quizá siga en una partida anterior.</item>
+        <item quantity="other">Perdidas para siempre. Quizá sigan en una partida anterior.</item>
+    </plurals>
+    <string name="guide_mark_rest_any">Lo demás, cuando estés en su piso.</string>
+    <string name="guide_mark_rest_any_town">Lo demás, cuando estés en su parte.</string>
 </resources>
