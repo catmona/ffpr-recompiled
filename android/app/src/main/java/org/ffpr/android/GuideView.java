@@ -528,7 +528,7 @@ final class GuideView {
         if (most > 0) c.clipRect(0, TITLE, w, h);
         rows(l, SIDE, TITLE + 20 - scroll, w - 2 * SIDE, most > 0 ? high : room, 0, true);
         c.restore();
-        if (scroll < most) fade();
+        if (most - scroll >= 1) fade();
         thumb();
         if (scroll > 0) rule(SIDE, TITLE - 3, w - 2 * SIDE);
         title(say(now.last ? R.string.guide_last : R.string.guide_before), HOME);
@@ -1447,7 +1447,7 @@ final class GuideView {
             }
         }
         c.restore();
-        if (scroll < most) fade();
+        if (most - scroll >= 1) fade();
         thumb();
         if (scroll > 0) rule(SIDE, TITLE - 3, in);
         title(say(R.string.guide_goals), HOME);

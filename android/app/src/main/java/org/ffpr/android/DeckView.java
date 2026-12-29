@@ -427,9 +427,9 @@ final class DeckView extends View {
             long left = late + Motion.LATE - Motion.now();
             if (left > 0) postInvalidateDelayed(left); else forget();
         }
-        changes();
         int saved = c.getSaveCount();
         try {
+            changes();
             drawAll(c);
         } catch (RuntimeException e) {
             broken(e);
@@ -968,7 +968,7 @@ final class DeckView extends View {
         invalidate();
     }
     private void drag(float dx, float dy) {
-        if (tells && now.state == DeckState.BATTLE && (tab == MAP || tab == GUIDE && !guideFills())) bestiary.drag(dy);
+        if (tells && now.state == DeckState.BATTLE && (tab == MAP || tab == GUIDE && noted)) bestiary.drag(dy);
         else if (tab == GUIDE) guide.drag(dy);
         else if (listed()) panY = Math.max(0, Math.min(bottom(), panY + dy));
         else if (tab == MAP && near && map != null) {
