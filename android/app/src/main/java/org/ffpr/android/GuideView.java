@@ -1289,7 +1289,6 @@ final class GuideView {
         if (p == null) { go(BACK); back(); return; }
         title(p.name, BACK);
         String art = GuideArt.place(look(p));
-        artAt(art, 10, 196, 286, 1);
         float x = 426, in = w - SIDE - x;
         Guide.Finds hid = p.hidden;
         boolean both = p.all > 0 && hid.all > 0;
@@ -1330,6 +1329,7 @@ final class GuideView {
                 is = Math.max(is, (both ? 66 : 0) + text(said.lines.get(i), x + (both ? 66 : 0), y + i * high(as), as, INK, !both, -1, in));
             }
         }
+        float middle = 286;
         if (p.here) {
             boolean beside = is + 90 + wide(say(R.string.guide_you), S, false) < in;
             float end = y + (said != null ? of.size() : 1) * high(as);
@@ -1337,15 +1337,18 @@ final class GuideView {
             float hx = beside ? x + is + 40 : under ? 196 - (51 + wide(say(R.string.guide_you), S, false)) / 2 : x, hy = beside ? y + high(as) / 2 : under ? h - 363 - 12 - high(S) / 2 : end + high(S) / 2;
             artAt(GuideArt.HERE, 3, hx + 20, hy, 1);
             text(say(R.string.guide_you), hx + 51, hy - high(S) / 2, S, GOLD, false, -1, in);
+            if (under) middle = Math.min(middle, hy - high(S) / 2 - 8 - 5 * GuideArt.height(art));
         }
+        artAt(art, 10, 196, middle, 1);
 
         int left = p.all - p.found - p.lost - p.later, more = hid.all - hid.found - hid.lost - hid.later, gone = lost(p);
         List<Row> l = new ArrayList<>();                    // what is lost, and what is not: never in one sentence
+        List<String> missed = new ArrayList<>();
         if (gone > 0) {
-            List<String> names = new ArrayList<>(p.missed);
-            names.addAll(hid.missed);
+            missed.addAll(p.missed);
+            missed.addAll(hid.missed);
             int same = p.missedElsewhere.size() + hid.missedElsewhere.size();     // (a list with a gap would say that the rest was not missed)
-            l.add(row(p.lost == 0 ? GuideArt.GONE : GuideArt.MISSED, names.size() == gone ? TextUtils.join(", ", names) : many(R.plurals.guide_missed, gone),
+            l.add(row(p.lost == 0 ? GuideArt.GONE : GuideArt.MISSED, missed.size() == gone ? TextUtils.join(", ", missed) : many(R.plurals.guide_missed, gone),
                     same == 0 ? context.getResources().getQuantityString(R.plurals.guide_older, gone) : say(same < gone ? hid.lost > 0 ? R.string.guide_missed_some_any : R.string.guide_missed_some : hid.lost > 0 ? R.string.guide_missed_same : R.string.guide_missed_chest)));
         }
         if (p.call != null) l.add(row(p.soon == 0 ? GuideArt.GLINT : GuideArt.CHEST, p.call.text, p.call.more));       // (a warning asks for them: the same words)
@@ -1362,14 +1365,23 @@ final class GuideView {
             Row r = l.get(i);
             float mid = t + 18 + (i + 0.5f) * each, room = each - 8 - (r.more == null ? 0 : tall(r.more, S, false, in));
             artAt(r.art, l.size() > 1 ? 6 : 10, from + (l.size() > 1 ? 48 : 80), mid, 1);
-            int size = fit(r.text, M, true, in, room);
-            List<String> name = wrap(r.text, size, true, in);
-            while (name.size() > 1 && name.size() * high(size) > room) name.remove(name.size() - 1);
-            boolean cut = name.size() < wrap(r.text, size, true, in).size();
+            String told = i == 0 && gone > 0 && missed.size() == gone ? some(missed, in, room) : r.text;
+            int size = fit(told, M, true, in, room);
+            List<String> name = wrap(told, size, true, in);
             float y0 = mid - (name.size() * high(size) + (r.more == null ? 0 : tall(r.more, S, false, in))) / 2;
-            for (int j = 0; j < name.size(); j++, y0 += high(size)) text(name.get(j) + (cut && j == name.size() - 1 ? " …" : ""), side, y0, size, INK, true, -1, loose(in));
+            for (int j = 0; j < name.size(); j++, y0 += high(size)) text(name.get(j), side, y0, size, INK, true, -1, loose(in));
             if (r.more != null) block(r.more, side, y0, S, DIM, false, -1, in);
         }
+    }
+
+    /** As many of these names as there is room for, and how many more there are. */
+    private String some(List<String> names, float in, float room) {
+        for (int k = names.size(); k > 0; k--) {
+            String s = TextUtils.join(", ", names.subList(0, k)) + (k < names.size() ? ", " + many(R.plurals.guide_more, names.size() - k) : "");
+            int size = fit(s, M, true, in, room);
+            if (wrap(s, size, true, in).size() * high(size) <= room) return s;
+        }
+        return many(R.plurals.guide_missed, names.size());
     }
 
     // ---- the goals and the settings ----
@@ -1421,7 +1433,7 @@ final class GuideView {
             if (n != null) text(n, w - SIDE - is - 10, mid - high(M) / 2, M, GOLD, true, 1, in);
             if (art != null) artAt(art, 3, w - SIDE - right - 18 - side / 2, mid, 1);
             for (int i = 0; i < t.size(); i++) text(t.get(i), SIDE, mid + (i - t.size() / 2f) * high(size), size, INK, false, -1, loose(room));
-            if (g.goal > 0) trail(y + 12 + tall, g.earned ? 1 : (float) g.now / g.goal);
+            if (g.goal > 0) trail(y + 18 + tall, g.earned ? 1 : (float) g.now / g.goal);
         }
         return tall - high(M) + (g.goal > 0 ? 132 : 98) + (large ? 14 : 0) - tight;
     }
@@ -1441,6 +1453,9 @@ final class GuideView {
         float in = w - 2 * SIDE, one = (in - 50) / 3;
         text(say(R.string.guide_how_much), SIDE, 134, M, INK, false, -1, in);
         int[] names = { R.string.guide_counts, R.string.guide_hints, R.string.guide_everything }, helps = { R.string.guide_counts_help, R.string.guide_hints_help, R.string.guide_everything_help };
+        float foot = 546, room = 182 - high(M);
+        for (int i : helps) if (tall(say(i), fit(say(i), S, false, one - 28, room), false, one - 28) > room)      // (narrow boxes, on a tall screen: they get higher)
+            foot = Math.max(foot, Math.min(374 + high(M) + tall(say(i), S, false, one - 28), 546 + Math.max(0, h - 810)));
         for (int i = 0; i < 3; i++) {
             float l = SIDE + i * (one + 25), mid = l + one / 2;
             boolean on = i == level;
@@ -1448,7 +1463,7 @@ final class GuideView {
             c.save();
             path.reset();
             fill.setColor(on ? GOLD : DEEP);
-            c.drawRoundRect(l, 212, l + one, 546, 14, 14, fill);
+            c.drawRoundRect(l, 212, l + one, foot, 14, 14, fill);
             c.restore();
             if (i == COUNTS) artAt(GuideArt.CHEST, 6, mid, 290, 1);
             else if (i == HINTS) {
@@ -1461,11 +1476,11 @@ final class GuideView {
             text(name, x + tick, 356, M, on ? DARK : INK, true, -1, one - 28 - tick);
             String help = say(helps[i]);
             float t = 360 + high(M);
-            block(help, mid, t, fit(help, S, false, one - 28, 542 - t), on ? DARK : DIM, false, 0, one - 28);
-            touch(l, 212, l + one, 546, () -> { level = to; unmarked = false; listener.onChoice(); });
+            block(help, mid, t, fit(help, S, false, one - 28, foot - 4 - t), on ? DARK : DIM, false, 0, one - 28);
+            touch(l, 212, l + one, foot, () -> { level = to; unmarked = false; listener.onChoice(); });
         }
-        choice(576, R.string.guide_notice, R.string.deck_on, R.string.deck_off, notice, () -> notice = true, () -> notice = false);
-        choice(690, R.string.guide_text, R.string.guide_normal, R.string.guide_large, !large, () -> large = false, () -> large = true);
+        choice(foot + 30, R.string.guide_notice, R.string.deck_on, R.string.deck_off, notice, () -> notice = true, () -> notice = false);
+        choice(foot + 144, R.string.guide_text, R.string.guide_normal, R.string.guide_large, !large, () -> large = false, () -> large = true);
     }
     private void choice(float y, int label, int a, int b, boolean first, Runnable yes, Runnable no) {
         float r = w - SIDE, one = 264;
