@@ -869,7 +869,7 @@ final class GuideView {
             away += p.elsewhere;
         }
         String head = both ? counted(Guide.CHEST, now.left) + ", " + counted(Guide.HIDDEN, now.hiddenLeft)
-                : maps.size() > 1 ? say(R.string.guide_on_floors, counted(one.kind, one.left), maps.size()) : leftHere(one);
+                : maps.size() > 1 && held == 0 ? say(R.string.guide_on_floors, counted(one.kind, one.left), maps.size()) : leftHere(one);
         text(head, x0, up + high(S), XL, INK, true, -1, w - SIDE - x0);
         touch(SIDE, 24, w - SIDE, 190, () -> go(HOME));
         rule(SIDE, 200, in);

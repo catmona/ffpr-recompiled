@@ -133,7 +133,7 @@ static void beaten(uint64_t saved)                            /* a Dictionary<in
     for (int i = 0; i < n && i < 1024; i++) if ((int)rd32(e + 32 + 16 * (uint64_t)i) >= 0) put("%s%d", k++ ? "," : "", (int)rd32(e + 40 + 16 * (uint64_t)i));
     put("]");
 }
-/* The things in the bag that are asked for; what somebody wears is in there too. Without it the guide only knows less. */
+/* The things that are asked for: as they are when they are in the bag or worn, else with a minus. Without an answer the guide says nothing of them. */
 static void owned(uint64_t user, const char *want)
 {
     static uint64_t m; static int none;
@@ -148,7 +148,7 @@ static void owned(uint64_t user, const char *want)
             none = 1;
             w64_log("[guide] this game does not say what is in the bag");
         }
-        if (m && invoke(C, m, user, a, NULL)) put("%s%d", k++ ? "," : "", id);
+        if (m) put("%s%d", k++ ? "," : "", invoke(C, m, user, a, NULL) ? id : -id);
     }
     put("]");
 }

@@ -149,7 +149,7 @@ final class Guide {
     /** The number of the land outside of all places. */
     private static final int WORLD = 1;
 
-    /* What the game said last. */
+    /* What the game said last. bag: of the things that it was asked for, with a minus those that are not there. */
     private int[] story = new int[0], opened = story, ever = story;
     private Set<Integer> beaten = Collections.emptySet(), words = beaten, learned = beaten, bag = beaten;
     private int map, area;
@@ -346,12 +346,14 @@ final class Guide {
         of.clear();
         of.add(id);
     }
+    /** null: the game has not said yet whether a thing is in the bag. */
     private Missing missing(Warning w) {
         Missing m = new Missing();
         m.single = true;
         for (int i = 0; i < MIXED; i++) { m.of.add(new HashSet<>()); m.urgent.add(new HashSet<>()); }
         for (Part p : w.parts) {
             if (!on(p.when) || past(p.late)) continue;
+            if (p.store == 'i') for (int id : p.ids) if (!bag.contains(id) && !bag.contains(-id)) return null;
             m.single &= p.kind == TODO;
             m.all += p.ids.length;
             // (one thing to do, however many flags it has, is about opening the way: then it is no matter that the way is closed)
@@ -463,7 +465,7 @@ final class Guide {
         for (Warning w : warnings) {
             if (!near(w)) continue;
             Missing m = missing(w);
-            if (m.all > 0 && m.left == 0) continue;
+            if (m == null || m.all > 0 && m.left == 0) continue;
             Line l = line(w, m, o.getJSONObject("areas"));
             all.put(l, m);
             for (int id : m.soon) soon.putIfAbsent(id, l);
