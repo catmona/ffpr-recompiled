@@ -323,6 +323,21 @@ final class PageArt {
             nqqn....nqqn....
             nqn.....nqn.....
             nn......nn......""";
+    /** A window in several colours. */
+    static final String LOOKS = """
+            nnnnnnnnnnnnnnnn
+            nWWWWWWWWWWWWWWn
+            nWmmmmmmmmmmmmWn
+            nWmwwwwwwwwmmmWn
+            nWmmmmmmmmmmmmWn
+            nWmwwwwwwwwwwmWn
+            nWmmmmmmmmmmmmWn
+            nWRRRmgggmGGGmWn
+            nWRRRmgggmGGGmWn
+            nWRRRmgggmGGGmWn
+            nWmmmmmmmmmmmmWn
+            nWWWWWWWWWWWWWWn
+            nnnnnnnnnnnnnnnn""";
     /** A bookmark. */
     static final String MARK = """
             nnnnnnnnnn
