@@ -4,14 +4,14 @@ For whoever changes, builds or releases the fork. `README.md` is for players; `A
 
 The original is [ElKiro1311/ffpr-recompiled](https://github.com/ElKiro1311/ffpr-recompiled). Its author took the corner notice
 (pull request 4, in 0.5.1-alpha) and takes the guide as pull requests, and not the Steam sign-in: an app that works offline should not
-ask for the internet and for Steam logins (pull request 3, 2026-12-25). So the sign-in lives here. The branch is `fork`.
+ask for the internet and for Steam logins (pull request 3, 2026-12-25). So the sign-in lives here. The branch is `main`; the other branches are pull requests to the original.
 
 ## What differs
 
 | What | Where | Goes to the original? |
 |---|---|---|
 | Two more kinds of the corner notice: a last chance (an hourglass, larger), and what waits for an answer for Steam. The notice itself is the original's since 0.5.1-alpha | `Note`, `warn` and the second number of `size` in `EarnedNotice.java`; `notice()`, `lastChance`, `sayEarned` and `steamChanged` in `GameActivity.java` | The last chance with the guide, Steam's no |
-| The guide | `Guide*.java`, `runtime/src/guide.c`, `assets/guide/`, `ic_hourglass.xml`, and its part of `Deck.java` and `DeckView.java` | Yes, one game at a time |
+| The guide | `Guide*.java`, `runtime/src/guide.c`, `assets/guide/`, `ic_hourglass.xml`, and its part of `Deck.java` and `DeckView.java` | Yes, each game as a pull request of its own |
 | The movements of the second screen, and the map's picture before the game's own image is bright again | `Motion.java`, `DeckView.java`, `runtime/src/deck.c` | The way from one map to the next is the original's since 0.7.0-alpha (pull request 7). Ours is the larger, later form of the same code, with its fixes in it but for two that do not fit here: the arrow does not fade in (ours glides from the old map to the new one, and is there with the first frame of a map), and a second door does not give the old map another 1.5 s (ours goes 1.5 s after the first word of the place behind the first door; "no map here" counts for each place anew). The map of a world is taken as soon as the game has loaded its drawing (`world` in `deck.c`, `tools/test_deck_world.sh`), and not only when the player may move |
 | The number and the name of a game on the black while it opens | `Opening.java`, `firstImage` in `GameActivity.java`, `first_image` in `android_main.c`, `w64_first_image` in `runtime/src/failure.c` | Not offered yet; the number is of our start screen |
 | The start screen and its pages | `Page.java`, `Home.java`, `*Page.java`, `Question.java`, `Library.java`, `Copying.java`, `Scene.java`, `PageArt.java`, `res/values*/pages.xml`, and what they took out of `Launcher.java` | No |
@@ -44,7 +44,7 @@ adds by hand (`find_doors` in its `src-tauri/src/android.rs`, read on 2026-12-25
 
 ```sh
 git fetch upstream
-git switch fork && git merge upstream/main
+git switch main && git merge upstream/main
 ```
 
 1. `android/version.properties`: `versionName` is the original's and `-steam1`, then `-steam2`…; `versionCode` is the original's times 100

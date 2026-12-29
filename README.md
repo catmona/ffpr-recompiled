@@ -7,9 +7,14 @@
 A **fork by catmona** of [FFPR Recomp](https://github.com/ElKiro1311/ffpr-recompiled) by ElKiro1311, which plays the six Final Fantasy
 Pixel Remasters on Android. **This is not the official app**, and its author has nothing to do with what this one adds:
 
+- **A guide on the second screen, for all six games**: what you can still find where you are, a warning before it is lost for good, and
+  hints when you are stuck. It keeps quiet about what you have not met yet.
 - **Steam sign-in, if you want it**: what you earn, and your hours, count on your own Steam account.
-- **A guide on the second screen**, for the six games: what you can still find where you are, and a warning before it is lost for good.
-- **More in the notice in the corner** of the game: also when a last chance begins, and when achievements wait for your answer for Steam.
+- **Extras, each with its own switch**: fast-forward, a quick save, packs made for Magicite, running on the world map, and no logos.
+- **Another start screen**, drawn as a sea chart, with pages for the options, the achievements, the saves and Steam.
+- **More on the second screen**: the maps change without a gap, and the notice in the corner also says when a last chance begins.
+
+The guide, Steam and the extras are off until you turn them on. Without a sign-in to Steam the app never connects to the internet.
 
 It installs next to the original as **FFPR Recomp Steam**, with games and saves of its own. To bring your saves over, use **Copy saves to
 a folder** in the original and **Saves**, **Bring saves** here, with that folder. You need your own copy of each game.
@@ -17,7 +22,7 @@ a folder** in the original and **Saves**, **Bring saves** here, with that folder
 ## Steam (optional)
 
 **Steam**, next to **Achievements** on the start screen, connects the app to your Steam account, with a QR code for the Steam app or with your name,
-password and Steam Guard. Without a sign-in the app never connects to the internet.
+password and Steam Guard.
 
 - **It is not Valve's client.** It is a small connection written for this app. Steam's terms do not cover it, and Valve has not approved
   it: using it is your choice and your risk.
@@ -36,9 +41,33 @@ password and Steam Guard. Without a sign-in the app never connects to the intern
 
 ## The guide (optional)
 
-On a console with two screens, turn on the dual-screen mode and then **Guide**, under it. It counts the chests and the hidden things that
-are left where you are, warns you when a last chance begins, and gives a nudge first and the answer only if you ask again. It names
-nothing that you have not met, unless you ask for it. It uses no network.
+On a console with two screens, turn on the dual-screen mode and then **Guide**, under it. It covers *Final Fantasy I* to *VI*, follows the
+game by itself, and uses no network.
+
+- **What is left here**: the chests and the hidden things of the place where you are, and on the map where they are, if you ask.
+- **Last chances**: a warning before something is lost for good, also when it is in another place.
+- **Hints**: a nudge first, and the answer only if you ask again. Side trips have theirs too, where they can be done.
+- **Look back**: the places where you have been, with what you found and what you left there.
+- **Goals**: how far you are with the achievements.
+- **No spoilers**: it names nothing that you have not met, unless you ask for it. Three levels say how much it shows: **Counts only**,
+  **Hints** and **Everything**.
+
+It was checked against the games' own data in many thousands of moments of their stories, but nobody has played all six from start to finish
+with it yet. If it says something wrong, please [tell me](https://github.com/catmona/ffpr-recompiled/issues).
+
+## Extras (optional)
+
+**Options**, **Extras**. Each has its own switch, and counts from the next start of a game.
+
+- **Fast-forward**: while you hold a button, or on and off with a tap, at the speed that you choose, up to 5x. In battle the enemies are
+  faster too. It stays out of menus, minigames and whatever has a time limit.
+- **Quick save**: save and load with two buttons, wherever the game would open its menu, on foot. There is one for each game. It never
+  touches the game's own saves.
+- **Packs** made for [Magicite](https://github.com/Silvris/Magicite), a mod loader for the PC versions: other colours, pictures and texts.
+  They come along when you copy a game that has them, and you choose which ones count. What does not fit your version of the game is left out,
+  and the page says why.
+- **Run on the map**: B runs on the world map too.
+- **Skip the logos**: a game opens at its title.
 
 ## About this fork
 
@@ -83,8 +112,8 @@ Each game has to be version 1.2.0 (1.2.1 for VI): with an older copy the app war
 Only Adreno graphics chips have been seen working: on chips that cannot read the compressed textures of the PC games, such as PowerVR,
 the games should now open, using more memory.
 
-1. Install `FFPR-Recomp-VERSION.apk` from the
-   [releases of this fork](https://github.com/catmona/ffpr-recompiled/releases).
+1. Install the app. There is no ready-made download of this fork yet: build it as below ([Building](#building)). The original has
+   [releases](https://github.com/ElKiro1311/ffpr-recompiled/releases), without what this fork adds.
 2. Copy the folder of your PC installation to the device, to a card or to a USB drive: the one that holds
    `FINAL FANTASY….exe` next to its `_Data` folder. Each game takes between 0.4 and 1 GB.
 3. Open the app, tap **Add a game** and choose that folder. If you prefer, copy it over USB straight to

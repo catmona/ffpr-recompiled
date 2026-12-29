@@ -7,11 +7,15 @@
 Una **versión derivada, de catmona**, de [FFPR Recomp](https://github.com/ElKiro1311/ffpr-recompiled), de ElKiro1311, que lleva los seis
 Final Fantasy Pixel Remaster a Android. **No es la app oficial**, y su autor no tiene nada que ver con lo que esta añade:
 
+- **Una guía en la segunda pantalla, para los seis juegos**: qué te queda por encontrar donde estás, un aviso antes de que se pierda para
+  siempre, y pistas cuando no sabes seguir. No dice nada de lo que aún no has conocido.
 - **Inicio de sesión en Steam, si quieres**: lo que consigues, y tus horas, cuentan en tu propia cuenta de Steam.
-- **Una guía en la segunda pantalla**, para los seis juegos: qué te queda por encontrar donde estás, y un aviso antes de que se pierda
-  para siempre.
-- **Más en el aviso de la esquina** del juego: también cuando empieza una última oportunidad y cuando hay logros que esperan tu respuesta
-  para Steam.
+- **Extras, cada uno con su interruptor**: avance rápido, un guardado rápido, paquetes hechos para Magicite, correr en el mapa del mundo y
+  sin logotipos.
+- **Otra pantalla de inicio**, dibujada como una carta de navegar, con páginas para las opciones, los logros, las partidas y Steam.
+- **Más en la segunda pantalla**: los mapas cambian sin huecos, y el aviso de la esquina dice también cuándo empieza una última oportunidad.
+
+La guía, Steam y los extras están apagados hasta que los enciendas. Sin iniciar sesión en Steam, la app nunca se conecta a internet.
 
 Se instala junto a la original como **FFPR Recomp Steam**, con sus propios juegos y partidas. Para traer tus partidas, usa **Copiar
 partidas a una carpeta** en la original y **Partidas**, **Traer partidas** aquí, con esa carpeta. Hace falta tu propia copia de cada juego.
@@ -19,7 +23,7 @@ partidas a una carpeta** en la original y **Partidas**, **Traer partidas** aquí
 ## Steam (opcional)
 
 **Steam**, junto a **Logros** en la pantalla de inicio, conecta la app con tu cuenta de Steam, con un código QR para la app de Steam o con tu
-nombre, tu contraseña y Steam Guard. Sin iniciar sesión, la app nunca se conecta a internet.
+nombre, tu contraseña y Steam Guard.
 
 - **No es el cliente de Valve.** Es una conexión pequeña, escrita para esta app. Las condiciones de Steam no la cubren y Valve no la ha
   aprobado: usarla es decisión tuya y riesgo tuyo.
@@ -40,9 +44,32 @@ nombre, tu contraseña y Steam Guard. Sin iniciar sesión, la app nunca se conec
 
 ## La guía (opcional)
 
-En una consola con dos pantallas, activa el modo de dos pantallas y después **Guía**, debajo. Cuenta los cofres y las cosas ocultas que
-quedan donde estás, avisa cuando empieza una última oportunidad, y da primero una pista y la respuesta solo si vuelves a preguntar. No
-nombra nada que no hayas conocido, salvo que se lo pidas. No usa la red.
+En una consola con dos pantallas, activa el modo de dos pantallas y después **Guía**, debajo. Vale para *Final Fantasy I* a *VI*, sigue el
+juego por sí sola y no usa la red.
+
+- **Lo que queda aquí**: los cofres y las cosas ocultas del lugar donde estás, y en el mapa dónde están, si lo pides.
+- **Últimas oportunidades**: un aviso antes de que algo se pierda para siempre, también si está en otro lugar.
+- **Pistas**: primero una pista, y la respuesta solo si vuelves a preguntar. También para los desvíos, donde se pueden hacer.
+- **Ya visitado**: los lugares donde has estado, con lo que encontraste y lo que dejaste.
+- **Metas**: cuánto te falta para los logros.
+- **Sin destripes**: no nombra nada que no hayas conocido, salvo que se lo pidas. Tres niveles deciden cuánto enseña.
+
+Se ha comparado con los datos de los propios juegos en muchos miles de momentos de sus historias, pero nadie ha jugado aún los seis de principio a
+fin con ella. Si dice algo que no es, [avísame](https://github.com/catmona/ffpr-recompiled/issues), por favor.
+
+## Extras (opcionales)
+
+**Opciones**, **Extras**. Cada uno tiene su interruptor y vale desde el próximo inicio de un juego.
+
+- **Avance rápido**: mientras mantienes un botón, o con un toque para empezar y otro para parar, a la velocidad que elijas, hasta 5x. En los
+  combates los enemigos también van más rápido. No actúa en los menús, en los minijuegos ni donde hay un límite de tiempo.
+- **Guardado rápido**: guardar y cargar con dos botones, donde el juego abriría su menú, a pie. Hay uno por juego. Nunca toca las partidas
+  del propio juego.
+- **Paquetes** hechos para [Magicite](https://github.com/Silvris/Magicite), un cargador de mods de las versiones de PC: otros colores, dibujos y
+  textos. Vienen con el juego cuando lo copias, y tú eliges cuáles valen. Lo que no encaja con tu versión del juego se queda fuera, y la
+  página dice por qué.
+- **Correr en el mapa**: B también corre en el mapa del mundo.
+- **Saltar los logotipos**: el juego se abre en su título.
 
 ## Sobre esta versión
 
@@ -87,8 +114,8 @@ Cada juego tiene que ser la versión 1.2.0 (el VI, la 1.2.1): con una copia más
 Solo se ha visto funcionar con gráficas Adreno: en las que no leen las texturas comprimidas de PC, como las PowerVR, los juegos ahora
 deberían abrirse, gastando más memoria.
 
-1. Instala `FFPR-Recomp-VERSIÓN.apk`, de la
-   [lista de versiones de esta app](https://github.com/catmona/ffpr-recompiled/releases).
+1. Instala la app. Esta versión aún no tiene descarga: compílala como se explica abajo. La original tiene
+   [sus versiones](https://github.com/ElKiro1311/ffpr-recompiled/releases), sin lo que añade esta.
 2. Copia la carpeta de tu instalación de PC al aparato, a una tarjeta o a un USB: la que tiene `FINAL FANTASY….exe` junto a su
    carpeta `_Data`. Cada juego ocupa entre 0,4 y 1 GB.
 3. Abre la app, toca **Añadir un juego** y elige esa carpeta. Si lo prefieres, cópiala por USB directamente en
