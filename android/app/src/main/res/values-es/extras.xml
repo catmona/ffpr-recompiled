@@ -67,6 +67,8 @@
     <string name="extras_words_what">En gris las ya probadas.</string>
     <string name="extras_map">Un solo mapa</string>
     <string name="extras_map_what">Con la segunda pantalla.</string>
+    <string name="extras_wait">Combate en pausa</string>
+    <string name="extras_wait_what">De IV a VI: el tiempo se para mientras eliges.</string>
     <string name="extras_lacks">No con esta versión de %1$s.</string>
     <string name="extras_lacks_all">No con tus versiones de los juegos.</string>
     <string name="extras_saves">Partidas a salvo</string>

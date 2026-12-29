@@ -49,6 +49,7 @@ Each one loads five modules: the `.exe` (0x140000000), `UnityPlayer.dll` (0x1800
 | `Page.java`, `Home.java`, `AchievementsPage.java`, `SteamPage.java`, `OptionsPage.java`, `SavesPage.java`, `Question.java` | The pages of the app: `Page` is the field, the windows, the text and the hand of the pad, `Question` an AlertDialog in the same windows. `Library` reads what is on the storage away from the main thread; `Scene` and `PageArt` are the drawings. What a player has not seen the end of stays under mist (`Library.END`) |
 | `runtime/src/one_map.c` | The game's small map is not seen while the second screen shows its own, if the player asks for it |
 | `runtime/src/autosave.c` | The save on leaving: the texts of a `SaveSlotData`, made into a file of the autosave slot by `SaveSlotManager.CloudConvertEncryptData`, in `left.sav`. No slot of the game is written. `GameActivity` asks for it in `onPause`, waits in `onStop`, and offers it before the game starts |
+| `runtime/src/wait.c` | *IV* to *VI*: the time of a battle stands still for as long as the player chooses (`W64_WAIT=1`); what the games' own Wait mode leaves out |
 | `runtime/src/failure.c`, `gfx/dxvk/hp_why.h`, `Failure.java` | Why a game did not get to its first image, and the notice of the start screen |
 | `runtime/src/modules_lazy.c`, `w64_jit.c` | Loads the modules, asks for the translation of what is called |
 | `runtime/src/tour.c` | Only in the test build: goes to any map, battle or scene |
