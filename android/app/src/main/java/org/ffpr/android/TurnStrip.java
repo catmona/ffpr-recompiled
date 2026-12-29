@@ -5,6 +5,7 @@ import android.graphics.Paint;
 import android.graphics.RectF;
 import android.text.TextPaint;
 import android.text.TextUtils;
+import android.util.Log;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -36,7 +37,7 @@ final class TurnStrip {
     /** In their order; and those that are on their way out. */
     private final List<Place> line = new ArrayList<>(), going = new ArrayList<>(), spare = new ArrayList<>();
     private DeckState of;
-    private float room, u, more;
+    private float room, u;
     private int rest;
     private String others = "";
 
@@ -52,7 +53,7 @@ final class TurnStrip {
         u = unit;
         if (s.state != DeckState.BATTLE || s.line.isEmpty()) {
             boolean over = s.state != DeckState.BATTLE;
-            for (Place p : line) if (over || p.shown == null) spare.add(p); else go(p);
+            for (Place p : line) if (over || p != line.get(0)) spare.add(p); else go(p);
             line.clear();
             if (over) { spare.addAll(going); going.clear(); }
             rest = 0;
@@ -81,7 +82,7 @@ final class TurnStrip {
             if (turned || !t.name.equals(p.name)) measure(p, t.name);
             line.add(p);
         }
-        for (Place o : old) if (!o.there) { if (o.shown == null) spare.add(o); else go(o); }
+        for (Place o : old) if (!o.there) { if (o != old.get(0)) spare.add(o); else go(o); }       // (one that is beaten while it waits is away at once, and the gap closes)
         sort(old);
         place(turned);
     }
@@ -113,7 +114,7 @@ final class TurnStrip {
     private static boolean ahead(Place p, Place before) { return p.fill >= 100 ? before.fill < 100 : p.fill >= before.fill + PAST; }
     /** From the left as many as there is room for, whole; the first one always, shortened when it has to be; and how many more. */
     private void place(boolean turned) {
-        float x = MARK * u;
+        float x = MARK * u, before = x;                 // before: where it would stand now, behind the one before it that is still on its way
         int n = 0;
         for (; n < line.size(); n++) {
             Place p = line.get(n);
@@ -129,12 +130,13 @@ final class TurnStrip {
                 p.shown = TextUtils.ellipsize(p.name, pen, room - x - end, TextUtils.TruncateAt.END).toString();
                 p.wide = pen.measureText(p.shown);
             }
-            if (fresh || turned) { p.x.set(x); p.came = turned ? 0 : Motion.now(); } else p.x.to(x, Motion.GLIDE);
+            if (fresh || turned) { p.x.set(turned ? x : before); p.came = turned ? 0 : Motion.now(); }
+            p.x.to(x, Motion.GLIDE);
+            before = p.x.at() + p.wide + GAP * u;
             x += p.wide + GAP * u;
         }
         for (int i = n; i < line.size(); i++) line.get(i).shown = null;
         if (rest != line.size() - n) { rest = line.size() - n; others = "+" + rest; }
-        more = x;
     }
     private float number(int n) {
         pen.setTypeface(view.plain);
@@ -142,8 +144,20 @@ final class TurnStrip {
         return pen.measureText(n > 9 ? "+00" : "+0");
     }
 
+    /** The same, but when it cannot be drawn it is off until the next start, and the name of the place stands there again. */
+    boolean shown(Canvas c, DeckState now, float x, float base, float wide, float unit) {
+        if (off) return false;
+        int saved = c.getSaveCount();
+        try { return draw(c, now, x, base, wide, unit); } catch (RuntimeException e) {
+            Log.w(Deck.TAG, "who acts next is off, it cannot be drawn: " + e);
+            c.restoreToCount(saved);
+            off = true;
+            moving = false;
+            return false;
+        }
+    }
     /** Draws it from x on, not wider than that; base: where its names stand. False: nothing is to be said, and nothing was drawn. Whether something moves is asked after it. */
-    boolean draw(Canvas c, DeckState now, float x, float base, float wide, float unit) {
+    private boolean draw(Canvas c, DeckState now, float x, float base, float wide, float unit) {
         moving = false;
         if (now != of || wide != room || unit != u) take(now, wide, unit);
         for (int i = going.size() - 1; i >= 0; i--) if (Motion.part(going.get(i).goes, Motion.APPEAR) >= 1) spare.add(going.remove(i));
@@ -151,8 +165,8 @@ final class TurnStrip {
         if (!line.isEmpty()) {
             boolean acts = line.get(0).state == DeckState.Turn.ACTS;
             fill.setColor(acts ? DeckView.GOLD : DeckView.DIM);
-            float h = 0.22f * u;
-            for (int i = 0; i < 5; i++) c.drawRect(x + i * h * 1.6f, base - 2.4f * u + i * h, x + (i + 1) * h * 1.6f, base - 0.2f * u - i * h, fill);
+            int dot = Math.max(1, Math.round(0.36f * u)), l = Math.round(x), t = Math.round(base - 1.3f * u - 3.5f * dot);
+            for (int i = 0; i < 4; i++) c.drawRect(l + i * dot, t + i * dot, l + (i + 1) * dot, t + (7 - i) * dot, fill);
         }
         c.save();
         c.clipRect(x + MARK * u - 0.1f * u, base - 5 * u, x + wide, base + 3 * u);
@@ -172,12 +186,14 @@ final class TurnStrip {
             pen.setTypeface(view.plain);
             pen.setTextSize(SIZE * u);
             pen.setColor(DeckView.DIM);
-            c.drawText(others, x + more, base, pen);
+            Place last = line.get(line.size() - rest - 1);
+            c.drawText(others, x + last.x.at() + last.wide + GAP * u, base, pen);
         }
         c.restore();
         return true;
     }
     boolean moving;
+    private boolean off;
     private void one(Canvas c, Place p, float x, float base, float much) {
         int color = p.state == DeckState.Turn.ACTS ? DeckView.GOLD : p.state == DeckState.Turn.WAITS && p.fill < 100 ? DeckView.DIM : DeckView.INK;
         pen.setTypeface(view.strong);

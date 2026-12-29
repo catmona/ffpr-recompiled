@@ -514,7 +514,7 @@ final class DeckView extends View {
         w += write(c, gil, head.right - pad - w - 0.8f * u, base, 4.2f * u, INK, false, 1, head.width());
         w += write(c, clock, head.right - pad - w - 4 * u, base, 4.2f * u, INK, false, 1, head.width());
         if (fast != null) w += 2.5f * u + write(c, fast, head.right - pad - w - 6.5f * u, base, 3.4f * u, DIM, true, 1, head.width());
-        boolean told = turns.draw(c, now, head.left + pad, base, head.width() - w - 12 * u, u);
+        boolean told = turns.shown(c, now, head.left + pad, base, head.width() - w - 12 * u, u);
         busy |= turns.moving;
         if (turning && !told) { titleAt = Motion.now(); lastTitle = ""; }
         turning = told;
