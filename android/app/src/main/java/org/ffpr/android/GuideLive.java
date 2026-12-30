@@ -74,6 +74,17 @@ final class GuideLive {
         }
         return to;
     }
+    /** Whether this one can be met there now. */
+    boolean meets(int enemy, int place, IntPredicate story) {
+        for (Enemy e : all) if (e.id == enemy) for (Home h : e.homes) if (h.place == place && begun(h, story) && !gone(h, story)) return true;
+        return false;
+    }
+    /** The same as ask, for these alone; elsewhere tells how many of them live only where the player has not been. */
+    Answer find(Set<Integer> who, Set<Integer> visited, IntPredicate story) {
+        Set<Integer> others = new HashSet<>();
+        for (Enemy e : all) if (!who.contains(e.id)) others.add(e.id);
+        return ask(others, visited, story, true);
+    }
     /** beaten: as the game counts them. visited: areas, and for a world map outdoors() and sea(). story: whether a flag of the story is on.
      *  everything: the player wants to be told what is still ahead too. */
     Answer ask(Set<Integer> beaten, Set<Integer> visited, IntPredicate story, boolean everything) {

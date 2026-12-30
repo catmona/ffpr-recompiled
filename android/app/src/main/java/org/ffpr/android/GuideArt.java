@@ -1121,6 +1121,7 @@ final class GuideArt {
             { "place", "..XXX../.XXXXX./XX...XX/XX...XX/.XXXXX./..XXX../...X.../...X..." },
             { "puzzle", "..XX.../..XX.../XXXXX../XXXXXXX/XXXXXXX/XXXXX../X..XX../X..XX.." },
             { "level", "...X.../..XXX../.XXXXX./XXXXXXX/..XXX../..XXX../......./..XXX.." },
+            { "job", "..XXX../..XXX../...X.../.XXXXX./X.XXX.X/..XXX../..X.X../..X.X.." },
             { "star", "....X..../....X..../...XXX.../XXXXXXXXX/.XXXXXXX./..XXXXX../..XX.XX../.XX...XX." },
             { "sword", "......XX/.....XXX/....XXX./X..XXX../XXXXX.../.XXX..../.XXXX.../XX..XX.." },
             { "spell", "...X.../...X.../..XXX../XXXXXXX/..XXX../...X.../...X..." },
@@ -1177,7 +1178,8 @@ final class GuideArt {
             case "treasure_box": case "get_hidden_item": return "chest";
             case "picture_book": return "book";
             case "area_visit": return "place";
-            case "level_all": case "job_master": return "level";
+            case "level_all": return "level";
+            case "job_master": return "job";
             case "pazzle_play": return "puzzle";
             case "word_master": return "words";
             case "magic_skill_master": case "all_summon": case "all_hidden_summon": case "magic_learning": case "blue_magic_master": case "magicite_collect": return "spell";

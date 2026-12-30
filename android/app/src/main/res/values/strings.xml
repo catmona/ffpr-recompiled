@@ -288,10 +288,13 @@
     <string name="guide_last_here">Last chance here</string>
     <string name="guide_last">Last chance</string>
     <string name="guide_save">Save first.</string>
+    <string name="guide_save_slot">Save in a new slot first.</string>
     <string name="guide_stuck">Stuck?</string>
     <string name="guide_nudge">Show a nudge</string>
     <string name="guide_nudge_close">Close the nudge</string>
-    <string name="guide_tell">Tell me the place</string>
+    <string name="guide_unseen">Places you have not been to</string>
+    <string name="guide_anywhere">Anywhere</string>
+    <string name="guide_tell">Show the answer</string>
     <string name="guide_tell_help">Gives it away</string>
     <string name="guide_you">You are here</string>
     <plurals name="guide_missed">
@@ -364,13 +367,16 @@
     <string name="guide_new">New</string>
     <string name="guide_now_nothing">Nothing to lose right now</string>
     <string name="guide_go_ahead">Go on whenever you like.</string>
-    <string name="guide_now_calm">Nothing urgent right now</string>
-    <string name="guide_has_time">This still has time.</string>
+    <string name="guide_now_calm">Nothing urgent</string>
+    <string name="guide_has_time">There is still time for this.</string>
     <string name="guide_do_this">Do this before you go on</string>
     <string name="guide_is_last">This is the last chance.</string>
     <string name="guide_none_behind">No chests left behind you</string>
     <string name="guide_nothing_behind">Nothing left behind you</string>
-    <string name="guide_only_here">What is left is right here.</string>
+    <string name="guide_can_wait">Still time</string>
+    <string name="guide_coming">Coming up</string>
+    <string name="guide_lost_all">Already lost: %s</string>
+    <string name="guide_split">%1$s behind you, %2$s right here.</string>
     <string name="guide_so_far_done">All that opens by now is open.</string>
     <string name="guide_way">The way there is up to you.</string>
     <string name="guide_they_stay">They stay where they are.</string>
@@ -389,10 +395,9 @@
     <string name="guide_all_pages">All</string>
     <string name="guide_outdoors">Outdoors</string>
     <string name="guide_at_sea">At sea</string>
-    <string name="guide_tell_how">Tell me how</string>
     <string name="guide_just_now">Earned just now</string>
     <string name="guide_level_had">The whole party is level %s</string>
-    <string name="guide_level_now">level %s now</string>
+    <string name="guide_level_now">Level %s now</string>
     <string name="guide_of_all">%1$s of %2$s</string>
     <string name="guide_up_to_now">%s so far</string>
     <string name="guide_row_level">Party level</string>
@@ -409,8 +414,8 @@
     <string name="guide_row_learned">Learned moves</string>
     <string name="guide_row_rare">Rare treasure</string>
     <string name="guide_row_tools">Tools</string>
-    <string name="guide_row_fighter">One fighter</string>
-    <string name="guide_row_fighter_2">Another fighter</string>
+    <string name="guide_row_fighter">Fighter\'s moves</string>
+    <string name="guide_row_fighter_2">Another\'s moves</string>
     <string name="guide_row_styles">Fighting styles</string>
     <string name="guide_row_arena">Arena battles</string>
     <string name="guide_row_story">Story</string>
@@ -485,16 +490,21 @@
         <item quantity="one">%d more lies ahead</item>
         <item quantity="other">%d more lie ahead</item>
     </plurals>
+    <string name="guide_foes_so_far">All you can meet for now.</string>
     <plurals name="guide_foes_enough">
-        <item quantity="one">One place will do.</item>
-        <item quantity="other">These places will do.</item>
+        <item quantity="one">One place has them all.</item>
+        <item quantity="other">These places have them all.</item>
     </plurals>
     <plurals name="guide_foes_rare">
         <item quantity="one">%d of them is rare</item>
         <item quantity="other">%d of them are rare</item>
     </plurals>
-    <plurals name="guide_gone">
-        <item quantity="one">%d gone in this save. An older save may have it.</item>
-        <item quantity="other">%d gone in this save. An older save may have them.</item>
+    <plurals name="guide_all_here">
+        <item quantity="one">It is right here.</item>
+        <item quantity="other">All of them right here.</item>
+    </plurals>
+    <plurals name="guide_here_more">
+        <item quantity="one">And %d more right here.</item>
+        <item quantity="other">And %d more right here.</item>
     </plurals>
 </resources>
