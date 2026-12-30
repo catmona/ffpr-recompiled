@@ -400,12 +400,26 @@ static void known(uint64_t par, uint64_t monster)
 /* WHY: the game counts a win while its battle is still on, and may put another enemy at the address of an old one. */
 static struct { uint64_t par; int id, may, robbed; char *s; } g_told[16];
 static void no_foes(void) { for (int i = 0; i < 16; i++) g_told[i].par = 0; }
+/* An enemy that is not on the field yet, or not any more, stands among the others with all its HP. The game leaves it out of its own list of enemies by
+ * this mark of one of its conditions, and so do we; a beaten one has the mark too, but its HP says that already. */
+static int unseen(uint64_t par)
+{
+    uint64_t it; int n = num(par, "get_CurrentHP") > 0 ? list(quick(par, "ConfirmedConditionList"), &it) : 0;
+    for (int i = 0; i < n && i < 24; i++) if (num(at(it, i), "get_AttackTarget") == 1) return 1;
+    return 0;
+}
 /* Whether the game has noted that this one was robbed, after which nothing more can be stolen from it. Not every game keeps it.
  * WHY: some of the games settle a theft before they show it, so it is only read when nobody acts. */
 static void robbed(uint64_t battle, uint64_t enemy, int *yes)
 {
-    uint64_t e;
-    if (quick(quick(battle, "get_BattleActExection"), "get_InStagingBattleActData")) return;
+    static int lacks;
+    uint64_t e, acts = quick(battle, "get_BattleActExection");
+    if (!acts || !method(rd64(acts), "get_InStagingBattleActData", 0)) {
+        if ((acts || !method(rd64(battle), "get_BattleActExection", 0)) && !lacks++) w64_log("[deck] who acts is not known: no theft is told");
+        *yes = 0;
+        return;
+    }
+    if (quick(acts, "get_InStagingBattleActData")) return;
     *yes = at_key(fld(quick(battle, "get_BattleStealItemPlug"), "stealedTargetsDic"), 16, num(enemy, "get_UniqueId"), &e) && (int)rd32(e + 12) >= 1;
 }
 static void foes(void)
@@ -419,7 +433,7 @@ static void foes(void)
     put(",\"foes\":[");
     for (int i = 0; i < n && i < 16; i++) {
         uint64_t u = at(arr, i), par = quick(quick(u, "get_BattleUnitDataInfo"), "get_Parameter"), monster = quick(u, "get_MonsterMaster");
-        if (!par) continue;
+        if (!par || unseen(par)) continue;
         put("%s{\"n\":", k++ ? "," : "");
         message(quick(monster, "get_MesIdName"));
         put(",");
@@ -444,7 +458,8 @@ static void foes(void)
 }
 /* Who acts next: [whose, which act, is it an enemy, its place among them or the number of the character, 2 = acts now, 1 = has chosen, 0 = waits, how full its gauge is].
  * The game itself has one queue for the six, with rounds and with gauges, and takes the acts from its head; with rounds it is filled when everybody has chosen.
- * What comes in between (a counter) has a queue of its own, and is only told when it is there. */
+ * What comes in between (a counter) has a queue of its own, and is only told when it is there. Nothing is told before the game has said who was surprised,
+ * nor when the battle is decided: only while its own word for that says that it is being played. */
 enum { WAITS, CHOSEN, ACTS };
 static void turn(uint64_t all[2], uint64_t who, uint64_t act, int how, int full, uint64_t *had, int *k)
 {
@@ -452,7 +467,7 @@ static void turn(uint64_t all[2], uint64_t who, uint64_t act, int how, int full,
     for (int side = 0; side < 2 && foe < 0; side++)
         for (int i = 0, at_place = 0, n = all[side] ? (int)rd32(all[side] + 24) : 0; i < n && i < 16; i++) {
             uint64_t u = at(all[side], i), par = quick(quick(u, "get_BattleUnitDataInfo"), "get_Parameter");
-            if (!par) continue;
+            if (!par || (side && unseen(par))) continue;
             if (u == who && num(par, "get_CurrentHP") > 0) { foe = side; place = side ? at_place : num(quick(u, "get_ownedCharacterData"), "get_Id"); }
             at_place++;
         }
@@ -461,18 +476,24 @@ static void turn(uint64_t all[2], uint64_t who, uint64_t act, int how, int full,
     put("%s[%llu,%llu,%d,%d,%d,%d]", *k ? "," : "", (unsigned long long)who, (unsigned long long)act, foe, place, how, full);
     had[(*k)++] = who;
 }
-static int g_runs;                                            /* the gauges of this battle have begun to run: before that the game has not said who was surprised */
 static void order(void)
 {
-    uint64_t battle = ask("Last.Battle", "BattlePlugManager", "Instance", 0, NULL), acts = quick(battle, "get_BattleActExection"), goes = quick(battle, "get_BattleProgress"), it, had[32];
-    uint64_t stack = fld(acts, "battleActDataStack"), now = quick(acts, "get_InStagingBattleActData"), all[2] = { get(battle, "GetPlayerUnits"), get(battle, "GetEnemyUnits") };
+    uint64_t battle = ask("Last.Battle", "BattlePlugManager", "Instance", 0, NULL);
+    if (!battle) return;
+    uint64_t acts = quick(battle, "get_BattleActExection"), goes = quick(battle, "get_BattleProgress"), plays = quick(battle, "get_EventCommand"), it, had[32];
+    uint64_t stack = fld(acts, "battleActDataStack"), now = quick(acts, "get_InStagingBattleActData"), all[2];
     int n = stack ? list(stack, &it) : 0, k = 0;
-    if (!stack) return;
+    static int lacks;
+    if (!stack || !plays || !method(rd64(plays), "get_isBattlePlay", 0)) {
+        if ((acts && plays) || !method(rd64(battle), "get_BattleActExection", 0) || !method(rd64(battle), "get_EventCommand", 0)) if (!lacks++) w64_log("[deck] who acts next is not known");
+        return;
+    }
+    if (!flag(plays, "get_isBattlePlay")) return;
+    all[0] = get(battle, "GetPlayerUnits"); all[1] = get(battle, "GetEnemyUnits");
     put(",\"line\":[");
     if (now) turn(all, quick(now, "get_AttackUnitData"), now, ACTS, 100, had, &k);
     for (int i = 0; i < n && i < 32; i++) turn(all, quick(at(it, i), "get_AttackUnitData"), at(it, i), CHOSEN, 100, had, &k);
-    g_runs |= flag(goes, "get_isEnabled");
-    if (g_runs && strstr(class_name(C, class_of_object(C, goes)), "ATB")) {
+    if (goes && strstr(class_name(C, class_of_object(C, goes)), "ATB")) {
         /* WHY: an entry of a Dictionary<BattleUnitData, float> is { hash, next, key, value }, 24 bytes. */
         uint64_t d = fld(goes, "gaugeStatusDictionary"), e = fld(d, "entries");
         for (int i = 0, m = e ? (int)(uint32_t)fld(d, "count") : 0; i < m && i < 64; i++, e += 24) {
@@ -765,14 +786,16 @@ static void to_files(const char *dir)
 /* Called each time the main thread looks for messages: once per frame. */
 void w64_deck_poll(CPU *c)
 {
-    static uint64_t main_thread; static int inside, warm, frame, last = -2, bag, loud = 60;
+    static uint64_t main_thread; static int inside, away, warm, frame, last = -2, bag, loud = 60;
     static double sum, worst; static int turns;
 #ifdef W64_TOUR
     static const char *dir; static int first = 1;
     if (first) { first = 0; if ((dir = getenv("W64_DECK"))) w64_deck_want(51); }
 #endif
     if (!main_thread) main_thread = w64_thread_id();
-    if (w64_thread_id() != main_thread || inside || !g_want) return;
+    if (w64_thread_id() != main_thread || inside) return;
+    if (!g_want) { away = 1; return; }
+    if (away) { away = 0; no_foes(); }                        /* (what was settled of the enemies was so in the battle that was on then) */
     if (warm < 300) { warm += api("il2cpp_domain_get") != 0; return; }          /* the engine has started by then */
     if (frame++ % 6) return;
     inside = 1;
@@ -811,7 +834,7 @@ void w64_deck_poll(CPU *c)
     if (fast > 0) put(",\"fast\":%.2g", (double)fast);
     if (ud) party(ud, state == GS_BATTLE);
     if (ud && state == GS_BATTLE) foes(); else no_foes();
-    if (!ud || state != GS_BATTLE) g_runs = 0; else if (g_want & 32) order();
+    if (ud && state == GS_BATTLE && (g_want & 32)) order();
     t3 = w64_now_ns();
     if (ud && state != GS_BATTLE && state != GS_MAP) map(ud, state);
     put("}");

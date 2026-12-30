@@ -37,8 +37,7 @@ final class FoeSheet {
     private long who;
     private final Map<String, StaticLayout> made = new HashMap<>();
     private final Map<String, List<String>> under = new HashMap<>();
-    private boolean beside, alone, small, robbed;
-    private List<DeckState.Trait> loot;
+    private boolean beside, alone, small;
 
     FoeSheet(DeckView v) {
         view = v;
@@ -60,6 +59,7 @@ final class FoeSheet {
             u = unit;
             made.clear();
             under.clear();
+            loots.clear();
             if (who != 0) {
                 touched = -1;
                 for (int i = 0; i < foes.size(); i++) if (foes.get(i).unit == who) touched = i;
@@ -295,25 +295,37 @@ final class FoeSheet {
         return Math.min(most + 1, 20 * u);
     }
     /** What can be stolen, and how many of its kind have lost it: of the one that was touched, or of all that stand there when the sheet speaks of the kind. */
-    private void loot(DeckState.Unit p) {
+    private Loot loot(DeckState.Unit p) {
+        if (looted != mode) { loots.clear(); looted = mode; }
+        Loot l = loots.get(p);
+        if (l == null) loots.put(p, l = count(p));
+        return l;
+    }
+    private static final class Loot { List<DeckState.Trait> things; boolean gone; }
+    /** Made once for each state of the game. */
+    private final Map<DeckState.Unit, Loot> loots = new HashMap<>();
+    private int looted;
+    private Loot count(DeckState.Unit p) {
         int all = 0, gone = 0;
         for (DeckState.Unit f : foes) if (mode == ALL && f != p && f.hp > 0 && f.known != null && f.known.id == p.known.id) { all++; if (f.robbed) gone++; }
         if (all == 0 || p.hp > 0) { all++; if (p.robbed) gone++; }
-        robbed = gone == all;
-        loot = p.known.steal;
-        if (gone == 0 || loot.isEmpty()) return;
+        Loot l = new Loot();
+        l.gone = gone == all;
+        l.things = p.known.steal;
+        if (gone == 0 || l.things.isEmpty()) return l;
         DeckState.Trait t = new DeckState.Trait();
         t.note = true;
-        t.name = robbed ? view.getContext().getString(R.string.deck_robbed) : view.getContext().getString(R.string.deck_robbed_some, gone, all);
-        loot = new ArrayList<>(loot);
-        loot.add(t);
+        t.name = l.gone ? view.getContext().getString(R.string.deck_robbed) : view.getContext().getString(R.string.deck_robbed_some, gone, all);
+        l.things = new ArrayList<>(l.things);
+        l.things.add(t);
+        return l;
     }
     private float sheet(Canvas c, DeckState.Unit p, float l, float t, float wide, boolean name) {
         float y = name ? head(c, p, l, t, wide) : t + 0.8f * u;
         String[] is = names();
         List<List<DeckState.Trait>> lines = lines(p.known);
-        loot(p);
-        for (int i = 0; i < is.length; i++) if (i == 0 || !lines.get(i).isEmpty()) y += line(c, is[i], i == STEAL ? loot : lines.get(i), i == 0 ? DeckView.GOLD : i == STEAL && robbed ? DeckView.DIM : DeckView.INK, l, y, wide) + gap * u;
+        Loot loot = loot(p);
+        for (int i = 0; i < is.length; i++) if (i == 0 || !lines.get(i).isEmpty()) y += line(c, is[i], i == STEAL ? loot.things : lines.get(i), i == 0 ? DeckView.GOLD : i == STEAL && loot.gone ? DeckView.DIM : DeckView.INK, l, y, wide) + gap * u;
         return y - t;
     }
     private float head(Canvas c, DeckState.Unit p, float l, float t, float wide) {

@@ -108,7 +108,7 @@ final class TurnStrip {
             while (i > 0 && to.get(i - 1).fill < n.fill) i--;
             to.add(i, n);
         }
-        for (int i = 1; i < to.size(); i++) for (int k = i; k > 0 && ahead(to.get(k), to.get(k - 1)); k--) { Place p = to.remove(k); to.add(k - 1, p); }
+        for (int i = 1; i < to.size(); i++) for (int k = 0; k < i; k++) if (ahead(to.get(i), to.get(k))) { to.add(k, to.remove(i)); break; }
         for (int i = 0; i < to.size(); i++) line.set(from + i, to.get(i));
     }
     private static boolean ahead(Place p, Place before) { return p.fill >= 100 ? before.fill < 100 : p.fill >= before.fill + PAST; }
