@@ -1345,6 +1345,7 @@ final class GuideView {
             if (seen(y)) touch(0, y, w, y + pitch, () -> { opened = p.area; go(PLACE); });
             return;
         }
+        if (left > 0 && cuts(mid, big(NUMBER))) { if (seen(y)) touch(0, y, w, y + pitch, () -> { opened = p.area; go(PLACE); }); return; }        // (only the name: its number has no room yet)
         if (!finds(p)) { if (p.here) text(say(R.string.guide_you), x, mid, big(SMALL), GOLD, false, -1, w - L - x); return; }
         boolean full = left + later + lost(p) == 0;
         float r = w - L - arrowWide() - 27, end = r;
@@ -1417,7 +1418,7 @@ final class GuideView {
         String name = s.place >= 0 ? place(s.place).name : say((s.place & 1) == 0 ? R.string.guide_outdoors : R.string.guide_at_sea);
         name(name, x, top, INK, r - 40 - wide(thousands.format(s.enemies), big(NUMBER), true) - x);
         float end = r - text(thousands.format(s.enemies), r, mid, big(NUMBER), INK, true, 1, 200) - 14;
-        if (slices(mid, 14)) return;
+        if (cuts(mid, big(NUMBER))) return;
         if (s.place == rare) text(many(R.plurals.guide_foes_rare, s.rare), x, mid, big(SMALL), DIM, false, -1, end - x);
         else {
             String art = s.place < 0 && (s.place & 1) != 0 ? GuideArt.SEA_FOE : GuideArt.FOE;
@@ -1632,9 +1633,9 @@ final class GuideView {
     private void goal(Guide.Goal g, float y, float high) {
         String art = sign(g).equals("level") ? GuideArt.LEVEL : sign(g).equals("job") ? GuideArt.PERSON : sign(g).equals("chest") ? GuideArt.CHEST : sign(g).equals("foe") ? GuideArt.FOE : sign(g).equals("book") ? GuideArt.BOOK : GuideArt.medal(sign(g), true);
         float add = (high - 131) / 2, mid = y + add + 47, end = w - L - 38, x = 106, from = Math.max(400, w * 0.42f), side = sharp(4), under = mid + 55 + (side - 4) * 10;
-        if (w < 700) from = 372;
+        if (w < 700) from = 388;
         artAt(art, GuideArt.width(art) > 17 ? 3 : 4, 56, y + high / 2);
-        text(label(g), x, y + add + 42, big(SMALL), INK, false, -1, from - x - 10);
+        text(label(g), x, y + add + 42, big(SMALL), INK, false, -1, from - x - 24);
         int at = g.name != null && g.name.equals(just) ? film.at(GuideFilm.GOAL) : GuideFilm.END;
         Guide.Goal old = at < 3 && goalsBefore != null ? goal(goalsBefore, g.name) : null;
         if (old != null) reel(thousands.format(old.now), thousands.format(g.now), x, y + add + 87, big(NAME), -1, at + 1);
@@ -1838,9 +1839,11 @@ final class GuideView {
             told.add(wrap(say(i).replace('\n', ' '), SMALL, false, in));
             all += Math.max(112, 64 + told.get(told.size() - 1).size() * 40 + 8) + 10;
         }
-        most = bottom + 12 + all - h > 6 ? bottom + 12 + all - h : 0;
+        float end = bottom + 12 + all - h > 6 ? h - BELOW : h;
+        most = end < h ? bottom + 12 + all - end : 0;
         y += scroll - (scroll = Math.max(0, Math.min(most, scroll)));
-        roll(bottom + 2, h);
+        roll(bottom + 2, end);
+        int below = 0;
         text(say(R.string.guide_how_much), L, y + 24, big(BODY), PALE, false, -1, w - 2 * L);
         y += 54;
         for (int i = 0; i < 3; i++) {
@@ -1859,15 +1862,19 @@ final class GuideView {
             text(say(names[i]), 126, y + 34, big(BODY), INK, true, -1, in - 60);
             lines(help, 126, y + 58, SMALL, 40, on ? INK : PALE, false, in);
             touch(L, y, w - L, y + high, () -> { level = to; unmarked = false; listener.onChoice(); });
+            if (y + high > end + 6) below++;
             y += high + 10;
         }
         y += 6;
         choice(y, R.string.guide_notice, R.string.deck_on, R.string.deck_off, notice, () -> notice = true, () -> notice = false);
         choice(y + 110, R.string.guide_text, R.string.guide_normal, R.string.guide_large, !large, () -> large = false, () -> large = true);
-        rolled(bottom + 2, h);
+        for (int i = 0; i < 2; i++) if (y + i * 110 + 94 > end + 6) below++;
+        rolled(bottom + 2, end);
+        below(below, end);
         band(12, say(R.string.guide_settings), null, 80, () -> go(STUCK));
     }
     private void choice(float y, int label, int a, int b, boolean first, Runnable yes, Runnable no) {
+        if (cuts(y + 50, big(NAME))) return;                // (keys without their words say nothing)
         float one = Math.min(190, (w - 2 * L) * 0.28f), r = w - L, in = r - 2 * one - 10 - 16 - L;
         List<String> t = wrap(say(label), SMALL, false, in);
         lines(t, L, y + 50 - t.size() * 20, SMALL, 40, INK, false, in);
