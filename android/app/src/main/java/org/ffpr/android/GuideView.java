@@ -801,14 +801,12 @@ final class GuideView {
     }
     /** The sleeping owl as it sits on its tile: without the empty row above it. */
     private static String asleep() { return GuideArt.ASLEEP.substring(GuideArt.width(GuideArt.ASLEEP) + 1); }
-    /** What is new behind the party is not told yet: that begins a moment after the guide has opened. */
-    private boolean hushed() { return film.at(GuideFilm.NEW) == -1; }
     /** The small line of a tile. */
     private String told(int tile) {
         switch (tile) {
         case BEFORE: return now.last ? many(R.plurals.guide_do_first, Math.max(1, now.lastLeft)) : say(now.lines.isEmpty() ? R.string.guide_lose_nothing : R.string.guide_no_hurry);
         case BEHIND:
-            int fresh = hushed() ? 0 : fresh(), left = behind(false) - (hushed() ? fresh() : 0), hidden = behind(true);
+            int fresh = fresh(), left = behind(false), hidden = behind(true);
             if (fresh > 0) return many(freshHidden() ? R.plurals.guide_things_opened : R.plurals.guide_chests_opened, fresh);
             if (left <= 0 && !foes().isEmpty()) return many(R.plurals.guide_foes_tile, foes(foes()));
             return left <= 0 ? say(hides() ? R.string.guide_nothing_left : R.string.guide_no_chests) : many(hidden > 0 ? R.plurals.guide_things_left : R.plurals.guide_left, left);
@@ -1183,10 +1181,10 @@ final class GuideView {
     }
     /** One place in the list: its name, and below it what was found there and what is not, one by one. */
     private void place(Guide.Place p, float y) {
-        float add = (pitch - 136) / 2, x = GuideScene.SEA * sharp(4) + 2, mid = y + add + 92, name = big(NAME);
+        float add = (pitch - 136) / 2, x = GuideScene.SEA * sharp(4) + 2, mid = y + add + (large ? 100 : 92), name = big(NAME), top = y + add + (large ? 37 : 42);
         int left = left(p), later = p.later + p.hidden.later;
-        float is = text(p.name, x, y + add + 42, name, rank(p) > 2 ? PALE : INK, true, -1, w - L - x - (p.here ? 60 : 0));
-        if (p.here) artAt(GuideArt.HERE, 3, x + is + 34, y + add + 42);
+        float is = text(p.name, x, top, name, rank(p) > 2 ? PALE : INK, true, -1, w - L - x - (p.here ? 60 : 0));
+        if (p.here) artAt(GuideArt.HERE, 3, x + is + 34, top);
         if (!finds(p)) { if (p.here) text(say(R.string.guide_you), x, mid, big(SMALL), GOLD, false, -1, w - L - x); return; }
         boolean full = left + later + lost(p) == 0;
         float r = w - L - arrowWide() - 27, end = r;
@@ -1217,24 +1215,25 @@ final class GuideView {
     }
     /** One of these places, with a mark for each enemy; -1: how many there are in all. */
     private void foes(List<GuideLive.Stop> l, int i, float y) {
-        float add = (pitch - 136) / 2, x = GuideScene.SEA * sharp(4) + 2, mid = y + add + 92, r = w - L - arrowWide() - 27;
+        float add = (pitch - 136) / 2, x = GuideScene.SEA * sharp(4) + 2, mid = y + add + (large ? 100 : 92), top = y + add + (large ? 37 : 42), r = w - L - arrowWide() - 27;
         if (i < 0) {
             int ahead = now.live.elsewhere;
             artAt(GuideArt.FOE, 5, GuideScene.MIDDLE * sharp(4), y + pitch / 2);
-            text(many(R.plurals.guide_foes_open, foes(l)), x, y + add + 42, big(NAME), GOLD, true, -1, w - L - x);
-            text(ahead > 0 ? many(R.plurals.guide_foes_ahead, ahead) : context.getResources().getQuantityString(R.plurals.guide_foes_enough, l.size()), x, mid, big(SMALL), DIM, false, -1, w - L - x);
+            text(many(R.plurals.guide_foes_open, foes(l)), x, top, big(NAME), GOLD, true, -1, w - L - x);
+            List<String> two = wrap(ahead > 0 ? many(R.plurals.guide_foes_ahead, ahead) : context.getResources().getQuantityString(R.plurals.guide_foes_enough, l.size()), big(SMALL), false, w - L - x);
+            lines(two, x, mid - step(big(SMALL)) / 2, big(SMALL), step(big(SMALL)), DIM, false, w - L - x);
             return;
         }
         GuideLive.Stop s = l.get(i);
         if (s.place < 0 && (s.place & 1) != 0) artAt(GuideArt.SEA_FOE, 5, GuideScene.MIDDLE * sharp(4), y + pitch / 2);
-        text(s.place >= 0 ? place(s.place).name : say((s.place & 1) == 0 ? R.string.guide_outdoors : R.string.guide_at_sea), x, y + add + 42, big(NAME), INK, true, -1, w - L - x);
+        text(s.place >= 0 ? place(s.place).name : say((s.place & 1) == 0 ? R.string.guide_outdoors : R.string.guide_at_sea), x, top, big(NAME), INK, true, -1, w - L - x);
         float end = r - text(thousands.format(s.enemies), r, mid, big(NUMBER), INK, true, 1, 200) - 14;
         if (s.place == rare) text(many(R.plurals.guide_foes_rare, s.rare), x, mid, big(SMALL), DIM, false, -1, end - x);
         else {
             String art = s.place < 0 && (s.place & 1) != 0 ? GuideArt.SEA_FOE : GuideArt.FOE;
-            float each = Math.min(40, (end - x) / s.enemies);
-            int fits = each < 24 ? (int) ((end - x) / 24) : s.enemies;
-            for (int n = 0; n < fits; n++) art(art, 2, x + 2 + n * Math.max(24, each), mid - GuideArt.height(art) * sharp(2) / 2);
+            float each = Math.max(36, Math.min(40, (end - x) / s.enemies));
+            int fits = Math.min(s.enemies, (int) ((end - x) / each));
+            for (int n = 0; n < fits; n++) art(art, 2, x + 2 + n * each, mid - GuideArt.height(art) * sharp(2) / 2);
         }
         if (s.rare == 0) return;
         head(w - L - 12, mid, s.place == rare ? -90 : 90, 13, 6, PALE);
