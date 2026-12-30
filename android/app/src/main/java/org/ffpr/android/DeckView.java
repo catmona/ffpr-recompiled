@@ -1053,7 +1053,7 @@ final class DeckView extends View {
         boolean sealed = !guide.told(), nudge = guide.nudges();
         int tile = guide.tile();
         if (guide.tap(tx, ty)) { feel.on(sealed && guide.told() ? Feel.Event.HINT : tile != guide.tile() ? Feel.Event.TILE : nudge && !guide.nudges() ? Feel.Event.CLOSE : Feel.Event.KEY); invalidate(); return; }
-        if (tab == GUIDE || !now.playing() || !body.contains(tx, ty)) return;
+        if (tab == GUIDE || tab == MAP && now.state == DeckState.BATTLE || !now.playing() || !body.contains(tx, ty)) return;
         if (tab == MAP && !here.towns.isEmpty()) {       // a place of the world: its name; anywhere else, closer or farther
             DeckState.Town best = null;
             float most = 5 * u;
