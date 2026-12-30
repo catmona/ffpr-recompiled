@@ -42,13 +42,20 @@ final class Guide {
         final List<String> missed = new ArrayList<>(), missedElsewhere = new ArrayList<>();
     }
     /** call: the warning that asks for what is soon, here or in hidden; null: none. */
-    static final class Place extends Finds { int area; String name; boolean here; Line call; final Finds hidden = new Finds(); }
+    static final class Place extends Finds { int area; String name; boolean here; Line call; final Finds hidden = new Finds();
+        /** Those that can be had by now and could not when the party was there, by their flags: the way to them has opened since this save was loaded, and the party has not gone back for them yet. */
+        final Set<Integer> fresh = new HashSet<>();
+    }
     static final class Hint { String first, answer; }
     /** What the number of a goal is: so many up to now, as far as it is at this moment, chests found, entries filled in; HERE: only since
      *  the player plays in this app, because the game keeps this number on Steam and not in its saves. */
     static final int SO_FAR = 0, LEVEL = 1, CHESTS = 2, BESTIARY = 3, HERE = 4;
     /** goal = 0: there is nothing to count, or the total stays hidden. kind: SO_FAR and so on. */
-    static final class Goal { String text; int kind, now, goal; boolean story, earned; }
+    static final class Goal {
+        String text, name; int kind, now, goal; boolean story, earned;
+        /** All that the game counts here one after the other, the lowest first: {so many, 1 when it is earned}; 0 for a number that stays hidden. */
+        final List<int[]> steps = new ArrayList<>();
+    }
     /** What the app has to say of the goals that our data has no words for: null if it does not know one either. */
     interface Words { String of(String name, int type, int goal, boolean earned); }
 
@@ -98,6 +105,8 @@ final class Guide {
         String strip;
         /** What the last chances are about, only counts; null: none. */
         String lastOf;
+        /** How many things that is. */
+        int lastLeft;
     }
     /** When to say over the game that a last chance has begun: once for each and for each load, and not before the map has been seen for a while. */
     static final class Call {
@@ -390,6 +399,33 @@ final class Guide {
         for (int[][] way : all) if (on(way[0]) && !past(way[1]) && !in(way[2], map)) return true;       // (any of them will do)
         return false;
     }
+    /** Whether the story has not opened the way to it yet: wherever the party stands. */
+    private boolean shut(int chest) {
+        List<int[][]> all = ways.get(chest);
+        if (all == null) return false;
+        for (int[][] way : all) if (on(way[0]) && !past(way[1])) return false;
+        return true;
+    }
+    /** What was shut at a place where the party has been, since this save was loaded; and what of it the player has gone back for. */
+    private final Set<Integer> wereShut = new HashSet<>();
+    private int freshOf = -1, freshAt = -1;
+    private void fresh(Screen s) {
+        if (s.load != freshOf) { wereShut.clear(); freshOf = s.load; }
+        Map<Integer, Place> been = new HashMap<>();
+        for (Place p : s.back) been.put(p.area, p);
+        boolean back = false;
+        for (Chest c : chests) {
+            Place p = been.get(c.area);
+            if (p == null) continue;
+            if (shut(c.flag)) { if (!has('t', c.flag)) wereShut.add(c.flag); continue; }
+            if (!wereShut.contains(c.flag) || has('t', c.flag) || !open(c.flag)) continue;
+            p.fresh.add(c.flag);
+            back |= p.here && freshAt != area;
+        }
+        freshAt = area;
+        if (!back) return;
+        for (Place p : s.back) { wereShut.removeAll(p.fresh); p.fresh.clear(); }
+    }
     /** In its time and at its place, whether or not something is missing. */
     private boolean near(Warning w) {
         return on(w.from) && !over(w) && !past(w.hide) && !past(w.done) && met(w.needs) && (w.within == null || open.contains(w.within)) && (w.areas.length == 0 || in(w.areas, area)) && !in(w.unless, area);
@@ -457,6 +493,8 @@ final class Guide {
             if (text == null) continue;
             Goal g = goal(text, (int) Math.max(0, next[1]), next[0] > 1 ? (int) next[0] : 0, false, next[2] != 0);
             if (g.goal == 0) g.now = 0;
+            g.name = e.getKey();
+            for (long[] i : l) g.steps.add(new int[] { (int) i[0], i[2] > 0 ? 1 : 0 });
             g.kind = e.getKey().equals("treasure_box") ? CHESTS : e.getKey().equals("picture_book") ? BESTIARY
                     : e.getKey().startsWith("level_") || e.getKey().endsWith("_skill_master") ? LEVEL : (next[3] == 2 || next[3] == 3) && !account ? HERE : SO_FAR;
             counted.add(g);
@@ -528,6 +566,7 @@ final class Guide {
         Set<Integer> gone = new HashSet<>();
         for (Warning w : warnings) for (Part p : w.parts) if (p.store == 't' && lost(w, p)) for (int id : p.ids) if (!has('t', id)) gone.add(id);
         places(s, o, gone, soon, level);
+        fresh(s);
         s.lastHere = s.last;
         for (Line l : s.lines) {
             l.whole = l.here && l.of[CHEST] + l.of[HIDDEN] > 0 && (l.of[CHEST] == 0 || l.of[CHEST] == s.left) && (l.of[HIDDEN] == 0 || l.of[HIDDEN] == s.hiddenLeft);
@@ -538,9 +577,12 @@ final class Guide {
         for (Goal g : goals) {
             Goal shown = goal(g.text, g.now, level < EVERYTHING && (g.kind == CHESTS || g.kind == BESTIARY) ? 0 : g.goal, g.story, g.earned);
             shown.kind = g.kind;
+            shown.name = g.name;
+            boolean hides = level < EVERYTHING && (g.kind == CHESTS || g.kind == BESTIARY);       // (the last number of these is the total)
+            for (int[] i : g.steps) shown.steps.add(new int[] { hides && i[1] == 0 ? 0 : i[0], i[1] });
             s.goals.add(shown);
         }
-        if (s.last) s.lastOf = lastOf(last);
+        if (s.last) s.lastOf = lastOf(last, s);
         if (s.last) s.strip = say.getString("last").replace("{list}", s.lastOf);
         else if (s.left > 0 && s.hiddenLeft > 0) s.strip = kind(CHEST, s.left) + ", " + count(say.getJSONArray("hidden_too"), s.hiddenLeft);
         else if (s.left > 0) s.strip = count(say.getJSONArray("here"), s.left);
@@ -734,7 +776,7 @@ final class Guide {
     }
 
     /** What the last chances are about, each thing once, although two of them can be about the same. */
-    private String lastOf(List<Missing> last) throws JSONException {
+    private String lastOf(List<Missing> last, Screen s) throws JSONException {
         int[] n = new int[MIXED];
         for (int k = 0; k < MIXED; k++) {
             Set<String> all = new HashSet<>();
@@ -742,6 +784,7 @@ final class Guide {
             for (String one : all) n[k == ENEMY && sea.contains(Integer.parseInt(one.substring(1))) ? SEA : k]++;
         }
         for (Missing m : last) if (m.all == 0) n[TODO]++;
+        for (int k : n) s.lastLeft += k;
         return list(n, LINES);
     }
 }

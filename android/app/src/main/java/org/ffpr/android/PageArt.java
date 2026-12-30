@@ -15,22 +15,7 @@ final class PageArt {
     private static final int[] COLORS = { 0x0a0e44, 0x060930, 0x26357e, 0x4a5fbc, 0x6fdc7e, 0x70acff, 0x7489d8, 0xaebbec, 0xb9812c,
             0xdce3fa, 0xff6860, 0xffd66e, 0xfff0be, 0xc9862f, 0xa5622e, 0x6e3b1c, 0xffffff, 0x8296d6, 0x2e3f9a, 0x1b2870, 0x3c50b0, 0x5a3a24 };
 
-    static final String TROPHY = """
-            ...nnnnnnnnn...
-            .nnLGGGGGGGqnn.
-            nGGLGGGGGGGqGGn
-            nGnLGGGGGGGqnGn
-            nGnLGGGGGGGqnGn
-            .nGLGGGGGGGqGn.
-            ..nGLGGGGGqGn..
-            ...nLGGGGGqn...
-            ....nLGGGqn....
-            .....nLGqn.....
-            .....nLGqn.....
-            ....nLGGGqn....
-            ...nbbbbbbbn...
-            ...nBBBBBBbn...
-            ....nnnnnnn....""";
+    static final String TROPHY = GuideArt.TROPHY;
     static final String HAND = """
             ....nnnnn...........
             ...nSwwwSnnn........
@@ -118,21 +103,7 @@ final class PageArt {
             nSsssssSSsssssdn
             nnddddddddddddnn
             .nnnnnnnnnnnnnn.""";
-    static final String LOCK = """
-            ....nnnnnn....
-            ...nSSSSSSn...
-            ..nSSssssSSn..
-            ..nSsnnnnsSn..
-            ..nSsn..nsSn..
-            .nnSsnnnnsSnn.
-            nLGGGGGGGGGGGn
-            nGGGGGGGGGGGqn
-            nGGGGGnnGGGGqn
-            nGGGGGnnGGGGqn
-            nGGGGGGnGGGGqn
-            nGGGGGGGGGGGqn
-            nGqqqqqqqqqqqn
-            .nnnnnnnnnnnn.""";
+    static final String LOCK = GuideArt.LOCK;
     static final String LETTER = """
             .nnnnnnnnnnnnnnnn.
             nSSSSSSSSSSSSSSSSn
@@ -175,21 +146,7 @@ final class PageArt {
             .nGGGGGGGqqqn.
             ..nnqqqqqqnn..
             ....nnnnnn....""";
-    static final String LEVEL = """
-            ......nn......
-            .....nLGn.....
-            ....nLGGGn....
-            ...nLGGGGGn...
-            ..nLGGGGGGGn..
-            .nLGGGGGGGGqn.
-            nLGGGGGGGGGGqn
-            .nnnLGGGGqnnn.
-            ...nLGGGGqn...
-            ....nnnnnn....
-            ...nLGGGGqn...
-            ....nnnnnn....
-            ...nqqqqqqn...
-            ....nnnnnn....""";
+    static final String LEVEL = GuideArt.LEVEL;
     static final String STAR = """
             ......nn......
             .....nLGn.....
@@ -460,44 +417,8 @@ final class PageArt {
             ......LGGGq......
             ......LGGGq......
             .......LGq.......""";
-    private static final String DISC = """
-            .....GGGGGGG.....
-            ...GGLLLLLGGGG...
-            ..GLLGGGGGGGGGq..
-            .GLGGGGGGGGGGGqq.
-            .GLGGGGGGGGGGGqq.
-            GLGGGGGGGGGGGGGqq
-            GLGGGGGGGGGGGGGqq
-            GLGGGGGGGGGGGGGqq
-            GLGGGGGGGGGGGGGqq
-            GLGGGGGGGGGGGGGqq
-            GLGGGGGGGGGGGGGqq
-            GLGGGGGGGGGGGGGqq
-            .GGGGGGGGGGGGGqq.
-            .GGGGGGGGGGGGGqq.
-            ..GGGGGGGGGGGqq..
-            ...qGGGGGGGqqq...
-            .....qqqqqqq.....""";
-    static final String LIGHT_OUT = swap(LIGHT, "GLwRWSs", "dootstd");
-    private static final String BLANK = swap(DISC, "GLq", "dsM");
+    static final String LIGHT_OUT = GuideArt.swap(LIGHT, "GLwRWSs", "dootstd");
 
-    /** What stands on a medal. */
-    private static final String[][] SIGNS = {
-            { "coin", "..XXXX./.X....X/X....../X....../X..XXXX/X.....X/.X....X/..XXXX." },
-            { "chest", ".XXXXXXX./X.......X/XXXX.XXXX/X..X.X..X/X..XXX..X/X.......X/XXXXXXXXX" },
-            { "foe", "X.....X/XX...XX/XXXXXXX/X..X..X/XXXXXXX/XXXXXXX/X.X.X.X" },
-            { "book", "XXXXXXX/X.....X/X.XXX.X/X.....X/X.XXX.X/X.....X/XXXXXXX/XXXXXXX" },
-            { "place", "..XXX../.XXXXX./XX...XX/XX...XX/.XXXXX./..XXX../...X.../...X..." },
-            { "puzzle", "..XX.../..XX.../XXXXX../XXXXXXX/XXXXXXX/XXXXX../X..XX../X..XX.." },
-            { "level", "...X.../..XXX../.XXXXX./XXXXXXX/..XXX../..XXX../......./..XXX.." },
-            { "star", "....X..../....X..../...XXX.../XXXXXXXXX/.XXXXXXX./..XXXXX../..XX.XX../.XX...XX." },
-            { "sword", "......XX/.....XXX/....XXX./X..XXX../XXXXX.../.XXX..../.XXXX.../XX..XX.." },
-            { "spell", "...X.../...X.../..XXX../XXXXXXX/..XXX../...X.../...X..." },
-            { "words", "XXXXXXXXX/X.......X/X.XXXXX.X/X.......X/X.XXX...X/XXXXXXXXX/..XX...../..X......" },
-            { "note", "..XXXXXX/..XXXXXX/..X....X/..X....X/..X....X/.XX...XX/XXX..XXX/XX...XX." } };
-    private static final String[] DIGITS = { "XXX/X.X/X.X/X.X/X.X/X.X/XXX", ".X./XX./.X./.X./.X./.X./XXX", "XXX/..X/..X/XXX/X../X../XXX", "XXX/..X/..X/XXX/..X/..X/XXX",
-            "X.X/X.X/X.X/XXX/..X/..X/..X", "XXX/X../X../XXX/..X/..X/XXX", "XXX/X../X../XXX/X.X/X.X/XXX", "XXX/..X/..X/.XX/.X./.X./.X.", "XXX/X.X/X.X/XXX/X.X/X.X/XXX", "XXX/X.X/X.X/XXX/..X/..X/XXX" };
-    private static final String UNKNOWN = "XXX/..X/..X/.XX/.X./.../.X.";
 
     private static final Map<String, String> put = new HashMap<>();
     private static final Map<String, Bitmap> made = new HashMap<>();
@@ -509,18 +430,8 @@ final class PageArt {
     /** The number of a game, 1 to 6; dim: of one that is not here. */
     static String number(int n, boolean dim) {
         return put.computeIfAbsent((dim ? "D" : "N") + n, k -> {
-            String s = n == 1 ? ONE : n == 2 ? beside(ONE, ONE) : n == 3 ? beside(beside(ONE, ONE), ONE) : n == 4 ? beside(ONE, FIVE) : n == 5 ? FIVE : beside(FIVE, ONE);
-            return outline(dim ? swap(s, "GLq", "sSd") : s);
-        });
-    }
-    /** A medal with a sign, or with the number of a part of the story ("7"), or "?" for what must not be told; not earned: without its gold. */
-    static String medal(String sign, boolean earned) {
-        return put.computeIfAbsent((earned ? "M" : "H") + sign, k -> {
-            String on = null;
-            if (sign.equals("?")) on = UNKNOWN.replace('/', '\n');
-            for (String[] s : SIGNS) if (s[0].equals(sign)) on = s[1].replace('/', '\n');
-            if (on == null) for (char c : sign.toCharArray()) { String d = DIGITS[c - '0'].replace('/', '\n'); on = on == null ? d : beside(on, d); }
-            return outline(over(earned ? DISC : BLANK, on, earned ? 'b' : 'S'));
+            String s = n == 1 ? ONE : n == 2 ? GuideArt.beside(ONE, ONE) : n == 3 ? GuideArt.beside(GuideArt.beside(ONE, ONE), ONE) : n == 4 ? GuideArt.beside(ONE, FIVE) : n == 5 ? FIVE : GuideArt.beside(FIVE, ONE);
+            return GuideArt.outline(dim ? GuideArt.swap(s, "GLq", "sSd") : s);
         });
     }
 
@@ -530,34 +441,6 @@ final class PageArt {
     /** 0: nothing is drawn. */
     static int color(char ink) { int i = INKS.indexOf(ink); return i < 0 ? 0 : 0xff000000 | COLORS[i]; }
 
-    private static String swap(String art, String from, String to) {
-        StringBuilder s = new StringBuilder(art);
-        for (int i = 0; i < s.length(); i++) { int k = from.indexOf(s.charAt(i)); if (k >= 0) s.setCharAt(i, to.charAt(k)); }
-        return s.toString();
-    }
-    private static String beside(String a, String b) {
-        String[] l = a.split("\n"), r = b.split("\n");
-        StringBuilder s = new StringBuilder();
-        for (int i = 0; i < l.length; i++) s.append(i > 0 ? "\n" : "").append(l[i]).append('.').append(r[i]);
-        return s.toString();
-    }
-    private static String over(String under, String sign, char ink) {
-        StringBuilder s = new StringBuilder(under);
-        int x0 = (width(under) - width(sign)) / 2, y0 = (height(under) - height(sign)) / 2;
-        for (int y = 0; y < height(sign); y++) for (int x = 0; x < width(sign); x++) if (ink(sign, x, y) != '.') s.setCharAt((y0 + y) * (width(under) + 1) + x0 + x, ink);
-        return s.toString();
-    }
-    private static String outline(String art) {
-        StringBuilder s = new StringBuilder();
-        for (int y = -1; y <= height(art); y++) {
-            if (y >= 0) s.append('\n');
-            for (int x = -1; x <= width(art); x++) {
-                char c = ink(art, x, y);
-                s.append(c != '.' ? c : ink(art, x - 1, y) != '.' || ink(art, x + 1, y) != '.' || ink(art, x, y - 1) != '.' || ink(art, x, y + 1) != '.' ? 'n' : '.');
-            }
-        }
-        return s.toString();
-    }
 
     /** With its top left corner at x, y; every square of it is k wide. */
     static void draw(Canvas c, String art, float k, float x, float y) { draw(c, art, k, x, y, 1); }

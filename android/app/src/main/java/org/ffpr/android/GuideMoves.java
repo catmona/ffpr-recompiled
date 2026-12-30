@@ -154,7 +154,7 @@ final class GuideMoves {
     // ---- what moves on the page that was drawn last ----
 
     private static final int OPENS = 0, TICKS = 1, STRIKES = 2, TURNS = 3;
-    private static final class Mover { int what, order, color; float x, y, k, size, high, wide, wasWide, base; boolean hides, stays, bold; String art, was, now; }
+    private static final class Mover { int what, order, color; float ox, oy, s, clip, x, y, k, size, high, wide, wasWide, base; boolean hides, stays, bold; String art, was, now; }
     private static final class Page { final List<Mover> movers = new ArrayList<>(); int all; float ox, oy, s = 1, clip; }
     private Page page = new Page(), last = new Page();
 
@@ -170,6 +170,10 @@ final class GuideMoves {
         if (page.all == page.movers.size()) page.movers.add(new Mover());
         Mover m = page.movers.get(page.all++);
         m.what = what;
+        m.ox = page.ox;
+        m.oy = page.oy;
+        m.s = page.s;
+        m.clip = page.clip;
         m.order = Math.min(order, ONE_BY_ONE - 1);
         return m;
     }
@@ -196,7 +200,7 @@ final class GuideMoves {
         m.wide = wide;
     }
 
-    /** Where the words with numbers in them stood on the page before. */
+    /** Where the words with numbers in them stood on the page before, in its measure but from the corner of the screen. */
     private static final class Said { float x, y; int align; String text; }
     private final List<Said> said = new ArrayList<>();
     static boolean numbered(String t) {
@@ -221,15 +225,15 @@ final class GuideMoves {
         if (since == 0 || !numbered(t)) return false;
         if (!turned) {
             Said i = new Said();
-            i.x = x;
-            i.y = y;
+            i.x = page.ox / page.s + x;
+            i.y = page.oy / page.s + y;
             i.align = align;
             i.text = t;
             said.add(i);
             return false;
         }
         String was = null;
-        for (Said i : said) if (i.align == align && Math.abs(i.x - x) < 2 && Math.abs(i.y - y) < 2 && alike(i.text, t)) was = i.text;
+        for (Said i : said) if (i.align == align && Math.abs(i.x - page.ox / page.s - x) < 2 && Math.abs(i.y - page.oy / page.s - y) < 2 && alike(i.text, t)) was = i.text;
         if (was == null) return false;
         int a = 0, b = 0;
         while (true) {                                      // the first number that is another one
@@ -282,12 +286,12 @@ final class GuideMoves {
     void drawBefore(Canvas c) { draw(c, last, length); }
     private void draw(Canvas c, Page p, int at) {
         if (since == 0 || p.all == 0) return;
-        c.save();
-        c.translate(p.ox, p.oy);
-        c.scale(p.s, p.s);
-        if (p.clip > 0) c.clipRect(-10, p.clip, 9999, 9999);
         for (int i = 0; i < p.all; i++) {
             Mover m = p.movers.get(i);
+            c.save();
+            c.translate(m.ox, m.oy);
+            c.scale(m.s, m.s);
+            if (m.clip > 0) c.clipRect(-10, m.clip, 9999, 9999);
             int beat = Math.max(0, at / BEAT - m.order);
             switch (m.what) {
             case OPENS: opening(c, m.hides, beat, m.k, m.x, m.y, m.stays); break;
@@ -298,8 +302,8 @@ final class GuideMoves {
                 break;
             default: turning(c, m, (at - length) / TURN, at - length >= REEL + GLOW);
             }
+            c.restore();
         }
-        c.restore();
     }
     /** From its first beat to the last, where it is as the next page has it. */
     private static void opening(Canvas c, boolean hides, int beat, float k, float x, float y, boolean stays) {
