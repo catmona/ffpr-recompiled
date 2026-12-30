@@ -143,6 +143,8 @@ final class Guide {
     private static final class Part { char store; int kind; int[] ids, when, late; int cost; boolean calm, ahead; }
     private static final class Warning {
         String id, text, one, more, within, head, headOne, sub, subAt;
+        /** ahead: what is said while the party is in none of its places and the flag soon is off: the story still has to take it there, and nothing is lost by going on. */
+        String ahead; int soon;
         int priority;
         int[] from, late, hide, done, by, last, areas, unless, maps, at, place;
         boolean keep;
@@ -305,6 +307,7 @@ final class Guide {
         w.maps = numbers(o, "maps");
         w.at = numbers(o, "at");
         w.place = o.has("place") ? numbers(o, "place") : w.at;
+        w.soon = o.optInt("soon");
         w.within = o.has("within") ? o.getString("within") : null;
         w.needs = needs(o, "needs");
         w.keep = o.optBoolean("keep");
@@ -315,6 +318,7 @@ final class Guide {
         w.text = t.getString("text");
         w.one = t.has("one") ? t.getString("one") : null;
         w.more = t.has("more") ? t.getString("more") : null;
+        w.ahead = t.has("soon") ? t.getString("soon") : null;
         w.head = t.has("head") ? t.getString("head") : null;
         w.headOne = t.has("head_one") ? t.getString("head_one") : null;
         w.sub = t.has("sub") ? t.getString("sub") : null;
@@ -693,7 +697,7 @@ final class Guide {
         for (int f : t.visited) been |= bit(story, f) || over && bit(ever, f);
         return been;
     }
-    /** A sentence with "here" or "this place" in it, for a party that stands elsewhere: the name of the place that it means, before it; without a name that the player knows, "Outside" or "Once you are there". */
+    /** A sentence with "here" or "this place" in it, for a party that stands elsewhere: the name of the place that it means, before it; without a name that the player knows, "Outside" or that it is still ahead. */
     private String of(int[] at, String text, JSONObject names) throws JSONException {
         if (at.length == 0 || in(at, area)) return text;
         String place = known(at, names);
@@ -727,7 +731,7 @@ final class Guide {
         for (int i = 0; i < marks.length; i++) t = t.replace(marks[i], String.format(locale, "%,d", n[i]));
         l.head = t.isEmpty() ? null : t.substring(0, 1).toUpperCase(locale) + t.substring(1);
         String place = w.place.length > 0 && !in(w.place, area) ? known(w.place, names) : "";
-        l.sub = !place.isEmpty() && w.subAt != null ? w.subAt.replace("{place}", place) : w.at.length == 0 || in(w.at, area) ? w.sub : say.getString(in(w.at, WORLD) ? "outside" : "elsewhere");
+        l.sub = !place.isEmpty() && w.subAt != null ? w.subAt.replace("{place}", place) : l.ahead ? say.getString("ahead") : w.at.length == 0 || in(w.at, area) ? w.sub : say.getString(in(w.at, WORLD) ? "outside" : "elsewhere");
     }
     private Line line(Warning w, Missing m, JSONObject names) throws JSONException {
         Line l = new Line();
@@ -748,15 +752,16 @@ final class Guide {
         }
         if (l.left == 0) l.left = l.of[TODO] = 1;                       // (a warning about nothing that can be counted)
         l.all = m.single ? 0 : m.all;
-        l.last = w.priority == 1 && on(w.last) && (m.all == 0 || urgent > 0);
-        l.text = of(w.at, text(w, l, m.left), names);
+        l.ahead = w.ahead != null && !bit(story, w.soon) && !in(w.place, area);
+        l.last = !l.ahead && w.priority == 1 && on(w.last) && (m.all == 0 || urgent > 0);
+        l.text = l.ahead ? w.ahead : of(w.at, text(w, l, m.left), names);
         l.away = w.at.length > 0 && !in(w.at, area);
         Set<String> finds = new HashSet<>(m.of.get(CHEST));
         finds.addAll(m.of.get(HIDDEN));
         l.here = w.at.length > 0 && !l.away || !finds.isEmpty() && finds.size() == l.left;       // (where enemies and deeds are only the sentence says)
         for (Chest c : chests) if (c.area == area) finds.remove("t" + c.flag);
         l.here &= finds.isEmpty();
-        l.more = w.more;
+        l.more = l.ahead ? null : w.more;
         JSONArray costs = say.optJSONArray("cost");
         boolean hurries = false;
         for (Set<String> u : m.urgent) hurries |= !u.isEmpty();
