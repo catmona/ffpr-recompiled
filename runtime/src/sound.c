@@ -82,9 +82,18 @@ static void off(const char *no) { w64_log("[sound] this game has no %s", no); la
 /* Called each time the main thread looks for messages: once per frame. */
 void w64_sound_poll(CPU *c)
 {
-    static uint64_t main_thread; static int inside, gone, frame, faults;
+    static uint64_t main_thread; static int inside, gone, frame, faults, warm;
     if (!main_thread) main_thread = w64_thread_id();
-    if (!g_any || w64_thread_id() != main_thread || inside) return;
+    if (w64_thread_id() != main_thread || inside) return;
+    if (warm < 300) {                                         /* the engine has started by then; what is touched before is not played later */
+        warm += api("il2cpp_domain_get") != 0;
+        if (!g_any) return;
+        pthread_mutex_lock(&g_mu);
+        g_ask.what = 0; g_any = 0;
+        pthread_mutex_unlock(&g_mu);
+        return;
+    }
+    if (!g_any) return;
     uint64_t t = w64_now_ns(); int what = -1, id, failed = 0, look;
     pthread_mutex_lock(&g_mu);
     if (g_ask.what && !gone && t - g_ask.at <= SOON) what = g_ask.what - 1;
@@ -106,7 +115,8 @@ void w64_sound_poll(CPU *c)
         id = number(c, what);
         if (!play || !m || !id) { off(!play || !m ? "AudioManager.PlaySe" : k_sound[what].field); gone = 1; }
         else if (who) invoke(c, play, who, a, &failed);
-        if (failed && ++faults == 3) { off("such sound"); gone = 1; }
+        faults = failed ? faults + 1 : 0;
+        if (faults == 3) { off("such sound"); gone = 1; }
     }
     w64_call(c, f_gc_enable, 0);
     inside = 0;
