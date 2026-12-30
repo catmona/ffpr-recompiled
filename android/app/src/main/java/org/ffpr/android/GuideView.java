@@ -472,6 +472,8 @@ final class GuideView {
     }
     /** Whether the edge of what rolls goes through a line of this size with its middle at y: then none of it is drawn, never half of its letters. */
     private boolean cuts(float y, float size) { return clip > 0 && (y - 0.4f * size < clip || y + 0.6f * size > clipEnd); }
+    /** The same for a small drawing that reaches so far above and below y. */
+    private boolean slices(float y, float half) { return clip > 0 && (y - half < clip || y + half > clipEnd); }
     private List<String> wrap(String t, float size, boolean bold, float max) {
         List<String> to = new ArrayList<>();
         t = t.replaceAll(" (?=\\d+[,.])|(?<=\\d) (?=\\p{L})", "\u00a0");       // (a number stays with its word)
@@ -510,6 +512,7 @@ final class GuideView {
     }
     /** An arrow head around x, y: 0 looks to the right, 90 down. */
     private void head(float x, float y, float turn, float half, float thick, int color) {
+        if (slices(y, half)) return;
         float a = half - thick / 2;
         c.save();
         c.translate(x, y);
@@ -525,7 +528,10 @@ final class GuideView {
     }
     private float arrowWide() { return GuideArt.width(GuideArt.ARROW) * sharp(3); }
     /** At the right end of a row that opens something. */
-    private void arrow(float y) { art(GuideArt.ARROW, 3, w - L - arrowWide(), y - GuideArt.height(GuideArt.ARROW) * sharp(3) / 2); }
+    private void arrow(float y) {
+        float half = GuideArt.height(GuideArt.ARROW) * sharp(3) / 2;
+        if (!slices(y, half)) art(GuideArt.ARROW, 3, w - L - arrowWide(), y - half);
+    }
     /** What stands behind a page, inside the edge of its window. */
     private void scene(Bitmap b, float k, float x, float y) {
         path.reset();
@@ -1666,7 +1672,7 @@ final class GuideView {
                 touch(0, y, w, y + high, () -> { goal = g.name; how = false; go(HOW); });
             }
             if (i > 0) rule(L, y - 1, w - 2 * L, RULE);
-            artAt(GuideArt.medal(g.story ? g.earned ? String.valueOf(part) : "?" : sign(g), g.earned), 3, 56, y + high / 2);
+            if (!slices(y + high / 2, 24)) artAt(GuideArt.medal(g.story ? g.earned ? String.valueOf(part) : "?" : sign(g), g.earned), 3, 56, y + high / 2);
             lines(name, 106, y + 13, big(BODY), step(big(BODY)), INK, true, in);
             text(g.earned ? say(R.string.guide_earned) : counts(g) ? howFar(g) + (g.kind == Guide.HERE ? ", " + say(R.string.guide_goal_app) : "") : say(R.string.guide_not_yet), 106, y + 13 + name.size() * step(big(BODY)) + step(big(SMALL)) / 2, big(SMALL), g.earned ? GOLD : DIM, false, -1, in);
             y += high;

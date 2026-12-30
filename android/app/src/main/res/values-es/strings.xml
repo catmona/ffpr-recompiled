@@ -243,10 +243,10 @@
         <item quantity="one">%d cosa oculta aquí</item>
         <item quantity="other">%d cosas ocultas aquí</item>
     </plurals>
-    <string name="guide_found_hidden">%1$d de %2$d encontradas</string>
+    <string name="guide_found_hidden">%1$d de %2$d halladas</string>
     <plurals name="guide_found_hidden_later">
-        <item quantity="one">%1$d de %2$d encontradas, %3$d más adelante</item>
-        <item quantity="other">%1$d de %2$d encontradas, %3$d más adelante</item>
+        <item quantity="one">%1$d de %2$d halladas, %3$d más adelante</item>
+        <item quantity="other">%1$d de %2$d halladas, %3$d más adelante</item>
     </plurals>
     <string name="guide_of_hidden">%1$d de %2$d ocultas</string>
     <string name="guide_of_hidden_things">%1$d de %2$d cosas ocultas</string>
@@ -484,8 +484,8 @@
         <item quantity="other">%d sin vencer</item>
     </plurals>
     <plurals name="guide_foes_ahead">
-        <item quantity="one">%d más, más adelante</item>
-        <item quantity="other">%d más, más adelante</item>
+        <item quantity="one">Queda %d más adelante</item>
+        <item quantity="other">Quedan %d más adelante</item>
     </plurals>
     <plurals name="guide_foes_enough">
         <item quantity="one">Todos están en un lugar.</item>
