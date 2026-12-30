@@ -1055,7 +1055,7 @@ final class GuideView {
             if (r.done) art(GuideArt.CHECK, 4, w - L - GuideArt.width(GuideArt.CHECK) * sharp(4), mid - GuideArt.height(GuideArt.CHECK) * sharp(4) / 2 - (r.now && film.at(GuideFilm.UP, GuideFilm.DONE) == 0 ? 2 * sharp(4) : 0));
             else if (r.act != null) {
                 if (r.open) head(w - L - 12, leads, 90, 13, 6, PALE); else arrow(mid);
-                if (y < end) touch(0, y, w, Math.min(y + high, end), r.act);
+                if (end - y > 60) touch(0, y, w, Math.min(y + high, end), r.act);
             }
             y += high;
         }
@@ -1167,7 +1167,7 @@ final class GuideView {
             if (y + pitch > bottom && y < h) foes(foes, i, y);
             y += pitch;
         }
-        float x = GuideScene.MIDDLE * k + 134;
+        float x = GuideScene.SEA * k + 6;
         if (done > 0) {
             text(many(R.plurals.guide_places_done, done), x, y + 50, big(SMALL), DIM, false, -1, w - L - 40 - x);
             head(w - L - 12, y + (whole ? 54 : 46), whole ? -90 : 90, 13, 6, DIM);
@@ -1183,7 +1183,7 @@ final class GuideView {
     }
     /** One place in the list: its name, and below it what was found there and what is not, one by one. */
     private void place(Guide.Place p, float y) {
-        float add = (pitch - 136) / 2, x = GuideScene.MIDDLE * sharp(4) + 130, mid = y + add + 92, name = big(NAME);
+        float add = (pitch - 136) / 2, x = GuideScene.SEA * sharp(4) + 2, mid = y + add + 92, name = big(NAME);
         int left = left(p), later = p.later + p.hidden.later;
         float is = text(p.name, x, y + add + 42, name, rank(p) > 2 ? PALE : INK, true, -1, w - L - x - (p.here ? 60 : 0));
         if (p.here) artAt(GuideArt.HERE, 3, x + is + 34, y + add + 42);
@@ -1217,7 +1217,7 @@ final class GuideView {
     }
     /** One of these places, with a mark for each enemy; -1: how many there are in all. */
     private void foes(List<GuideLive.Stop> l, int i, float y) {
-        float add = (pitch - 136) / 2, x = GuideScene.MIDDLE * sharp(4) + 130, mid = y + add + 92, r = w - L - arrowWide() - 27;
+        float add = (pitch - 136) / 2, x = GuideScene.SEA * sharp(4) + 2, mid = y + add + 92, r = w - L - arrowWide() - 27;
         if (i < 0) {
             int ahead = now.live.elsewhere;
             artAt(GuideArt.FOE, 5, GuideScene.MIDDLE * sharp(4), y + pitch / 2);
@@ -1270,7 +1270,7 @@ final class GuideView {
         Guide.Place p = place(opened);
         if (p == null) { go(BEHIND); behind(); return; }
         Guide.Finds hid = p.hidden;
-        float bottom = 12 + 108 + (large ? 20 : 0), top = bottom + 9, k = sharp(4), x = GuideScene.MIDDLE * k + 134, in = w - L - x, y = top + 12;
+        float bottom = 12 + 108 + (large ? 20 : 0), top = bottom + 9, k = sharp(4), x = GuideScene.SEA * k + 6, in = w - L - x, y = top + 12;
         int sq = Math.max(33, Math.min(42, (int) ((h - top) / 5 / k)));
         List<int[]> isles = new ArrayList<>();
         isles.add(isle(p));
@@ -1424,7 +1424,7 @@ final class GuideView {
     /** One that is counted: how far it is, with the coins on the way that are earned and the next one at its end. */
     private void goal(Guide.Goal g, float y, float high) {
         String art = sign(g).equals("level") ? GuideArt.LEVEL : sign(g).equals("chest") ? GuideArt.CHEST : sign(g).equals("foe") ? GuideArt.FOE : sign(g).equals("book") ? GuideArt.BOOK : GuideArt.medal(sign(g), true);
-        float add = (high - 131) / 2, mid = y + add + 47, end = w - L - 38, x = 106, from = Math.max(400, w * 0.42f), side = sharp(4);
+        float add = (high - 131) / 2, mid = y + add + 47, end = w - L - 38, x = 106, from = Math.max(400, w * 0.42f), side = sharp(4), under = mid + 55 + (side - 4) * 10;
         if (w < 700) from = 372;
         artAt(art, GuideArt.width(art) > 17 ? 3 : 4, 56, y + high / 2);
         text(label(g), x, y + add + 42, big(36), INK, false, -1, from - x - 10);
@@ -1448,7 +1448,7 @@ final class GuideView {
             way(u, cx - 32 - 8, mid, 1);
             artAt(GuideArt.medal(sign, true), 3, cx, mid);
             float half = wide(n, big(SMALL), false) / 2;
-            if (cx + half + 8 < edge && cx - half > from - 60) text(n, cx, mid + 55, big(SMALL), INK, false, 0, 200);
+            if (cx + half + 8 < edge && cx - half > from - 60) text(n, cx, under, big(SMALL), INK, false, 0, 200);
             u = cx + 32;
             before = on[0];
         }
@@ -1456,7 +1456,7 @@ final class GuideView {
         way(u, end - 19 * side / 2 - 12, mid, next[1] != 0 ? 1 : Math.max(0, Math.min(1, part)), at < 2 ? at : 2);
         boolean got = next[1] != 0 && at >= 6;
         coin(GuideArt.medal(sign, got), got, at == 5 || at == 6 ? 0.1f : at == 4 || at == 7 ? 0.55f : 1, 4, end, mid, at == 6 || at == 8 ? 4 : at == 7 ? 8 : 0, at < 8 || at > 10 ? 0 : at - 7);
-        if (after != null) text(after, Math.min(end, w - L + 6 - wide(after, big(SMALL), true) / 2), mid + 55, big(SMALL), INK, true, 0, 220);
+        if (after != null) text(after, Math.min(end, w - L + 2 - wide(after, big(SMALL), true) / 2), under, big(SMALL), INK, true, 0, 220);
         touch(0, y, w, Math.min(y + high, h - 176), sign.equals("chest") && now.back.size() > 0 ? () -> choose(BEHIND) : () -> go(LIST));
     }
     private void way(float from, float to, float y, float part) { way(from, to, y, part, 2); }
