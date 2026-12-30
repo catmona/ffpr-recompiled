@@ -1173,6 +1173,7 @@ final class GuideView {
             stops.clear();
             for (Row r : l) { stops.add(at); at += r.high; }
             for (int i = 1; i < stops.size(); i++) if (stops.get(i) >= most) { if (!l.get(i - 1).open) most = stops.get(i); break; }      // (so that the last rows can stand whole as well)
+            stops.add(most);                                // (the end of an open row that is higher than the window)
         }
         scroll = Math.max(0, Math.min(most, scroll));
         if (opens) {
