@@ -387,6 +387,9 @@
     <string name="guide_done">Done</string>
     <string name="guide_all_chests">All</string>
     <string name="guide_all_pages">All</string>
+    <string name="guide_outdoors">Outdoors</string>
+    <string name="guide_at_sea">At sea</string>
+    <string name="guide_tell_how">Tell me how</string>
     <string name="guide_just_now">Earned just now</string>
     <string name="guide_level_had">The whole party is level %s</string>
     <string name="guide_level_now">level %s now</string>
@@ -452,6 +455,26 @@
     <plurals name="guide_more_below">
         <item quantity="one">%d more below</item>
         <item quantity="other">%d more below</item>
+    </plurals>
+    <plurals name="guide_foes_open">
+        <item quantity="one">%d enemy never beaten</item>
+        <item quantity="other">%d enemies never beaten</item>
+    </plurals>
+    <plurals name="guide_foes_tile">
+        <item quantity="one">%d never beaten</item>
+        <item quantity="other">%d never beaten</item>
+    </plurals>
+    <plurals name="guide_foes_ahead">
+        <item quantity="one">%d more is still ahead</item>
+        <item quantity="other">%d more are still ahead</item>
+    </plurals>
+    <plurals name="guide_foes_enough">
+        <item quantity="one">One place has them all.</item>
+        <item quantity="other">These places are enough for all.</item>
+    </plurals>
+    <plurals name="guide_foes_rare">
+        <item quantity="one">%d of them is rare</item>
+        <item quantity="other">%d of them are rare</item>
     </plurals>
     <plurals name="guide_gone">
         <item quantity="one">%d gone in this save. An older save may have it.</item>

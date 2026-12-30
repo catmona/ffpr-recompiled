@@ -48,8 +48,8 @@ final class GuideView {
     /** How high the line under the map is. */
     static final float STRIP = 99;
     /** The pages: the first four are the tiles, each of the others belongs to one of them. */
-    static final int BEFORE = 0, BEHIND = 1, GOALS = 2, STUCK = 3, PLACE = 4, LIST = 5, SETTINGS = 6;
-    private static final int[] TILE = { BEFORE, BEHIND, GOALS, STUCK, BEHIND, GOALS, STUCK };
+    static final int BEFORE = 0, BEHIND = 1, GOALS = 2, STUCK = 3, PLACE = 4, LIST = 5, SETTINGS = 6, HOW = 7;
+    private static final int[] TILE = { BEFORE, BEHIND, GOALS, STUCK, BEHIND, GOALS, STUCK, GOALS };
     /** What is asked of the owl. */
     private static final int NOTHING = 0, NUDGE = 1, ANSWER = 2;
     /** The sizes of the texts, and what they are in Large: the big line, a name, a number, a sentence, a small line. */
@@ -92,6 +92,9 @@ final class GuideView {
     private final List<String> order = new ArrayList<>();
     /** The goal that was reached while its page was open, which of its steps that was, the goals as they were, and those with a row of their own. */
     private String just;
+    private String goal;                             // the achievement whose way is told
+    private boolean how;                             // and all of it, not only the nudge
+    private int rare = Integer.MIN_VALUE;            // the place of which it is said how many come seldom
     private String full;                              // the line of which the whole sentence is shown
     private int justStep;
     private List<Guide.Goal> goalsBefore;
@@ -650,7 +653,7 @@ final class GuideView {
         return to;
     }
     /** A line in two short ones, what it is about and where; null: it has only its sentence. */
-    private static String[] brief(Guide.Line l) { return null; }
+    private static String[] brief(Guide.Line l) { return l.head == null || l.sub == null ? null : new String[] { l.head, l.sub }; }
     private List<Row> others(String said) {
         String first = said;
         List<Row> to = new ArrayList<>();
@@ -661,7 +664,7 @@ final class GuideView {
             if (brief != null) {
                 boolean open = l.id != null && l.id.equals(full);
                 r.text = brief[0];
-                r.more = open ? l.text + (l.more == null ? "" : " " + l.more) : brief[1];
+                r.more = open ? l.text + (l.more == null ? "" : " " + l.more) + (l.costs == null ? "" : " " + l.costs) : brief[1];
                 r.act = () -> full = open ? null : l.id;
                 r.open = open;
             }
@@ -728,6 +731,7 @@ final class GuideView {
             case PLACE: place(); break;
             case LIST: list(); break;
             case SETTINGS: settings(); break;
+            case HOW: how(); break;
             default: before();
             }
             c.restore();
@@ -797,6 +801,7 @@ final class GuideView {
         case BEHIND:
             int fresh = hushed() ? 0 : fresh(), left = behind(false) - (hushed() ? fresh() : 0), hidden = behind(true);
             if (fresh > 0) return many(freshHidden() ? R.plurals.guide_things_opened : R.plurals.guide_chests_opened, fresh);
+            if (left <= 0 && !foes().isEmpty()) return many(R.plurals.guide_foes_tile, foes(foes()));
             return left <= 0 ? say(hides() ? R.string.guide_nothing_left : R.string.guide_no_chests) : many(hidden > 0 ? R.plurals.guide_things_left : R.plurals.guide_left, left);
         case GOALS: return many(R.plurals.guide_earned_all, earned());
         default:
@@ -812,7 +817,7 @@ final class GuideView {
             if (down >= 7) pill(thousands.format(Math.max(1, now.lastLeft)), CORAL, r, y, down == 7 || up == 1 || film.at(GuideFilm.DONE) == 1 ? 36 : down == 8 ? 64 : 56);
         } else if (tile == BEHIND && news) {
             if (fresh != 0) pill(say(R.string.guide_new), GOLD, r, y, fresh == 1 ? 28 : fresh == 2 ? 64 : 56);
-        } else if (tile == BEFORE && now.lines.isEmpty() && (down == GuideFilm.END || down < 0) && (up < 2 || up >= 9) || tile == BEHIND && behind(false) - (hushed() ? fresh() : 0) <= 0)
+        } else if (tile == BEFORE && now.lines.isEmpty() && (down == GuideFilm.END || down < 0) && (up < 2 || up >= 9) || tile == BEHIND && foes().isEmpty() && behind(false) - (hushed() ? fresh() : 0) <= 0)
             art(GuideArt.CHECK, 4, r - GuideArt.width(GuideArt.CHECK) * sharp(4), y - 20);
         else if (tile == GOALS && level > COUNTS && all() > 0) bits(r - 13 * 16 + 4, y, 10, 16, 13, Math.min(earned() < all() ? 12 : 13, Math.round(13f * earned() / all())));
         else if (tile == STUCK && dream != null) art(dream.replace('W', 't'), 4, INSET + IN + 78, y - 32);
@@ -1134,16 +1139,23 @@ final class GuideView {
         float bottom = 12 + 108 + (large ? 20 : 0), top = bottom + 9, k = sharp(4);
         int sq = Math.max(33, Math.min(42, (int) ((h - top) / 5 / k)));
         pitch = sq * k;
-        float foot = (done > 0 ? 90 : 0) + (gone > 0 ? 100 : 0) + (done + gone > 0 ? 20 : 0), all = l.size() * pitch + foot;
+        List<GuideLive.Stop> foes = foes();
+        float foot = (done > 0 ? 90 : 0) + (gone > 0 ? 100 : 0) + (done + gone > 0 ? 20 : 0), all = (l.size() + (foes.isEmpty() ? 0 : foes.size() + 1)) * pitch + foot;
         most = all - (h - top) > 6 ? all - (h - top) : 0;
         scroll = Math.max(0, Math.min(most, scroll));
         List<int[]> isles = new ArrayList<>();
         for (Guide.Place p : l) isles.add(isle(p));
+        if (!foes.isEmpty()) isles.add(null);
+        for (GuideLive.Stop s : foes) isles.add(s.place >= 0 ? isle(place(s.place)) : (s.place & 1) == 0 ? new int[] { GuideScene.OUTDOORS, -s.place / 2 } : null);
         roll(bottom + 2, h);
         scene(GuideScene.sea(isles, sq, squares(Math.max(all, h - top) + 10, k)), k, 0, top - 10 - scroll);
         float y = top - scroll;
         for (Guide.Place p : l) {
             if (y + pitch > bottom && y < h) place(p, y);
+            y += pitch;
+        }
+        for (int i = foes.isEmpty() ? 0 : -1; i < foes.size(); i++) {
+            if (y + pitch > bottom && y < h) foes(foes, i, y);
             y += pitch;
         }
         float x = GuideScene.MIDDLE * k + 134;
@@ -1182,6 +1194,42 @@ final class GuideView {
         if (left > 0 || full || p.found + p.hidden.found > 0 && later == 0 && lost(p) == 0) trail(p, x + 2, mid, end);
         else text(later > 0 ? later(p.later, p.hidden.later, false) : missed(p), x, mid, big(SMALL), DIM, false, -1, r - x);
         touch(0, y, w, y + pitch, () -> { opened = p.area; go(PLACE); });
+    }
+    /** The fewest places to go to for all enemies that were never beaten. */
+    private List<GuideLive.Stop> foes() {
+        List<GuideLive.Stop> to = new ArrayList<>();
+        if (now.live != null) for (GuideLive.Stop s : now.live.stops) if (s.place < 0 || place(s.place) != null) to.add(s);
+        return to;
+    }
+    private int foes(List<GuideLive.Stop> l) {
+        int n = 0;
+        for (GuideLive.Stop s : l) n += s.enemies;
+        return n;
+    }
+    /** One of these places, with a mark for each enemy; -1: how many there are in all. */
+    private void foes(List<GuideLive.Stop> l, int i, float y) {
+        float add = (pitch - 136) / 2, x = GuideScene.MIDDLE * sharp(4) + 130, mid = y + add + 92, r = w - L - arrowWide() - 27;
+        if (i < 0) {
+            int ahead = now.live.elsewhere;
+            artAt(GuideArt.FOE, 5, GuideScene.MIDDLE * sharp(4), y + pitch / 2);
+            text(many(R.plurals.guide_foes_open, foes(l)), x, y + add + 42, big(NAME), GOLD, true, -1, w - L - x);
+            text(ahead > 0 ? many(R.plurals.guide_foes_ahead, ahead) : context.getResources().getQuantityString(R.plurals.guide_foes_enough, l.size()), x, mid, big(SMALL), DIM, false, -1, w - L - x);
+            return;
+        }
+        GuideLive.Stop s = l.get(i);
+        if (s.place < 0 && (s.place & 1) != 0) artAt(GuideArt.SEA_FOE, 5, GuideScene.MIDDLE * sharp(4), y + pitch / 2);
+        text(s.place >= 0 ? place(s.place).name : say((s.place & 1) == 0 ? R.string.guide_outdoors : R.string.guide_at_sea), x, y + add + 42, big(NAME), INK, true, -1, w - L - x);
+        float end = r - text(thousands.format(s.enemies), r, mid, big(NUMBER), INK, true, 1, 200) - 14;
+        if (s.place == rare) text(many(R.plurals.guide_foes_rare, s.rare), x, mid, big(SMALL), DIM, false, -1, end - x);
+        else {
+            String art = s.place < 0 && (s.place & 1) != 0 ? GuideArt.SEA_FOE : GuideArt.FOE;
+            float each = Math.min(40, (end - x) / s.enemies);
+            int fits = each < 24 ? (int) ((end - x) / 24) : s.enemies;
+            for (int n = 0; n < fits; n++) art(art, 2, x + 2 + n * Math.max(24, each), mid - GuideArt.height(art) * sharp(2) / 2);
+        }
+        if (s.rare == 0) return;
+        head(w - L - 12, mid, s.place == rare ? -90 : 90, 13, 6, PALE);
+        touch(0, y, w, y + pitch, () -> rare = rare == s.place ? Integer.MIN_VALUE : s.place);
     }
     private String missed(Guide.Place p) { return many(p.lost > 0 ? R.plurals.guide_missed : R.plurals.guide_missed_hidden, lost(p)); }
     /** A gold square for each thing that was found, a small chest for each one that was not, and dots as far as the number. */
@@ -1436,7 +1484,7 @@ final class GuideView {
         List<List<String>> names = new ArrayList<>();
         float all = 16;
         for (Guide.Goal g : now.goals) {
-            names.add(wrap(g.text, big(BODY), true, in));
+            names.add(wrap(g.text, big(BODY), true, way(g) ? in - 40 : in));
             all += names.get(names.size() - 1).size() * step(big(BODY)) + step(big(SMALL)) + 26;
         }
         most = all > h - top ? all - h + top : 0;
@@ -1449,6 +1497,10 @@ final class GuideView {
             List<String> name = names.get(i);
             float high = name.size() * step(big(BODY)) + step(big(SMALL)) + 26;
             if (g.story && g.earned) part++;
+            if (way(g)) {
+                arrow(y + high / 2);
+                touch(0, y, w, y + high, () -> { goal = g.name; how = false; go(HOW); });
+            }
             if (i > 0) rule(L, y - 1, w - 2 * L, RULE);
             artAt(GuideArt.medal(g.story ? g.earned ? String.valueOf(part) : "?" : sign(g), g.earned), 3, 56, y + high / 2);
             lines(name, 106, y + 13, big(BODY), step(big(BODY)), INK, true, in);
@@ -1457,6 +1509,18 @@ final class GuideView {
         }
         rolled(top, h - 2);
         band(12, say(R.string.guide_achievements), many(R.plurals.guide_earned_all, earned()), 108, () -> go(GOALS));
+    }
+
+    private static boolean way(Guide.Goal g) { return g.way != null && g.name != null && !g.earned; }
+    /** How to get one that nothing else leads to: first a nudge, and the rest when it is asked for. */
+    private void how() {
+        Guide.Goal g = goal == null ? null : goal(now.goals, goal);
+        if (g == null || !way(g)) { go(LIST); list(); return; }
+        float k = sharp(8), y = h - 120, l = Math.max(244, w - L - 800), r = w - L;
+        scene(GuideScene.night(squares(w, k), squares(h, k), GuideArt.AWAKE, null, false), k, 0, h - squares(h, k) * k);
+        band(12, g.text, counts(g) ? howFar(g) : say(R.string.guide_not_yet), 108, () -> go(LIST));
+        slip(say(how ? R.string.guide_second : R.string.guide_first), how ? g.way.answer : g.way.first, 144 + (large ? 20 : 0), y, l, r, 1);
+        key(say(how ? R.string.guide_nudge_close : R.string.guide_tell_how), null, l, y, r, !how, false, () -> { if (how) go(LIST); else how = true; });
     }
 
     // ---- stuck, and the settings ----
@@ -1492,34 +1556,34 @@ final class GuideView {
         box(r - 100, gear, r, gear + 100, 12, KEY);
         artAt(GuideArt.GEAR.replace('k', '.'), 4, r - 50, gear + 50);
         touch(r - 100, gear, r, gear + 100, () -> go(SETTINGS));
-        float end = slim ? r : r - 116, top = slim ? 128 : 20, is, t0, size, step;
-        String t;
-        List<String> two;
-        if (asks == NOTHING) {
+        float end = slim ? r : r - 116, top = slim ? 128 : 20;
+        if (asks != NOTHING) slip(say(asks == NUDGE ? R.string.guide_first : R.string.guide_second), asks == NUDGE ? now.hint.first : now.hint.answer, top, y, l, r, unfolded());
+        else {
             boolean off = now.hint == null && level == COUNTS;
-            t = say(now.hint != null ? R.string.guide_want : off ? R.string.guide_nudges_off : R.string.guide_none_now);
-            size = big(BODY);
-            step = 54;
-            two = wrap(say(now.hint != null ? R.string.guide_want_help : off ? R.string.guide_nudges_off_help : R.string.guide_none_now_help), size, false, in);
-            is = 92 + two.size() * step;
-        } else {
-            t = say(asks == NUDGE ? R.string.guide_first : R.string.guide_second);
-            String says = asks == NUDGE ? now.hint.first : now.hint.answer;
-            float room = y - 20 - top - 96;
-            size = large ? 54 : 48;
-            while (size > LEAST && wrap(says, size, true, in).size() * (size + 12) > room) size -= 2;
-            step = size + 12;
-            two = wrap(says, size, true, in);
-            is = 100 + two.size() * step;
+            List<String> two = wrap(say(now.hint != null ? R.string.guide_want_help : off ? R.string.guide_nudges_off_help : R.string.guide_none_now_help), big(BODY), false, in);
+            slip(say(now.hint != null ? R.string.guide_want : off ? R.string.guide_nudges_off : R.string.guide_none_now), two, big(BODY), 54, false, 92 + two.size() * 54, top, y, l, r, unfolded());
         }
-        t0 = Math.max(top, Math.min(227, y - 20 - is));
-        float cut = Math.max(76, Math.round(is * unfolded()));
+        boolean down = film.at(GuideFilm.NUDGE) < 1 || film.at(GuideFilm.ANSWER) < 1 || film.at(GuideFilm.CLOSE) < 1, live = asks == asked && !down;
+        if (now.hint == null) return;
+        if (asks == NOTHING) key(say(R.string.guide_nudge), null, l, y, end, true, down, live ? () -> ask(NUDGE) : null);
+        else if (asks == NUDGE) key(say(R.string.guide_tell), say(R.string.guide_tell_help), l, y, end, false, down, live ? () -> ask(ANSWER) : null);
+        else key(say(R.string.guide_nudge_close), null, l, y, end, false, down, live ? () -> ask(NOTHING) : null);
+    }
+    /** What the owl says, in the largest letters with which all of it fits between top and the key at y. part: how far the slip is unfolded. */
+    private void slip(String title, String says, float top, float y, float l, float r, float part) {
+        float room = y - 20 - top - 96, in = r - l - 52, size = large ? 54 : 48;
+        while (size > LEAST && wrap(says, size, true, in).size() * (size + 12) > room) size -= 2;
+        List<String> two = wrap(says, size, true, in);
+        slip(title, two, size, size + 12, true, 100 + two.size() * (size + 12), top, y, l, r, part);
+    }
+    private void slip(String title, List<String> two, float size, float step, boolean bold, float is, float top, float y, float l, float r, float part) {
+        float t0 = Math.max(top, Math.min(227, y - 20 - is)), cut = Math.max(76, Math.round(is * part)), in = r - l - 52;
         boolean folds = cut < is;
         c.save();
         if (folds) c.clipRect(l, t0, r, t0 + cut);
         box(l, t0, r, t0 + is, 12, BOX);
-        text(t, l + 26, t0 + (asks == NOTHING ? 46 : 42), big(asks == NOTHING ? BIG : BODY), GOLD, true, -1, in);
-        lines(two, l + 26, t0 + (asks == NOTHING ? 78 : 76), size, step, INK, asks != NOTHING, in);
+        text(title, l + 26, t0 + (bold ? 42 : 46), big(bold ? BODY : BIG), GOLD, true, -1, in);
+        lines(two, l + 26, t0 + (bold ? 76 : 78), size, step, INK, bold, in);
         if (folds) {
             fill.setColor(OPENS);
             c.drawRect(l, t0 + cut - 8, r, t0 + cut - 4, fill);
@@ -1527,11 +1591,6 @@ final class GuideView {
             c.drawRect(l, t0 + cut - 4, r, t0 + cut, fill);
         }
         c.restore();
-        boolean down = film.at(GuideFilm.NUDGE) < 1 || film.at(GuideFilm.ANSWER) < 1 || film.at(GuideFilm.CLOSE) < 1, live = asks == asked && !down;
-        if (now.hint == null) return;
-        if (asks == NOTHING) key(say(R.string.guide_nudge), null, l, y, end, true, down, live ? () -> ask(NUDGE) : null);
-        else if (asks == NUDGE) key(say(R.string.guide_tell), say(R.string.guide_tell_help), l, y, end, false, down, live ? () -> ask(ANSWER) : null);
-        else key(say(R.string.guide_nudge_close), null, l, y, end, false, down, live ? () -> ask(NOTHING) : null);
     }
 
     private void settings() {

@@ -16,7 +16,7 @@ import java.util.function.Supplier;
  */
 final class GuideScene {
     /** By the number of its kind in the data, as in GuideArt.place. */
-    static final int TOWN = 1, CASTLE = 2, CAVE = 3, TOWER = 4, FALLS = 5, SHRINE = 6, SHIP = 7, FOREST = 8, ELVEN = 9, KEEP = 10;
+    static final int TOWN = 1, CASTLE = 2, CAVE = 3, TOWER = 4, FALLS = 5, SHRINE = 6, SHIP = 7, FOREST = 8, ELVEN = 9, KEEP = 10, OUTDOORS = 11;
     /** The sea is so many squares wide, and the middle of an island so far from its left side. */
     static final int SEA = 60, MIDDLE = 28;
     /** Where the gate is in its wall, and how far from its middle to its side. */
@@ -90,8 +90,9 @@ final class GuideScene {
             { P, 5, 4, IT, -13, 3, T, -22, 9, T, 13, 10, T, -19, 14, T, 8, 15 },
             { T, -21, 6, T, -16, 4, T, 8, 4, T, 13, 6, IT, -13, 1, T, -21, 13, T, 12, 13 },
             { H, -19, 8, P, 4, 5, IT, -13, 4, D, -20, 17, D, 12, 16 },
+            { P, -14, 3, H, 4, 6, T, -22, 9, T, 13, 10, T, -3, 12, T, -15, 15, T, 6, 16 },
     }, WET = { { H, 6, 7, IT, -13, 7, R, -19, 16, R, 12, 15, T, -22, 7, R, 3, 20 } };
-    private static final int[] SEED = { 83, 19, 23, 947, 61, 13, 59, 0, 29, 71, 37 }, WIDE = { 21, 21, 20, 23, 20, 21, 21, 0, 21, 21, 22 };
+    private static final int[] SEED = { 83, 19, 23, 947, 61, 13, 59, 0, 29, 71, 37, 43 }, WIDE = { 21, 21, 20, 23, 20, 21, 21, 0, 21, 21, 22, 21 };
     private static final int[] DEEP = { 0x182372, 0x151f69, 0x121a5f, 0x0f1654, 0x0c124a };
 
     /** An island for each row of a list, high squares apart; which: the kind of the place, and which one of its kind it is (null: only water there). */
@@ -337,17 +338,19 @@ final class GuideScene {
 
     private static final int[] SKY = { 0x121a5f, 0x182372, 0x1f2d86, 0x283b9b, 0x3047a8 }, WOODS = { 0x0f1654, 0x0f1654, 0x26357e, 0x1b2870, 0x3c50b0 };
     /** The owl on the signpost, under the moon, as it is drawn there, and what it dreams; null: nothing. */
-    static Bitmap night(int wide, int high, String owl, String dream) { return once("night " + wide + ' ' + high + owl + dream, () -> new GuideScene(wide, high).night(owl, dream)); }
-    private Bitmap night(String owl, String dream) {
+    static Bitmap night(int wide, int high, String owl, String dream) { return night(wide, high, owl, dream, true); }
+    /** moon: it is there, and stars at the top; under a heading of two lines they would stand behind the words. */
+    static Bitmap night(int wide, int high, String owl, String dream, boolean moon) { return once("night " + wide + ' ' + high + owl + dream + moon, () -> new GuideScene(wide, high).night(owl, dream, moon)); }
+    private Bitmap night(String owl, String dream, boolean moon) {
         int up = h - 102, mx = 17, my = 15 + up / 3, lx = 20, ly = 88;      // (a higher picture has more sky)
         for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
             int v = y - up;
-            double d = Math.hypot(x - mx, y - my), ridge = 75 - noise(x / 15.0, 1, 3) * 13 - noise(x / 5.0, 2, 5) * 3, hill = 88 - (x < 46 ? Math.sin((x + 6) / 40.0 * 3.14) * 5 : 0) - noise(x / 12.0, 4, 9) * 4;
+            double d = moon ? Math.hypot(x - mx, y - my) : 99, ridge = 75 - noise(x / 15.0, 1, 3) * 13 - noise(x / 5.0, 2, 5) * 3, hill = 88 - (x < 46 ? Math.sin((x + 6) / 40.0 * 3.14) * 5 : 0) - noise(x / 12.0, 4, 9) * 4;
             int c = SKY[(int) Math.min(4, Math.max(0, y / (78.0 + up) * 4.4 + dith(x, y) * 0.9 - 0.3))];
             if (d < 15 && (15 - d) / 9 > dith(x, y)) c = 0x2f429f;
-            if (v < 62 && hash(x, y, 21) > 0.986 && d > 12) c = hash(x, y, 22) > 0.5 ? 0xdce3fa : 0x7489d8;
+            if (v < 62 && hash(x, y, 21) > 0.986 && d > 12 && (moon || y > 19)) c = hash(x, y, 22) > 0.5 ? 0xdce3fa : 0x7489d8;
             if (d < 9) c = d > 7.6 || Math.hypot(x - mx + 3, y - my + 2) > 8 ? 0xdce3fa : 0xfff0be;
-            if (d < 9 && Math.hypot(x - mx - 3, y - my + 2) < 2.2 || Math.hypot(x - mx + 3, y - my - 3) < 1.6) c = 0xe0d3a4;
+            if (d < 9 && (Math.hypot(x - mx - 3, y - my + 2) < 2.2 || Math.hypot(x - mx + 3, y - my - 3) < 1.6)) c = 0xe0d3a4;
             if (v >= ridge) c = v < ridge + 1 ? 0x8296d6 : (v - ridge) / 16 < dith(x, y) * 0.55 ? 0x4a5fbc : 0x33459f;
             if (v >= hill) {
                 double l = 1 - Math.hypot((x - lx) * 0.7, (v - ly) * 1.2) / 17;
