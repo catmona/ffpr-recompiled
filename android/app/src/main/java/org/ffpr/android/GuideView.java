@@ -310,6 +310,10 @@ final class GuideView {
     /** How each place is drawn (GuideArt.place), by its area. */
     void looks(Map<Integer, Integer> byArea) { looks = byArea; changed++; }
     boolean ready() { return now.ready; }
+    /** Whether the hint has been opened. */
+    boolean told() { return told; }
+    /** Whether the page of the hint is open. */
+    boolean nudges() { return page == NUDGE; }
     boolean last() { return now.ready && now.last; }
     /** Whether the page about it is open: its window stands out. */
     boolean loud() { return page == BEFORE && (last() && film.at(GuideFilm.DOWN) >= 0 || film.at(GuideFilm.UP) < 2); }

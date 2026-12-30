@@ -105,4 +105,10 @@
     <string name="filter_tv">Old TV</string>
     <string name="filter_lcd">Handheld</string>
     <string name="extras_filter_tell">Old TV: fine lines and softer edges. Handheld: a fine grid. The picture stays as bright as it was. It is only for the game, not for the second screen.</string>
+    <string name="extras_part_second">Second screen</string>
+    <string name="extras_feel">Touch</string>
+    <string name="extras_feel_what">Sound and vibration.</string>
+    <string name="feel_vibration">Vibration</string>
+    <string name="feel_both">Sound and vibration</string>
+    <string name="extras_feel_tell">What you touch on the second screen answers, and so do a goal you reach, a place where nothing is left and a last chance. The sounds are the game\'s own, as loud as you set them there. The vibration needs a device that has it, and follows Android\'s setting for touch.</string>
 </resources>
