@@ -886,6 +886,10 @@ final class Guide {
             for (String one : all) n[k == ENEMY && sea.contains(Integer.parseInt(one.substring(1))) ? SEA : k]++;
         }
         for (Missing m : last) if (m.all == 0) n[TODO]++;
+        int all = 0, said = 0;
+        for (int k : n) all += k;
+        for (Line l : s.lines) if (l.last) said += l.count;
+        if (all != said) { n = new int[MIXED]; n[TODO] = said; }       // (one sentence for several things, or several for one: the number is that of the lines)
         return list(n, LINES);
     }
 }
