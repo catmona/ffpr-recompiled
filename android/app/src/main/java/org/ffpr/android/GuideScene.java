@@ -103,7 +103,9 @@ final class GuideScene {
     }
     private Bitmap sea(List<int[]> which, int row) {
         int[] land = new int[w * h];                        // (the number of its row and one more)
-        for (int n = 0; n < which.size(); n++) if (which.get(n) != null) island(land, n, which.get(n), n * row, (row - 34) / 2);
+        boolean[] may = new boolean[w * ROWS];
+        int[] todo = new int[w * ROWS];
+        for (int n = 0; n < which.size(); n++) if (which.get(n) != null) island(land, may, todo, n, which.get(n), n * row, (row - 34) / 2);
         double[] far = distance(land);
         for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
             if (land[y * w + x] > 0) continue;
@@ -116,7 +118,7 @@ final class GuideScene {
             if (f < 1.5) c = 0xc3cff2;
             if (Math.max((x - 46) / 14.0, (4 - y) / 5.0) <= dith(x, y)) dot(x, y, c);
         }
-        for (int n = 0; n < which.size(); n++) if (which.get(n) != null) ground(land, n, which.get(n), n * row);
+        for (int n = 0; n < which.size(); n++) if (which.get(n) != null) ground(land, n, which.get(n), n * row, (row - 34) / 2);
         for (int n = 0; n * 34 < h; n++) {                 // (waves here and there)
             put(GuideArt.WAVE, n % 2 == 0 ? 1 : 3, n * 34 + 30, "kd", new int[] { -1, 0x3a4fae });
             put(GuideArt.WAVE, n % 2 == 0 ? 40 : 43, n * 34 + 32, "kd", new int[] { -1, 0x3a4fae });
@@ -143,15 +145,16 @@ final class GuideScene {
     private static boolean wet(int[] i) { return i[0] == CAVE && i[1] % 2 == 1; }
     private static int[] stands(int[] i) { return wet(i) ? WET[0] : STANDS[kind(i[0])]; }
     private static int seed(int[] i) { return SEED[kind(i[0])] + (i[0] == CAVE ? -900 : 100) * i[1]; }
-    /** Its squares: those that hang together with the middle. */
-    private void island(int[] land, int n, int[] i, int top, int down) {
-        int cy = top + down + 18, seed = seed(i), all = 0;
+    /** An island is at most so many squares high, and its middle is so many below the first of them. */
+    private static final int ROWS = 25, ABOVE = 13;
+    private static int middle(int top, int down) { return top + down + 18; }
+    /** Its squares: those that hang together with the middle. may, todo: room to count in, the same for each island. */
+    private void island(int[] land, boolean[] may, int[] todo, int n, int[] i, int top, int down) {
+        int cy = middle(top, down), first = cy - ABOVE, seed = seed(i), all = 0;
         double rx = WIDE[kind(i[0])];
         if (rx == 0) return;
-        boolean[] may = new boolean[w * h];
-        for (int y = Math.max(0, cy - 13); y < Math.min(h, cy + 12); y++) for (int x = 0; x < w; x++)
-            may[y * w + x] = 1 - Math.hypot((x - MIDDLE) / rx, (y - cy) / 11.0) + (noise(x / 9.0, (y - top - down) / 6.0, seed) * 0.62 + noise(x / 4.0, (y - top - down) / 3.0, seed + 1) * 0.3 - 0.46) * 0.5 > 0.08;
-        int[] todo = new int[w * h];
+        for (int y = Math.max(0, first); y < Math.min(h, first + ROWS); y++) for (int x = 0; x < w; x++)
+            may[(y - first) * w + x] = 1 - Math.hypot((x - MIDDLE) / rx, (y - cy) / 11.0) + (noise(x / 9.0, (y - top - down) / 6.0, seed) * 0.62 + noise(x / 4.0, (y - top - down) / 3.0, seed + 1) * 0.3 - 0.46) * 0.5 > 0.08;
         if (cy >= h) return;
         todo[all++] = cy * w + MIDDLE;
         land[cy * w + MIDDLE] = n + 1;
@@ -159,16 +162,16 @@ final class GuideScene {
             int q = todo[--all], x = q % w, y = q / w;
             for (int k = 0; k < 4; k++) {
                 int a = x + (k == 0 ? 1 : k == 1 ? -1 : 0), b = y + (k == 2 ? 1 : k == 3 ? -1 : 0), to = b * w + a;
-                if (a < 0 || b < 0 || a >= w || b >= h || !may[to] || land[to] == n + 1) continue;
+                if (a < 0 || b < 0 || a >= w || b >= h || b < first || b >= first + ROWS || !may[to - first * w] || land[to] == n + 1) continue;
                 land[to] = n + 1;
                 todo[all++] = to;
             }
         }
     }
-    private void ground(int[] land, int n, int[] i, int top) {
+    private void ground(int[] land, int n, int[] i, int top, int down) {
         int[] g = wet(i) ? MARSH : GRASS;
-        int seed = seed(i);
-        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
+        int seed = seed(i), first = middle(top, down) - ABOVE;
+        for (int y = Math.max(0, first); y < Math.min(h, first + ROWS); y++) for (int x = 0; x < w; x++) {
             if (land[y * w + x] != n + 1) continue;
             double t = noise(x / 8.0, (y - top) / 6.0, seed + 9) + (dith(x, y) - 0.5) * 0.3;
             boolean under = in(land, x, y + 1, n);

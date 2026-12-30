@@ -1,5 +1,6 @@
 package org.ffpr.android;
 
+import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
@@ -143,10 +144,11 @@ final class GuideView {
             return false;
         }
         Guide.Screen before = now;
-        int fresh = fresh();
+        boolean counts = g.ready && seen && paged;      // (when the guide goes because its page is at fault, nothing is counted on that page once more)
+        int fresh = counts ? fresh() : 0;
         take(g);
         if (what == GuideFilm.NONE) {
-            if (seen && paged && film.may() && before.load == g.load && fresh() > fresh) film.begin(GuideFilm.NEW, 0);
+            if (counts && film.may() && before.load == g.load && fresh() > fresh) film.begin(GuideFilm.NEW, 0);
             return false;
         }
         was = before;
@@ -391,12 +393,13 @@ final class GuideView {
         scroller.fling(0, (int) scroll, 0, (int) (-v / s), 0, 0, 0, (int) most);
         if (page == BEHIND) rest(scroller.getFinalY(), 450);
     }
-    /** The finger has gone: the list of places comes to rest where none is cut. */
-    void settle() { if (page == BEHIND && most > 0 && scroller.isFinished()) rest(scroll, 220); }
+    /** The finger has gone: the list of places comes to rest where none is cut, at once when the player wants nothing to move. */
+    void settle() { if (page == BEHIND && most > 0 && scroller.isFinished()) rest(scroll, ValueAnimator.areAnimatorsEnabled() ? 220 : 0); }
     private void rest(float near, int ms) {
         int from = Math.round(scroll), to = Math.round(Math.min(most, Math.round(near / pitch) * pitch));
         scroller.forceFinished(true);
-        if (to != from) scroller.startScroll(0, from, 0, to - from, ms);
+        if (ms == 0) { scroll = to; changed++; }
+        else if (to != from) scroller.startScroll(0, from, 0, to - from, ms);
         listener.redraw();
     }
 
