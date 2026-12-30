@@ -464,22 +464,21 @@ final class Guide {
     /** What was shut at a place where the party has been, since this save was loaded; and what of it the player has gone back for. */
     private final Set<Integer> wereShut = new HashSet<>();
     private int freshOf = -1, freshAt = -1;
-    private void fresh(Screen s) {
+    private void fresh(Screen s, Set<Integer> gone) {
         if (s.load != freshOf) { wereShut.clear(); freshOf = s.load; }
         Map<Integer, Place> been = new HashMap<>();
         for (Place p : s.back) been.put(p.area, p);
-        boolean back = false;
+        boolean came = freshAt != area;
         for (Chest c : chests) {
             Place p = been.get(c.area);
             if (p == null) continue;
             if (shut(c.flag)) { if (!has('t', c.flag)) wereShut.add(c.flag); continue; }
             if (!wereShut.contains(c.flag) || has('t', c.flag) || !open(c.flag)) continue;
+            if (gone.contains(c.flag)) continue;
+            if (came && p.here) { wereShut.remove(c.flag); continue; }
             p.fresh.add(c.flag);
-            back |= p.here && freshAt != area;
         }
         freshAt = area;
-        if (!back) return;
-        for (Place p : s.back) { wereShut.removeAll(p.fresh); p.fresh.clear(); }
     }
     /** In its time and at its place, whether or not something is missing. */
     private boolean near(Warning w) {
@@ -623,7 +622,7 @@ final class Guide {
         Set<Integer> gone = new HashSet<>();
         for (Warning w : warnings) for (Part p : w.parts) if (p.store == 't' && lost(w, p)) for (int id : p.ids) if (!has('t', id)) gone.add(id);
         places(s, o, gone, soon, level);
-        fresh(s);
+        fresh(s, gone);
         for (Line l : s.lines) if (!l.ahead) where(l, all.get(l), s, o.getJSONObject("areas"));
         s.lastHere = s.last;
         for (Line l : s.lines) {

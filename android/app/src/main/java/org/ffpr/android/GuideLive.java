@@ -121,6 +121,7 @@ final class GuideLive {
                 b.and(left);
                 if (b.cardinality() > most) { most = b.cardinality(); best = p; }
             }
+            if (best < 0) break;                            // (the others of a list that is not the shortest add nobody)
             BitSet got = (BitSet) who[best].clone();
             got.and(left);
             left.andNot(got);
@@ -145,7 +146,7 @@ final class GuideLive {
         return null;
     }
 
-    /** After so many tries the best answer that is known stands. The tables of the six games need far fewer. */
+    /** After so many tries the best answer that is known stands: everybody is in it, only not always in the fewest places. The tables of the six games need far fewer. */
     private static final int TRIES = 20_000;
     private int tries;
     private List<Integer> best;
@@ -153,17 +154,34 @@ final class GuideLive {
     private List<Integer> fewest(BitSet[] who, int all) {
         BitSet left = new BitSet();
         left.set(0, all);
-        best = null;
+        best = greedy(who, all);
         tries = 0;
         search(who, left, new ArrayList<>());
         return best;
     }
+    /** Each time the place with the most: everybody is in it, but it is not always the shortest list. */
+    private static List<Integer> greedy(BitSet[] who, int all) {
+        List<Integer> to = new ArrayList<>();
+        BitSet left = new BitSet();
+        left.set(0, all);
+        while (!left.isEmpty()) {
+            int best = -1, top = 0;
+            for (int p = 0; p < who.length; p++) {
+                BitSet b = (BitSet) who[p].clone();
+                b.and(left);
+                if (b.cardinality() > top) { top = b.cardinality(); best = p; }
+            }
+            left.andNot(who[best]);
+            to.add(best);
+        }
+        return to;
+    }
     private void search(BitSet[] who, BitSet left, List<Integer> taken) {
         if (left.isEmpty()) {
-            if (best == null || taken.size() < best.size()) best = new ArrayList<>(taken);
+            if (taken.size() < best.size()) best = new ArrayList<>(taken);
             return;
         }
-        if (best != null && (++tries > TRIES || taken.size() + 1 >= best.size())) return;
+        if (++tries > TRIES || taken.size() + 1 >= best.size()) return;
         int most = 0, hard = -1, few = Integer.MAX_VALUE;
         for (int i = left.nextSetBit(0); i >= 0; i = left.nextSetBit(i + 1)) {      // (who lives in the fewest places decides first)
             int n = 0;
@@ -179,7 +197,7 @@ final class GuideLive {
             most = Math.max(most, worth[p]);
             order[p] = p;
         }
-        if (best != null && taken.size() + (left.cardinality() + most - 1) / most >= best.size()) return;
+        if (taken.size() + (left.cardinality() + most - 1) / most >= best.size()) return;
         Arrays.sort(order, (a, b) -> worth[b] - worth[a]);
         for (int p : order) {
             if (!who[p].get(hard)) continue;
