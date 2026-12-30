@@ -26,8 +26,10 @@ final class Guide {
 
     /** text: the short sentence; more: the quiet second line, may be null; all = 0 if unknown; of: how many are left of each kind; id: the same for as long as it is the same warning; keep: it says more than its number;
      *  here: everything that it misses is in the place where the party is; whole: and they are all that is left there, so that the count of the place says it already;
-     *  away: it is about another place, whose name stands before it. */
-    static final class Line { String id; int kind; String text, more; int left, all; final int[] of = new int[MIXED]; boolean last, keep, here, whole, away; }
+     *  away: it is about another place, whose name stands before it. cost: what it means to miss what is left of it, and costs says it in a sentence. MENDED: another save can
+     *  still make up for it; LOST: an achievement is lost in this save; 0 and null: no achievement hangs on it, or the data does not say. */
+    static final class Line { String id; int kind; String text, more, costs; int left, all, cost; final int[] of = new int[MIXED]; boolean last, keep, here, whole, away; }
+    static final int MENDED = 1, LOST = 2;
     /** Of a chest that is left: the middle of it, in pixels of the game's map from its upper left corner. */
     static final class Spot { int flag, map; float x, y; }
     /**
@@ -47,8 +49,9 @@ final class Guide {
     /** What the number of a goal is: so many up to now, as far as it is at this moment, chests found, entries filled in; HERE: only since
      *  the player plays in this app, because the game keeps this number on Steam and not in its saves. */
     static final int SO_FAR = 0, LEVEL = 1, CHESTS = 2, BESTIARY = 3, HERE = 4;
-    /** goal = 0: there is nothing to count, or the total stays hidden. kind: SO_FAR and so on. */
-    static final class Goal { String text; int kind, now, goal; boolean story, earned; }
+    /** goal = 0: there is nothing to count, or the total stays hidden. kind: SO_FAR and so on. way: how to get it, for who asks; null:
+     *  the data has none, it makes no sense yet, it is earned, or only counts are wanted. */
+    static final class Goal { String text; int kind, now, goal; boolean story, earned; Hint way; private final List<String> names = new ArrayList<>(); }
     /** What the app has to say of the goals that our data has no words for: null if it does not know one either. */
     interface Words { String of(String name, int type, int goal, boolean earned); }
 
@@ -123,7 +126,7 @@ final class Guide {
     private static final class Card { String key; int[] from, to; boolean optional, branch; }
     private static final class Need { char store; int[] any; }
     /** Some of what a warning is about. when: it only counts once these flags are on; late: its own end; calm: that is far away; ahead: also what cannot be reached yet. */
-    private static final class Part { char store; int kind; int[] ids, when, late; boolean calm, ahead; }
+    private static final class Part { char store; int kind; int[] ids, when, late; int cost; boolean calm, ahead; }
     private static final class Warning {
         String id, text, one, more, within;
         int priority;
@@ -133,7 +136,7 @@ final class Guide {
         List<Need> needs;
     }
     /** What is still missing of a warning, kind by kind: the numbers of the things with the letter of where they are kept. */
-    private static final class Missing { final List<Set<String>> of = new ArrayList<>(), urgent = new ArrayList<>(); final Set<Integer> soon = new HashSet<>(); int left, all; boolean single; }
+    private static final class Missing { final List<Set<String>> of = new ArrayList<>(), urgent = new ArrayList<>(); final Set<Integer> soon = new HashSet<>(); int left, all, cost, far; boolean single; }
     private static final class Nudge { List<Need> from, until, hide; int[] areas, at; boolean optional; Hint says; }
     private static final class Chest { int flag, area, map = -1; float x, y; boolean hidden; }
     private static final class Site { int area, look, closed = -1; int[] visited; String title; }
@@ -144,6 +147,8 @@ final class Guide {
     private final List<Card> cards = new ArrayList<>();
     private final List<Warning> warnings = new ArrayList<>();
     private final List<Nudge> nudges = new ArrayList<>();
+    /** How to get what no warning and no hint leads to, by the name of the goal; of several the last that makes sense already. */
+    private final Map<String, List<Nudge>> known = new HashMap<>();
     private final List<Chest> chests = new ArrayList<>();
     private final List<Site> sites = new ArrayList<>();
     /** For the chests that are not open to the party at all times: the ways to them. Each has the flags of the story that are all on once it is
@@ -198,10 +203,16 @@ final class Guide {
             n.areas = numbers(h, "areas");
             n.at = numbers(h, "at");
             n.optional = h.optBoolean("optional");
-            n.says = new Hint();
-            n.says.first = t.getString("first");
-            n.says.answer = t.getString("answer");
+            n.says = says(t);
             nudges.add(n);
+        }
+        a = rows(o, "ways");
+        for (int i = 0; i < a.length(); i++) {
+            JSONObject h = a.getJSONObject(i);
+            Nudge n = new Nudge();
+            n.from = needs(h, "from");
+            n.says = says(h.getJSONObject(h.has(language) ? language : "en"));
+            known.computeIfAbsent(h.getString("goal"), k -> new ArrayList<>()).add(n);
         }
         for (String key : new String[] { "chests", "hidden" }) {
             a = rows(o, key);
@@ -251,6 +262,12 @@ final class Guide {
         JSONArray a = o.optJSONArray(key);
         return a == null ? new JSONArray() : a;
     }
+    private static Hint says(JSONObject t) throws JSONException {
+        Hint h = new Hint();
+        h.first = t.getString("first");
+        h.answer = t.getString("answer");
+        return h;
+    }
     private static Warning warning(JSONObject o, String language) throws JSONException {
         Warning w = new Warning();
         w.id = o.getString("id");
@@ -284,6 +301,7 @@ final class Guide {
         p.ids = numbers(o, "ids");
         p.when = numbers(o, "if");
         p.late = late;
+        p.cost = o.optInt("cost");
         p.calm = o.optBoolean("calm");
         p.ahead = o.optBoolean("ahead");
         return p;
@@ -377,6 +395,8 @@ final class Guide {
                 if (p.ahead && p.store == 't' && !open(id)) m.soon.add(id);
                 if (!m.of.get(p.kind).add(p.store + "" + id)) continue;
                 m.left++;
+                int cost = p.store == 't' && id >= STORY ? 0 : p.cost;       // (those are on the game's map, but in no goal)
+                if (p.calm) m.far = Math.max(m.far, cost); else m.cost = Math.max(m.cost, cost);
                 if (!p.calm) m.urgent.get(p.kind).add(p.store + "" + id);
             }
         }
@@ -432,6 +452,7 @@ final class Guide {
         Set<String> have = new HashSet<>();
         int part = 0;
         boolean hidden = false;
+        List<String> hides = new ArrayList<>();
         for (String l : kept.split("\n")) {                   // goal <name> <type> <goal> <now> <when> <how>
             String[] w = l.trim().split(" ");
             if (w.length < 6 || w.length > 7 || !w[0].equals("goal")) continue;
@@ -440,12 +461,12 @@ final class Guide {
             if (n[2] > 0) have.add(w[1] + ' ' + w[3]);
             if (own && !w[1].startsWith("scenario_")) { String t = words(texts, words, w[1], n); if (t != null) fresh.add(t); }
             if (!w[1].startsWith("scenario_")) { all.computeIfAbsent(w[1], k -> new ArrayList<>()).add(n); continue; }
-            if (n[2] == 0) { hidden = true; continue; }
+            if (n[2] == 0) { hidden = true; hides.add(w[1]); continue; }
             String text = count(say.getString("story"), ++part);
-            to.add(goal(text, 0, 0, true, true));           // (a gap would tell what is missing)
+            to.add(goal(text, 0, 0, true, true, Collections.emptyList()));           // (a gap would tell what is missing)
             if (own) fresh.add(text);
         }
-        if (hidden) to.add(goal(say.getString("hidden"), 0, 0, true, false));      // only one: how many are left would tell how long the story is
+        if (hidden) to.add(goal(say.getString("hidden"), 0, 0, true, false, hides));      // only one: how many are left would tell how long the story is
         List<Goal> counted = new ArrayList<>();
         for (Map.Entry<String, List<long[]>> e : all.entrySet()) {
             List<long[]> l = e.getValue();
@@ -455,7 +476,7 @@ final class Guide {
             if (!total) for (int i = l.size() - 1; i >= 0; i--) if (l.get(i)[2] == 0) next = l.get(i);
             String text = words(texts, words, e.getKey(), next);
             if (text == null) continue;
-            Goal g = goal(text, (int) Math.max(0, next[1]), next[0] > 1 ? (int) next[0] : 0, false, next[2] != 0);
+            Goal g = goal(text, (int) Math.max(0, next[1]), next[0] > 1 ? (int) next[0] : 0, false, next[2] != 0, Collections.singletonList(e.getKey()));
             if (g.goal == 0) g.now = 0;
             g.kind = e.getKey().equals("treasure_box") ? CHESTS : e.getKey().equals("picture_book") ? BESTIARY
                     : e.getKey().startsWith("level_") || e.getKey().endsWith("_skill_master") ? LEVEL : (next[3] == 2 || next[3] == 3) && !account ? HERE : SO_FAR;
@@ -472,8 +493,9 @@ final class Guide {
         JSONArray oneMany = texts.optJSONArray(name);
         return oneMany != null ? count(oneMany, (int) n[0]) : texts.has(name) ? count(texts.getString(name), (int) n[0]) : words == null ? null : words.of(name, (int) n[3], (int) n[0], n[2] != 0);
     }
-    private static Goal goal(String text, int now, int goal, boolean story, boolean earned) {
+    private static Goal goal(String text, int now, int goal, boolean story, boolean earned, List<String> names) {
         Goal g = new Goal();
+        g.names.addAll(names);
         g.text = text;
         g.now = now;
         g.goal = goal;
@@ -536,8 +558,9 @@ final class Guide {
 
         if (level > COUNTS) hints(s, o.getJSONObject("areas"));
         for (Goal g : goals) {
-            Goal shown = goal(g.text, g.now, level < EVERYTHING && (g.kind == CHESTS || g.kind == BESTIARY) ? 0 : g.goal, g.story, g.earned);
+            Goal shown = goal(g.text, g.now, level < EVERYTHING && (g.kind == CHESTS || g.kind == BESTIARY) ? 0 : g.goal, g.story, g.earned, g.names);
             shown.kind = g.kind;
+            if (level > COUNTS && !g.earned) for (String name : g.names) if (shown.way == null) shown.way = way(name);
             s.goals.add(shown);
         }
         if (s.last) s.lastOf = lastOf(last);
@@ -546,6 +569,13 @@ final class Guide {
         else if (s.left > 0) s.strip = count(say.getJSONArray("here"), s.left);
         else if (s.hiddenLeft > 0) s.strip = count(say.getJSONArray("hidden_here"), s.hiddenLeft);
         return s;
+    }
+
+    private Hint way(String goal) {
+        Hint last = null;
+        List<Nudge> all = known.get(goal);
+        if (all != null) for (Nudge n : all) if (met(n.from)) last = n.says;
+        return last;
     }
 
     /** The parts that have begun and have not ended. Between two of them, still the one before. */
@@ -627,6 +657,11 @@ final class Guide {
         for (Chest c : chests) if (c.area == area) finds.remove("t" + c.flag);
         l.here &= finds.isEmpty();
         l.more = w.more;
+        JSONArray costs = say.optJSONArray("cost");
+        boolean hurries = false;
+        for (Set<String> u : m.urgent) hurries |= !u.isEmpty();
+        l.cost = costs == null ? 0 : hurries ? m.cost : m.far;
+        if (l.cost > 0) l.costs = costs.getString(l.cost - 1);
         return l;
     }
     /** The sentence with its numbers: {n} all that is left or, beside {m} enemies and {p} places, only the finds. Behind a colon ("chests {n}, enemies {m}.") what is at 0 is left out. */
