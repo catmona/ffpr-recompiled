@@ -59,6 +59,7 @@ Four tiles stay at the left, and the one that you touch opens beside them:
 - **Stuck?**: a nudge first, and the answer only if you ask again. Side trips have theirs too, where they can be done.
 - **It moves with you**: a chest that you open becomes a dot, the gate comes down when a last chance is near, and a goal that you reach gets its
   moment. If Android's animations are off, nothing moves.
+- **A look for each game**: a season, a light and a sea of its own, with its own chests, coins and owl. It says nothing about the story.
 - **No spoilers**: it names nothing that you have not met, unless you ask for it. Three levels say how much it shows: **Counts only**,
   **Hints** and **Everything**.
 

@@ -62,6 +62,7 @@ A la izquierda hay siempre cuatro cuadros, y el que tocas se abre al lado:
 - **¿Y ahora?**: primero una pista, y la respuesta solo si vuelves a preguntar. También para los desvíos, donde se pueden hacer.
 - **Se mueve contigo**: un cofre que abres pasa a ser un punto, la reja baja cuando se acerca una última oportunidad, y una meta que alcanzas tiene
   su momento. Si las animaciones de Android están quitadas, no se mueve nada.
+- **Un aspecto para cada juego**: su propia estación, su luz y su mar, con sus cofres, sus monedas y su búho. No dice nada de la historia.
 - **Sin destripes**: no nombra nada que no hayas conocido, salvo que se lo pidas. Tres niveles deciden cuánto enseña:
   **Solo números**, **Pistas** y **Todo**.
 
