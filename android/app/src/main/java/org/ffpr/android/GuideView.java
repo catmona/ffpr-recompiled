@@ -1142,7 +1142,7 @@ final class GuideView {
         boolean over = false;
         for (Row r : l.subList(0, Math.min(shown, l.size()))) {
             if (r.heading) {
-                if (cuts(y + 36, big(SMALL)) && y > top) { y += r.high; continue; }
+                if ((cuts(y + 36, big(SMALL)) || cuts(y + r.high + 44, big(BODY))) && y > top) { y += r.high; continue; }      // (nor alone, without the row that it is for)
                 if (y > top - scroll) rule(L, y - 1, w - 2 * L, RULE);
                 text(r.text, L, y + 36, big(SMALL), PALE, true, -1, w - 2 * L);
                 y += r.high;
@@ -1374,7 +1374,7 @@ final class GuideView {
     private float name(String t, float x, float y, int color, float max) {
         if (wide(t, LEAST, true) <= max) return text(t, x, y, big(NAME), color, true, -1, max);
         List<String> two = wrap(t, LEAST, true, max);
-        lines(two, x, y + 2 - two.size() * 19, LEAST, 38, color, true, max);
+        lines(two, x, y - two.size() * 18, LEAST, 36, color, true, max);
         return max;
     }
     /** Whether so much of the row at y is to be seen that a finger can mean it. */
@@ -1797,10 +1797,19 @@ final class GuideView {
     }
     /** What the owl says, in the largest letters with which all of it fits between top and the key at y. part: how far the slip is unfolded. */
     private void slip(String title, String says, float top, float y, float l, float r, float part) {
-        float room = y - 20 - top - 96, in = r - l - 52, size = BIG;
-        while (size > LEAST && wrap(says, size, true, in).size() * (size + 12) > room) size = less(size);
-        List<String> two = wrap(says, size, true, in);
-        slip(title, two, size, size + 12, true, 100 + two.size() * (size + 12), top, y, l, r, part);
+        float room = y - 20 - top - 96, size = fits(says, room, r - l - 52);
+        if (size < 0) size = fits(says, room, r - (l = L) - 52);          // (then it is as wide as the page)
+        List<String> two = wrap(says, size = Math.max(LEAST, size), true, r - l - 52);
+        float step = two.size() * (size + 12) > room ? step(size) : size + 12;
+        slip(title, two, size, step, true, 100 + two.size() * step, top, y, l, r, part);
+    }
+    /** The largest letters in which this has room; the smallest ones may have their lines closer together. -1: it has none. */
+    private float fits(String says, float room, float in) {
+        for (float size = BIG; size >= LEAST; size = less(size)) {
+            if (wrap(says, size, true, in).size() * (size > LEAST ? size + 12 : step(size)) <= room) return size;
+            if (size == LEAST) break;
+        }
+        return -1;
     }
     private void slip(String title, List<String> two, float size, float step, boolean bold, float is, float top, float y, float l, float r, float part) {
         float t0 = Math.max(top, Math.min(227, y - 20 - is)), cut = Math.max(76, Math.round(is * part)), in = r - l - 52;
