@@ -15,9 +15,9 @@ import java.util.Objects;
 import java.util.Set;
 
 /**
- * The movements of the guide, in steps as the games have them. Something was found: first the drawings of what was there change (a chest opens, a line is ticked
- * off, a mark on the map closes), then the page says it the new way and the numbers turn. What moves is noted when a page is drawn and then drawn over it, so
- * that the page itself is not laid out in every frame, and nothing is made in one.
+ * The movements of the guide on the map and in the line under it, in steps as the games have them; those of its page are in GuideFilm. Something was found: first the
+ * drawings of what was there change (a chest opens, a mark on the map closes), then the line says it the new way and the numbers turn. What moves is noted when the
+ * line is drawn and then drawn over it, so that it is not laid out in every frame, and nothing is made in one.
  */
 final class GuideMoves {
     /** In thousandths of a second: a step of a drawing, a step of a number, and how long a number stays gold. */
@@ -27,8 +27,9 @@ final class GuideMoves {
     private static final int ONE_BY_ONE = 4;
     static final int CHEST = 0, HIDDEN = 1;
 
-    private static final String LIT = GuideArt.OPENED.replace('n', 'L').replace('t', 'n').replace('M', 'B'), AJAR = ajar(1), WIDE = ajar(2),
-            FLARE = GuideArt.GLINT.replace('L', 'w').replace('G', 'L');
+    private static final String LIT = GuideArt.OPENED.replace('n', 'L').replace('t', 'n').replace('M', 'B'), AJAR = ajar(1), WIDE = ajar(2);
+    /** A hidden thing at the moment when it is taken. */
+    static final String FLARE = GuideArt.GLINT.replace('L', 'w').replace('G', 'L');
     static final String GLEAM = """
             ...k...
             ..kLk..
@@ -50,11 +51,10 @@ final class GuideMoves {
 
     private long since;
     private int length;
-    private boolean turned, turns, lists;           // turns: the next page is laid out another way; lists: only in its list
+    private boolean turned, turns;                  // turns: the next line is laid out another way
     /** How many chests and hidden things of this place were found at this moment. */
     final int[] taken = new int[2];
-    /** The lines that are done, and the things on the maps that are taken: the page that is still shown has them. */
-    private final Set<String> done = new HashSet<>();
+    /** The things on the maps that are taken: the map that is still shown has them. */
     private final List<Guide.Spot> gone = new ArrayList<>();
 
     private boolean off;
@@ -73,20 +73,15 @@ final class GuideMoves {
         if (!ValueAnimator.areAnimatorsEnabled() || !was.ready || !now.ready || was.load != now.load || was.area != now.area) return false;
         int chests = now.found - was.found, hidden = now.hiddenFound - was.hiddenFound;
         if (chests < 0 || hidden < 0 || was.all != now.all || was.hiddenAll != now.hiddenAll) return false;
-        Set<String> still = new HashSet<>();
-        for (Guide.Line l : now.lines) still.add(l.id);
-        done.clear();
-        for (Guide.Line l : was.lines) if (l.id != null && !still.contains(l.id) && now.done.contains(l.id)) done.add(l.id);
         if (chests + hidden == 0) return false;
         taken[CHEST] = chests;
         taken[HIDDEN] = hidden;
         gone.clear();
         missing(was.spots, now.spots, now);
         missing(was.hiddenSpots, now.hiddenSpots, now);
-        lists = (was.left > 0) == (now.left > 0) && (was.hiddenLeft > 0) == (now.hiddenLeft > 0) && was.last == now.last;
-        turns = !lists || !still.equals(ids(was));
+        turns = (was.left > 0) != (now.left > 0) || (was.hiddenLeft > 0) != (now.hiddenLeft > 0) || was.last != now.last || !ids(now).equals(ids(was));
         since = Motion.now();
-        length = MARK + BEAT * (Math.min(ONE_BY_ONE, Math.max(chests + hidden, done.size())) - 1);
+        length = MARK + BEAT * (Math.min(ONE_BY_ONE, chests + hidden) - 1);
         turned = false;
         said.clear();
         return true;
@@ -108,7 +103,6 @@ final class GuideMoves {
         since = 0;
         turned = false;
         taken[CHEST] = taken[HIDDEN] = 0;
-        done.clear();
         gone.clear();
         said.clear();
         page.all = last.all = 0;
@@ -121,50 +115,35 @@ final class GuideMoves {
     /** The page says it the new way from here on. */
     void turn() {
         turned = true;
-        from = to = 0;
         Page p = last;
         last = page;
         page = p;
         page.all = 0;
         taken[CHEST] = taken[HIDDEN] = 0;
         gone.clear();
-        done.clear();
     }
     boolean over() { return at() >= length + REEL + GLOW; }
     /** How far down the new page has come over the one before; 1: nothing but numbers is another there, and they turn by themselves. */
     float come() { return since == 0 || !turned || !turns ? 1 : Math.min(DOWN, (at() - length) / TURN + 1) / (float) DOWN; }
     private static final int DOWN = 5;
-    /** The list of the page that is being drawn is so high there. */
-    void list(float top, float bottom) {
-        if (!turned) return;
-        from = page.oy + top * page.s;
-        to = page.oy + bottom * page.s;
-    }
-    private float from, to;
-    /** Where the new page ends and the one before begins, between these two when it is all of the page; between two rows of pixels, so that what is the same on both stays as it is. */
-    float edge(float top, float bottom) {
-        boolean part = lists && to > from;
-        return Math.round((part ? from : top) + ((part ? to - from : bottom - top) * come()));
-    }
+    /** Where the new line ends and the one before begins, between these two; between two rows of pixels, so that what is the same on both stays as it is. */
+    float edge(float top, float bottom) { return Math.round(top + (bottom - top) * come()); }
 
-    boolean isDone(String id) { return marking() && id != null && done.contains(id); }
     /** Its number among those that are taken; -1: it is still there. */
     int isGone(Guide.Spot s) { return marking() ? gone.indexOf(s) : -1; }
 
     // ---- what moves on the page that was drawn last ----
 
-    private static final int OPENS = 0, TICKS = 1, STRIKES = 2, TURNS = 3;
-    private static final class Mover { int what, order, color; float ox, oy, s, clip, x, y, k, size, high, wide, wasWide, base; boolean hides, stays, bold; String art, was, now; }
-    private static final class Page { final List<Mover> movers = new ArrayList<>(); int all; float ox, oy, s = 1, clip; }
+    private static final int OPENS = 0, TURNS = 1;
+    private static final class Mover { int what, order, color; float ox, oy, s, x, y, k, size, high, wide, wasWide, base; boolean hides, stays, bold; String art, was, now; }
+    private static final class Page { final List<Mover> movers = new ArrayList<>(); int all; float ox, oy, s = 1; }
     private Page page = new Page(), last = new Page();
 
     void page(float ox, float oy, float s) {
         page.ox = ox;
         page.oy = oy;
         page.s = s;
-        page.clip = 0;
     }
-    void clip(float top) { page.clip = top; }
     void clear() { page.all = 0; }
     private Mover next(int what, int order) {
         if (page.all == page.movers.size()) page.movers.add(new Mover());
@@ -173,7 +152,6 @@ final class GuideMoves {
         m.ox = page.ox;
         m.oy = page.oy;
         m.s = page.s;
-        m.clip = page.clip;
         m.order = Math.min(order, ONE_BY_ONE - 1);
         return m;
     }
@@ -185,19 +163,6 @@ final class GuideMoves {
         m.x = x;
         m.y = y;
         m.stays = stays;
-    }
-    void ticks(String art, int order, float k, float x, float y) {
-        Mover m = next(TICKS, order);
-        m.art = art;
-        m.k = k;
-        m.x = x;
-        m.y = y;
-    }
-    void strikes(int order, float x, float y, float wide) {
-        Mover m = next(STRIKES, order);
-        m.x = x;
-        m.y = y;
-        m.wide = wide;
     }
 
     /** Where the words with numbers in them stood on the page before, in its measure but from the corner of the screen. */
@@ -291,15 +256,9 @@ final class GuideMoves {
             c.save();
             c.translate(m.ox, m.oy);
             c.scale(m.s, m.s);
-            if (m.clip > 0) c.clipRect(-10, m.clip, 9999, 9999);
             int beat = Math.max(0, at / BEAT - m.order);
             switch (m.what) {
             case OPENS: opening(c, m.hides, beat, m.k, m.x, m.y, m.stays); break;
-            case TICKS: ticking(c, m, beat); break;
-            case STRIKES:
-                fill.setColor(DeckView.GOLD);
-                c.drawRect(m.x, m.y - 2, m.x + m.wide * Math.min(4, beat) / 4, m.y + 2, fill);
-                break;
             default: turning(c, m, (at - length) / TURN, at - length >= REEL + GLOW);
             }
             c.restore();
@@ -320,12 +279,6 @@ final class GuideMoves {
         if (beat >= 3 && beat < 6) gleam(c, k, x + 8 * k, y + (5 - 2 * beat + 4) * k);
     }
     private static void gleam(Canvas c, float k, float x, float y) { GuideArt.draw(c, GLEAM, k, x - 3.5f * k, y - 3.5f * k, 1); }
-    private static void ticking(Canvas c, Mover m, int beat) {
-        if (beat < 2) GuideArt.draw(c, m.art, m.k, m.x, m.y, 1);
-        if (beat < 1) return;
-        float k = m.k * (beat == 1 ? 0.6f : beat == 2 ? 1.4f : 1), w = GuideArt.width(GuideArt.CHECK) * k, h = 10 * k;
-        GuideArt.draw(c, GuideArt.CHECK, k, m.x + GuideArt.width(m.art) * m.k / 2 - w / 2, m.y + GuideArt.height(m.art) * m.k / 2 - h / 2, 1);
-    }
     /** The old number goes up and out, the new one comes from below. */
     private void turning(Canvas c, Mover m, int step, boolean still) {
         pen.setTypeface(m.bold ? strong : plain);

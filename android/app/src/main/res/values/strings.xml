@@ -381,6 +381,8 @@
     <string name="guide_tap_mark">Tap: show on the map</string>
     <string name="guide_tap_unmark">Tap: hide the marks</string>
     <string name="guide_closest">Your closest one: %s</string>
+    <string name="guide_just_now">Earned just now</string>
+    <string name="guide_level_had">The whole party is level %s</string>
     <string name="guide_level_now">level %s now</string>
     <string name="guide_of_all">%1$s of %2$s</string>
     <string name="guide_up_to_now">%s so far</string>

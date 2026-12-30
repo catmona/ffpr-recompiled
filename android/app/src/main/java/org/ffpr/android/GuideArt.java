@@ -868,6 +868,134 @@ final class GuideArt {
             ..RRGLLLGR..
             ..RRRGGGRR..
             ....RRRR....""";
+    /** The chest while it is opened: its lid lifts, and it is full of light. */
+    static final String AJAR = """
+            ..nnnnnnnnnnnn..
+            .nLGGGGGGGGGGLn.
+            nLGBBBBBBBBBBGqn
+            nGBBBBBBBBBBBBqn
+            nGbbbbbbbbbbbbqn
+            nGGGGGnnnnGGGGqn
+            nLwwwwwLLwwwwwLn
+            nnnnnnnGqnnnnnnn
+            nGGGGGnGqnGGGGqn
+            nGBBBBnnnnBBBBqn
+            nGBBBBBBBBBBBBqn
+            nGbbbbbbbbbbbbqn
+            nqqqqqqqqqqqqqGn
+            nnnnnnnnnnnnnnnn""";
+    static final String LIGHT = """
+            ..nnnnnnnnnnnn..
+            .nGBBBBBBBBBBGn.
+            .nGbbbbbbbbbbqn.
+            .nnnnnnnnnnnnnn.
+            .nLLwwwwwwwwLLn.
+            nLLwwwwwwwwwwLLn
+            nGLLLLLLLLLLLLqn
+            nnnnnnnnnnnnnnnn
+            nGGGGGnGqnGGGGqn
+            nGBBBBnnnnBBBBqn
+            nGBBBBBBBBBBBBqn
+            nGbbbbbbbbbbbbqn
+            nqqqqqqqqqqqqqGn
+            nnnnnnnnnnnnnnnn""";
+    /** The owl between sleeping and waking: its eyes half open, its eyes shut, and when it breathes in. The first of its two letters while it falls asleep. */
+    static final String DROWSY = """
+            ..kk........kk..
+            .kSsk......ksSk.
+            .kSSskkkkkksSSk.
+            .kSSSsssssSSSSk.
+            kSSWWSSSSSWWSSsk
+            kSWWWWWSWWWWWSsk
+            kSWWSSSWSSSWWSsk
+            kSWkkkkWkkkkWSsk
+            kSWGGkkqkkGGWSsk
+            kSWWGGqqqGGWWSsk
+            kSSWWWWqWWWWSSsk
+            .kSSSWWWWWSSSsk.
+            kdsSSSSSSSSSssdk
+            kdsSdSSdSSdSssdk
+            kddsSSdSSdSSsddk
+            kddsSdSSdSSdsddk
+            kdddsSSdSSdsdddk
+            .kddssSSSSssddk.
+            ..kkdkqkkqkdkk..
+            ....kqqkkqqk....""";
+    static final String BLINK = """
+            ..kk........kk..
+            .kSsk......ksSk.
+            .kSSskkkkkksSSk.
+            .kSSSsssssSSSSk.
+            kSSWWSSSSSWWSSsk
+            kSWWWWWSWWWWWSsk
+            kSWWWWWWWWWWWSsk
+            kSWWWWWWWWWWWSsk
+            kSWkkkWqWkkkWSsk
+            kSWWWWqqqWWWWSsk
+            kSSWWWWqWWWWSSsk
+            .kSSSWWWWWSSSsk.
+            kdsSSSSSSSSSssdk
+            kdsSdSSdSSdSssdk
+            kddsSSdSSdSSsddk
+            kddsSdSSdSSdsddk
+            kdddsSSdSSdsdddk
+            .kddssSSSSssddk.
+            ..kkdkqkkqkdkk..
+            ....kqqkkqqk....""";
+    static final String BREATH = """
+            ..kk........kk..
+            .kSsk......ksSk.
+            .kSSskkkkkksSSk.
+            .kSSSsssssSSSSk.
+            kSSWWSSSSSWWSSsk
+            kSWWWWWSWWWWWSsk
+            kSWWWWWWWWWWWSsk
+            kSWkWWkWkWWkWSsk
+            kSWWkkWqWkkWWSsk
+            kSSWWWqqqWWWSSsk
+            kdSSSWWqWWSSSsdk
+            kddsSSSSSSSSsddk
+            kddsSSSSSSSSsddk
+            kddsSdSSdSSdsddk
+            kdddsSSdSSdsdddk
+            .kddssSSSSssddk.
+            ..kkdkqkkqkdkk..
+            ....kqqkkqqk....""";
+    static final String NODDING = """
+            WWWWW...
+            ...W....
+            ..W.....
+            .W......
+            WWWWW...
+            ........
+            ........""";
+    /** The same flame a moment later, and one that has only just caught. */
+    static final String FLICKER = """
+            ............
+            .......R....
+            .....RRR....
+            .R..RRRR....
+            ..RRRRRRR...
+            ..RRGGRRRR..
+            .RRGGLGRRR..
+            .RRGLLGGRRR.
+            .RRGLLLGGRR.
+            ..RRGLLLGR..
+            ..RRRGGGRR..
+            ....RRRR....""";
+    static final String SPARK = """
+            ............
+            ............
+            ............
+            ............
+            ............
+            ............
+            ............
+            .RRGGGGRRR..
+            .RRGGLGGRRR.
+            .RRGLLLGGRR.
+            ..RRGLLLGR..
+            ..RRRGGGRR..""";
     static final String BED = """
             ............
             ww..........
@@ -1057,6 +1185,21 @@ final class GuideArt {
             case "all_achievement": return "star";
             default: return "sword";
         }
+    }
+    /** A medal seen while it turns: part of its width is left, 1 is all of it. */
+    static String turned(String medal, float part, boolean earned) {
+        if (part >= 1) return medal;
+        return pairs.computeIfAbsent(part + (earned ? "+" : "-") + medal, k -> {
+            int w = width(medal), h = height(medal), n = Math.round(w * part);
+            n -= 1 - n % 2;
+            StringBuilder s = new StringBuilder();
+            for (int y = 0; y < h; y++) {
+                if (y > 0) s.append('\n');
+                if (n <= 3) s.append(y == 0 || y == h - 1 ? ".nnn." : earned ? "nLGqn" : "nsdMn");
+                else for (int i = 0; i < n; i++) s.append(ink(medal, (int) Math.rint(i * (w - 1) / (n - 1.0)), y));
+            }
+            return s.toString();
+        });
     }
     static String swap(String art, String from, String to) {
         StringBuilder s = new StringBuilder(art);

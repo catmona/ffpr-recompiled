@@ -380,6 +380,8 @@
     <string name="guide_tap_mark">Toca: verlos en el mapa</string>
     <string name="guide_tap_unmark">Toca: quitar las marcas</string>
     <string name="guide_closest">El más cercano: %s</string>
+    <string name="guide_just_now">Recién conseguido</string>
+    <string name="guide_level_had">Todo el grupo está al nivel %s</string>
     <string name="guide_level_now">nivel %s ahora</string>
     <string name="guide_of_all">%1$s de %2$s</string>
     <string name="guide_up_to_now">%s por ahora</string>

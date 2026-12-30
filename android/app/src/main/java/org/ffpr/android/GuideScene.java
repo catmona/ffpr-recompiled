@@ -23,7 +23,7 @@ final class GuideScene {
     private static final int HALF = 33;
 
     private static final Map<String, Bitmap> made = new LinkedHashMap<String, Bitmap>(16, 0.75f, true) {
-        @Override protected boolean removeEldestEntry(Map.Entry<String, Bitmap> e) { return size() > 8; }
+        @Override protected boolean removeEldestEntry(Map.Entry<String, Bitmap> e) { return size() > 24; }
     };
     /** The colours are others from now on. */
     static void forget() { made.clear(); }
@@ -204,26 +204,37 @@ final class GuideScene {
     /** Where the ground begins, the gate stands and its arch springs, for a picture so many squares high. */
     private static int ground(int h) { return h - 17; }
     private static int gateAt(int w) { return Math.round(w * 0.563f); }
-    private static int spring(int h, boolean calm) { return calm ? ground(h) - 40 : Math.min(ground(h) - 26, 34); }
+    /** calm: 0 when something can be lost, 1 when not, and between them while it changes. */
+    private static int spring(int h, float calm) { return Math.round((ground(h) - 40) * calm + Math.min(ground(h) - 26, 34) * (1 - calm)); }
     private static boolean arch(int x, int y, double more, int cx, int spring) {
         double a = (x - cx) / (HALF + more);
         return Math.abs(x - cx) < HALF + more && y > spring - Math.sqrt(Math.max(0, 1 - a * a)) * (24 + more);
     }
-    /** calm: by day, nothing gets lost; else the evening before the gate shuts. Without its bars: they move. */
-    static Bitmap gate(int wide, int high, boolean calm) { return once("gate " + wide + ' ' + high + calm, () -> new GuideScene(wide, high).gate(calm)); }
-    /** The bars, as far down as part of the way, over the same picture. */
-    static Bitmap bars(int wide, int high, boolean calm, int foot) { return once("bars " + wide + ' ' + high + calm + foot, () -> new GuideScene(wide, high).bars(calm, foot)); }
-    /** The lowest row of the bars when they are down so far. */
-    static int foot(int high, boolean calm, float part) {
-        int top = spring(high, calm) - 24;
+    /** How the gate looks at one moment. day: 1 by day, 0 in the evening before it shuts; tall: the same for how high its arch stands; left, right: the torches, 0 to 2;
+     *  sun: so many squares lower; sand: the part of it that is still above; runs: it runs. */
+    static final class Look {
+        float day = 1, tall = 1, sand = 1;
+        int left, right, sun;
+        boolean runs, flickers;
+        /** Nothing gets lost, or something can be. */
+        Look(boolean calm) { if (!calm) { day = tall = 0; left = right = 2; sand = 0.3f; runs = true; } }
+        @Override public String toString() { return day + " " + tall + ' ' + sand + ' ' + left + right + ' ' + sun + runs + flickers; }
+    }
+    /** Without its bars: they move. */
+    static Bitmap gate(int wide, int high, Look l) { return once("gate " + wide + ' ' + high + ' ' + l, () -> new GuideScene(wide, high).gate(l)); }
+    /** The bars, so far down, over the same picture. */
+    static Bitmap bars(int wide, int high, float tall, int foot) { return once("bars " + wide + ' ' + high + ' ' + tall + ' ' + foot, () -> new GuideScene(wide, high).bars(tall, foot)); }
+    /** The lowest row of the bars when they are down for that part of the way. */
+    static int foot(int high, float tall, float part) {
+        int top = spring(high, tall) - 24;
         return Math.round((ground(high) - top) * part) + top;
     }
     private static final int[] EVENING = { 0xffd66e, 0xf3a35c, 0xc96a7a, 0x7d57a0, 0x4654ac }, DAY = { 0xdce3fa, 0xaebbec, 0x8fb4f4, 0x70acff, 0x5a8fe6 };
     /** The world behind it: the sky, the sun and the sea. */
-    private static int through(int x, int y, int cx, int horizon, int spring, boolean calm) {
+    private static int through(int x, int y, int cx, int horizon, int spring, Look l) {
         if (y < horizon) {
-            double t = Math.max(0, Math.min(1, (horizon - y) / (double) (horizon - spring + 24))), r = Math.hypot(x - cx - 14, y - horizon + 3);
-            return r < 7.5 ? 0xfff0be : r < 10 && dith(x, y) < 0.5 ? 0xffd66e : (calm ? DAY : EVENING)[(int) Math.min(4, t * 4.4 + dith(x, y) * 0.9)];
+            double t = Math.max(0, Math.min(1, (horizon - y) / (double) (horizon - spring + 24))), r = Math.hypot(x - cx - 14, y - horizon + 3 - l.sun);
+            return r < 7.5 ? 0xfff0be : r < 10 && dith(x, y) < 0.5 ? 0xffd66e : (l.day > dith(x, y) ? DAY : EVENING)[(int) Math.min(4, t * 4.4 + dith(x, y) * 0.9)];
         }
         int d = y - horizon;
         return Math.abs(x - cx - 14) < 5 + d && hash(x >> 1, y, 6) > 0.45 ? 0xffd66e : hash(x >> 2, y, 7) > 0.8 ? 0x6f83d4 : d < 3 + dith(x, y) * 3 ? 0x3047a8 : 0x243592;
@@ -231,18 +242,19 @@ final class GuideScene {
     private static boolean seam(int x, int y, int cx, int spring) {
         return y < spring ? (int) ((Math.atan2(y - spring, x - cx) + 3.2) * 7.2) != (int) ((Math.atan2(y - spring, x - 1 - cx) + 3.2) * 7.2) : y % 7 == 0;
     }
-    private Bitmap gate(boolean calm) {
-        int g = ground(h), cx = gateAt(w), top = 9, spring = spring(h, calm), horizon = g - 9;
-        int[] fires = calm ? new int[0] : new int[] { cx - HALF - 17, cx + HALF + 17 };
+    private Bitmap gate(Look look) {
+        int g = ground(h), cx = gateAt(w), top = 9, spring = spring(h, look.tall), horizon = g - 9;
+        int[][] fires = { { cx - HALF - 17, look.left }, { cx + HALF + 17, look.right } };
         for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
             int c;
+            boolean calm = look.day > dith(x, y);
             if (y >= g) {
                 int d = y - g;
                 boolean joint = d % 5 == 4 || (x + (d / 5 & 1) * 9) % 18 == 0;
                 double way = HALF - 4 + d * 1.7, far = Math.abs(x - cx), l = 1 - far / way * 0.55 - d / 22.0;
                 c = far < way && l > dith(x, y) * 0.95 ? calm ? joint ? 0x7489d8 : d % 5 == 0 ? 0xdce3fa : 0xaebbec : joint ? 0xb9812c : d % 5 == 0 ? 0xf3c56a : 0xd99f4c
                         : joint ? 0x121a5f : d % 5 == 0 ? 0x2f429f : 0x243592;
-            } else if (arch(x, y, 0, cx, spring)) c = through(x, y, cx, horizon, spring, calm);
+            } else if (arch(x, y, 0, cx, spring)) c = through(x, y, cx, horizon, spring, look);
             else if (arch(x, y, 5, cx, spring)) c = seam(x, y, cx, spring) || !arch(x, y, 4, cx, spring) ? 0x26357e : arch(x, y, 1.4, cx, spring) ? 0xaebbec : 0x7489d8;
             else {
                 int line = x / 7 % 2 == 0 ? top : top + 5, row = (y - top) / 7, k = (y - top) % 7, off = (row & 1) * 8;
@@ -250,8 +262,9 @@ final class GuideScene {
                 else {
                     boolean joint = k == 6 || (x + off) % 16 == 0;
                     c = y == line ? 0x7489d8 : joint ? 0x141d5a : k == 0 ? 0x33459f : hash((x + off) / 16, row, 3) > 0.35 ? 0x263788 : 0x2b3d94;
-                    for (int f : fires) {
-                        double l = 1 - Math.hypot(x - f, (y - spring - 2) * 1.1) / 19;
+                    for (int[] f : fires) {
+                        if (f[1] == 0) continue;
+                        double l = 1 - Math.hypot(x - f[0], (y - spring - 2) * 1.1) / (f[1] == 1 ? 9 : 19);
                         if (l > dith(x, y)) c = joint ? 0x8a5a4a : l > 0.62 ? 0xc9862f : 0x7a5a78;
                     }
                 }
@@ -265,16 +278,17 @@ final class GuideScene {
         }
         put(GuideArt.TOWN, cx - 31, horizon - 14);
         put(GuideArt.TREE, cx - 5, horizon - 6, "nkdms", GREEN);
-        for (int f : fires) {
-            put(GuideArt.FLAME, f - 6, spring - 9);
-            for (int j = 0; j < 7; j++) for (int i = j / 3 - 2; i <= 2 - j / 3; i++) dot(f + i, spring + 3 + j, Math.abs(i) == 2 - j / 3 || j == 6 ? 0x0a0e44 : i < 1 ? 0xa5622e : 0x6e3b1c);
+        for (int[] f : fires) {
+            if (f[1] == 0) continue;
+            put(f[1] == 1 ? GuideArt.SPARK : look.flickers ? GuideArt.FLICKER : GuideArt.FLAME, f[0] - 6, spring - 9);
+            for (int j = 0; j < 7; j++) for (int i = j / 3 - 2; i <= 2 - j / 3; i++) dot(f[0] + i, spring + 3 + j, Math.abs(i) == 2 - j / 3 || j == 6 ? 0x0a0e44 : i < 1 ? 0xa5622e : 0x6e3b1c);
         }
         put(GuideArt.POST, w - 30, g - 25);
-        glass(18, g - 31, calm);
+        glass(18, g - 31, look.sand, look.runs);
         return done();
     }
-    private Bitmap bars(boolean calm, int foot) {
-        int cx = gateAt(w), spring = spring(h, calm);
+    private Bitmap bars(float tall, int foot) {
+        int cx = gateAt(w), spring = spring(h, tall);
         for (int y = spring - 25; y < foot; y++) for (int x = cx - HALF; x <= cx + HALF; x++) {
             if (!arch(x, y, 0, cx, spring)) continue;
             int bar = (x - cx + 300) % 8, cross = (foot - y) % 10;
@@ -284,9 +298,8 @@ final class GuideScene {
         }
         return done();
     }
-    /** A big hourglass: its sand lies still above, or most of it has run. */
-    private void glass(int x, int y, boolean still) {
-        double part = still ? 1 : 0.3;
+    /** A big hourglass: part of its sand is still above. */
+    private void glass(int x, int y, float part, boolean runs) {
         for (int j = 0; j < 40; j++) for (int i = 0; i < 27; i++) {
             char c = '.';
             int d = Math.abs(i - 13);
@@ -298,9 +311,9 @@ final class GuideScene {
                 double r = 1.2 + 8.3 * Math.pow(Math.min(1, Math.abs(j - 19.5) / 14.5 * 1.25), 0.8);
                 if (d < r) {
                     c = 'm';
-                    if (j < 19 && j > 5 + (1 - part) * 13 + (d < 3 && !still ? 2 : 0)) c = i < 16 ? 'G' : 'q';
+                    if (j < 19 && j > 5 + (1 - part) * 13 + (d < 3 && runs ? 2 : 0)) c = i < 16 ? 'G' : 'q';
                     if (j > 20 && j > 34 - (1 - part) * 13 + d * 0.45) c = i < 15 ? 'G' : 'q';
-                    if (!still && j > 17 && d < 1) c = 'L';
+                    if (runs && j > 17 && d < 1) c = 'L';
                 } else if (d < r + 1.3) c = i < 13 ? 'W' : 'S';
                 else if (d < r + 2.3) c = 'n';
                 if (i == 2 || i == 23) c = 'G';
@@ -314,9 +327,9 @@ final class GuideScene {
     // ---- the night, and the wall with the shelves ----
 
     private static final int[] SKY = { 0x121a5f, 0x182372, 0x1f2d86, 0x283b9b, 0x3047a8 }, WOODS = { 0x0f1654, 0x0f1654, 0x26357e, 0x1b2870, 0x3c50b0 };
-    /** The owl on the signpost, under the moon: asleep, or awake when it is asked. */
-    static Bitmap night(int wide, int high, boolean awake) { return once("night " + wide + ' ' + high + awake, () -> new GuideScene(wide, high).night(awake)); }
-    private Bitmap night(boolean awake) {
+    /** The owl on the signpost, under the moon, as it is drawn there, and what it dreams; null: nothing. */
+    static Bitmap night(int wide, int high, String owl, String dream) { return once("night " + wide + ' ' + high + owl + dream, () -> new GuideScene(wide, high).night(owl, dream)); }
+    private Bitmap night(String owl, String dream) {
         int up = h - 102, mx = 17, my = 15 + up / 3, lx = 20, ly = 88;      // (a higher picture has more sky)
         for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
             int v = y - up;
@@ -334,11 +347,11 @@ final class GuideScene {
             dot(x, y, c);
         }
         for (int[] t : new int[][] { { 52, 74 }, { 60, 76 }, { w - 9, 73 }, { 44, 75 } }) put(GuideArt.TREE, t[0], up + t[1], "nkdms", WOODS);
-        String post = GuideArt.POST, owl = awake ? GuideArt.AWAKE : GuideArt.ASLEEP;
+        String post = GuideArt.POST;
         put(post.substring(0, (GuideArt.height(post) - 5) * (GuideArt.width(post) + 1) - 1), 5, up + 58);
         put(owl, 9, up + 59 - GuideArt.height(owl));
         put(GuideArt.LANTERN, 18, up + 75);
-        if (!awake) put(GuideArt.DREAM, 20, up + 29, "W", new int[] { 0xaebbec });
+        if (dream != null) put(dream, 20, up + 29, "W", new int[] { 0xaebbec });
         return done();
     }
     static Bitmap shelves(int wide, int high) { return once("shelves " + wide + ' ' + high, () -> new GuideScene(wide, high).shelves()); }

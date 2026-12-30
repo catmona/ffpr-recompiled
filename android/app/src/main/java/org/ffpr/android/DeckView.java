@@ -490,8 +490,11 @@ final class DeckView extends View {
         if (!spoke) guide.clear();
         float k = appear(lit);
         if (k < 1) c.drawColor(Motion.faded(Color.BLACK, 1 - k));
+        removeCallbacks(wake);
         if (busy) postInvalidateOnAnimation();
+        else if (spoke && sheet == GUIDE && guide.wakes() > 0) postDelayed(wake, guide.wakes());
     }
+    private final Runnable wake = this::invalidate;
     /** What is not the same as in the frame before begins to appear. */
     private void changes() {
         long t = Motion.now();
