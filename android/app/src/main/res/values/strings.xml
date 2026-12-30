@@ -288,9 +288,12 @@
     <string name="guide_last_here">Last chance here</string>
     <string name="guide_last">Last chance</string>
     <string name="guide_save">Save first.</string>
+    <string name="guide_save_slot">Save in a new slot first.</string>
     <string name="guide_stuck">Stuck?</string>
     <string name="guide_nudge">Show a nudge</string>
     <string name="guide_nudge_close">Close the nudge</string>
+    <string name="guide_unseen">Places you have not been to</string>
+    <string name="guide_anywhere">Anywhere</string>
     <string name="guide_tell">Show the answer</string>
     <string name="guide_tell_help">Gives it away</string>
     <string name="guide_you">You are here</string>
@@ -373,7 +376,8 @@
     <string name="guide_can_wait">Still time</string>
     <string name="guide_coming">Coming up</string>
     <string name="guide_lost_all">Already lost: %s</string>
-    <string name="guide_here_too">Also right here: %s</string>
+    <string name="guide_split">%1$s behind you, %2$s right here.</string>
+    <string name="guide_all_here">All of it right here.</string>
     <string name="guide_so_far_done">All that opens by now is open.</string>
     <string name="guide_way">The way there is up to you.</string>
     <string name="guide_they_stay">They stay where they are.</string>
@@ -411,8 +415,8 @@
     <string name="guide_row_learned">Learned moves</string>
     <string name="guide_row_rare">Rare treasure</string>
     <string name="guide_row_tools">Tools</string>
-    <string name="guide_row_fighter">One fighter</string>
-    <string name="guide_row_fighter_2">Another fighter</string>
+    <string name="guide_row_fighter">Fighter\'s moves</string>
+    <string name="guide_row_fighter_2">Another\'s moves</string>
     <string name="guide_row_styles">Fighting styles</string>
     <string name="guide_row_arena">Arena battles</string>
     <string name="guide_row_story">Story</string>
@@ -499,9 +503,5 @@
     <plurals name="guide_here_more">
         <item quantity="one">And %d more right here.</item>
         <item quantity="other">And %d more right here.</item>
-    </plurals>
-    <plurals name="guide_here_still">
-        <item quantity="one">%d is still right here.</item>
-        <item quantity="other">%d are still right here.</item>
     </plurals>
 </resources>

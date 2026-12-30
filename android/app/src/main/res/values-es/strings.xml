@@ -287,9 +287,12 @@
     <string name="guide_last_here">Última oportunidad</string>
     <string name="guide_last">Última oportunidad</string>
     <string name="guide_save">Guarda antes.</string>
+    <string name="guide_save_slot">Guarda antes en otra ranura.</string>
     <string name="guide_stuck">¿Y ahora?</string>
     <string name="guide_nudge">Ver una pista</string>
     <string name="guide_nudge_close">Cerrar la pista</string>
+    <string name="guide_unseen">Lugares donde aún no has estado</string>
+    <string name="guide_anywhere">En cualquier parte</string>
     <string name="guide_tell">Ver la respuesta</string>
     <string name="guide_tell_help">Esto lo desvela</string>
     <string name="guide_you">Estás aquí</string>
@@ -372,7 +375,8 @@
     <string name="guide_can_wait">Aún hay tiempo</string>
     <string name="guide_coming">Más adelante</string>
     <string name="guide_lost_all">Ya perdido: %s</string>
-    <string name="guide_here_too">Y aquí mismo: %s</string>
+    <string name="guide_split">%1$s atrás y %2$s aquí mismo.</string>
+    <string name="guide_all_here">Todo aquí mismo.</string>
     <string name="guide_so_far_done">Todo lo que ya se abre está abierto.</string>
     <string name="guide_way">Cómo llegar, lo decides tú.</string>
     <string name="guide_they_stay">Seguirán en su sitio.</string>
@@ -410,8 +414,8 @@
     <string name="guide_row_learned">Técnicas</string>
     <string name="guide_row_rare">Tesoro raro</string>
     <string name="guide_row_tools">Herramientas</string>
-    <string name="guide_row_fighter">Un luchador</string>
-    <string name="guide_row_fighter_2">Otro luchador</string>
+    <string name="guide_row_fighter">Técnicas de uno</string>
+    <string name="guide_row_fighter_2">Técnicas de otro</string>
     <string name="guide_row_styles">Estilos de lucha</string>
     <string name="guide_row_arena">Combates</string>
     <string name="guide_row_story">Historia</string>
@@ -498,9 +502,5 @@
     <plurals name="guide_here_more">
         <item quantity="one">Y %d más aquí mismo.</item>
         <item quantity="other">Y %d más aquí mismo.</item>
-    </plurals>
-    <plurals name="guide_here_still">
-        <item quantity="one">Queda %d aquí mismo.</item>
-        <item quantity="other">Quedan %d aquí mismo.</item>
     </plurals>
 </resources>

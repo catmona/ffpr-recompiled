@@ -32,7 +32,9 @@ final class Guide {
      *  still make up for it; LOST: an achievement is lost in this save; 0 and null: no achievement hangs on it, or the data does not say. head, sub: the same in two short lines,
      *  what it is about and where or by when; costShort: costs in one short line; null: the data has none. */
     /** count: how many things its first short line says there are, 1 when it has no number. */
-    static final class Line { String id; int kind; String text, more, costs, head, sub, costShort; int left, all, cost, count; final int[] of = new int[MIXED]; boolean last, keep, here, whole, away, ahead; }
+    static final class Line { String id; int kind; String text, more, costs, head, sub, costShort; int left, all, cost, count; final int[] of = new int[MIXED]; boolean last, keep, here, whole, away, ahead; final List<Where> where = new ArrayList<>(); }
+    /** One place of what a line is about, and how many of each kind are there. place: an area, or below 0 outside; name: null where the player has not been and for what can be anywhere. */
+    static final class Where { static final int UNSEEN = 0, ANYWHERE = Integer.MIN_VALUE; int place; String name; int[] of = new int[MIXED]; }
     static final int MENDED = 1, LOST = 2;
     /** Of a chest that is left: the middle of it, in pixels of the game's map from its upper left corner. */
     static final class Spot { int flag, map; float x, y; }
