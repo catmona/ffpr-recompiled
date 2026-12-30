@@ -116,6 +116,8 @@ final class GuideView {
     private final Set<Integer> known = new HashSet<>();
     private final List<Guide.Line> finished = new ArrayList<>();
     private float scroll, most, passed;               // passed: where the list was when a place of it was opened
+    /** Where the rows of a page begin when it rolls: it comes to rest there. */
+    private final List<Float> stops = new ArrayList<>();
     private float pitch = 1;                          // from one row of places to the next
 
     private Canvas c;
@@ -381,6 +383,7 @@ final class GuideView {
         targets.clear();
         acts.clear();
         moves.clear();
+        stops.clear();
     }
     boolean tap(float x, float y) {
         for (int i = targets.size() - 1; i >= 0; i--) if (targets.get(i).contains(x, y)) { Runnable act = acts.get(i); finish(); changed++; act.run(); return true; }
@@ -391,12 +394,20 @@ final class GuideView {
     boolean rolls() { return !scroller.isFinished(); }
     void fling(float v) {
         scroller.fling(0, (int) scroll, 0, (int) (-v / s), 0, 0, 0, (int) most);
-        if (page == BEHIND) rest(scroller.getFinalY(), 450);
+        if (rests()) rest(scroller.getFinalY(), 450);
     }
-    /** The finger has gone: the list of places comes to rest where none is cut, at once when the player wants nothing to move. */
-    void settle() { if (page == BEHIND && most > 0 && scroller.isFinished()) rest(scroll, ValueAnimator.areAnimatorsEnabled() ? 220 : 0); }
+    /** The finger has gone: a list comes to rest where no row is cut, at once when the player wants nothing to move. */
+    void settle() { if (rests() && most > 0 && scroller.isFinished()) rest(scroll, ValueAnimator.areAnimatorsEnabled() ? 220 : 0); }
+    private boolean rests() { return page == BEHIND || !stops.isEmpty(); }
+    private float stop(float near) {
+        if (page == BEHIND) return Math.round(near / pitch) * pitch;
+        float to = near, off = TALL;                        // (inside a row that is higher than this it may rest anywhere)
+        for (float i : stops) if (Math.abs(i - near) < off) { to = i; off = Math.abs(i - near); }
+        return to;
+    }
+    private static final float TALL = 110;
     private void rest(float near, int ms) {
-        int from = Math.round(scroll), to = Math.round(Math.min(most, Math.round(near / pitch) * pitch));
+        int from = Math.round(scroll), to = Math.round(Math.min(most, stop(near)));
         scroller.forceFinished(true);
         if (ms == 0) { scroll = to; changed++; }
         else if (to != from) scroller.startScroll(0, from, 0, to - from, ms);
@@ -709,7 +720,7 @@ final class GuideView {
         return r;
     }
     /** Whether its sentence begins with the only place that it is about. */
-    private static boolean named(Guide.Line l) { String is = l.where.get(0).name; return l.away && (is == null || l.text.startsWith(is + ":")); }
+    private static boolean named(Guide.Line l) { String is = l.where.get(0).name; return is == null ? l.unnamed : l.away && l.text.startsWith(is + ":"); }
     /** Whether the party is there. */
     private boolean stands(Guide.Where i) {
         for (Guide.Place p : now.back) if (p.here && p.area == i.place) return true;
@@ -1140,10 +1151,17 @@ final class GuideView {
         for (Row r : l) if (!r.heading) real++;
         float spare = Math.max(0, (end - top - all) / Math.max(1, real));
         most = more ? all - (end - top) : 0;
+        if (more) {
+            float at = 0;
+            stops.clear();
+            for (Row r : l) { stops.add(at); at += r.high; }
+            for (float i : stops) if (i >= most) { if (i - most < TALL) most = i; break; }      // (so that the last rows can stand whole as well)
+        }
         scroll = Math.max(0, Math.min(most, scroll));
         roll(top, end);
         float y = top - scroll;
         int below = 0;
+        float next = 0;
         boolean over = false;
         for (Row r : l.subList(0, Math.min(shown, l.size()))) {
             if (r.heading) {
@@ -1155,7 +1173,7 @@ final class GuideView {
                 continue;
             }
             float high = r.high + spare, mid = y + high / 2, leads = r.open ? y + spare / 2 + 56 : mid, small = big(SMALL), text = r.big.size() * step(r.size) + r.small.size() * step(small) + listed(r), t = mid - text / 2;
-            if (y + high > end + 12) below++;
+            if (y + high > end + 12 && below++ == 0) next = y - top + scroll;
             if (y > top && cuts(t + step(r.size) / 2, r.size)) { y += high; continue; }      // (nothing of its words is to be seen yet)
             if (y > top - scroll && !over) rule(L, y - 1, w - 2 * L, RULE);
             over = false;
@@ -1166,7 +1184,9 @@ final class GuideView {
             else art(r.art, r.k, ax, ay);
             float in = w - L - TEXT;
             lines(r.big, TEXT, t, r.size, step(r.size), r.done ? DIM : INK, true, in);
-            lines(r.small, TEXT, t + r.big.size() * step(r.size), small, step(small), DIM, false, in);
+            float said = t + r.big.size() * step(r.size);
+            boolean whole = r.small.isEmpty() || said < top || !cuts(said + (r.small.size() - 0.5f) * step(small), small);       // (a sentence is there to its end, or not yet)
+            if (whole) lines(r.small, TEXT, said, small, step(small), DIM, false, in);
             float at = t + r.big.size() * step(r.size) + r.small.size() * step(small) + 10;
             for (Map.Entry<Guide.Where, List<String>> i : r.spots.entrySet()) {
                 float line = i.getValue().size() * step(small);
@@ -1182,17 +1202,17 @@ final class GuideView {
             y += high;
         }
         rolled(top, end);
-        below(below, end);
+        below(below, end, next > scroll + 1 ? next : scroll + (end - top) / 2);
     }
-    /** Below what rolls, how many more rows there are. */
-    private void below(int n, float end) {
+    private void below(int n, float end) { below(n, end, scroll + Math.max(140, end - 200)); }
+    /** Below what rolls, how many more rows there are; a touch there rolls on to here. */
+    private void below(int n, float end, float to) {
         if (n == 0) return;
         String t = many(R.plurals.guide_more_below, n);
         float is = wide(t, big(SMALL), true), x = w / 2 - is / 2 - 20;
         text(t, x, end + BELOW / 2 + 2, big(SMALL), GOLD, true, -1, w - 2 * L);
         head(x + is + 34, end + BELOW / 2, 90, 13, 6, GOLD);
-        float page = Math.max(140, end - 200);
-        touch(0, end, w, h, () -> { scroll = Math.min(most, scroll + page); });
+        touch(0, end, w, h, () -> scroll = Math.min(most, to));
     }
     /** How high the line is that says how many more rows there are. */
     private static final float BELOW = 48;

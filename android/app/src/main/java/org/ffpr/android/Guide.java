@@ -28,11 +28,11 @@ final class Guide {
 
     /** text: the short sentence; more: the quiet second line, may be null; all = 0 if unknown; of: how many are left of each kind; id: the same for as long as it is the same warning; keep: it says more than its number;
      *  here: everything that it misses is in the place where the party is; whole: and they are all that is left there, so that the count of the place says it already;
-     *  away: it is about another place, whose name stands before it. cost: what it means to miss what is left of it, and costs says it in a sentence. MENDED: another save can
+     *  away: it is about another place, whose name stands before it; unnamed: instead of the name it says that the player has not been there. cost: what it means to miss what is left of it, and costs says it in a sentence. MENDED: another save can
      *  still make up for it; LOST: an achievement is lost in this save; 0 and null: no achievement hangs on it, or the data does not say. head, sub: the same in two short lines,
      *  what it is about and where or by when; costShort: costs in one short line; null: the data has none. */
     /** count: how many things its first short line says there are, 1 when it has no number. */
-    static final class Line { String id; int kind; String text, more, costs, head, sub, costShort; int left, all, cost, count; final int[] of = new int[MIXED]; boolean last, keep, here, whole, away, ahead;
+    static final class Line { String id; int kind; String text, more, costs, head, sub, costShort; int left, all, cost, count; final int[] of = new int[MIXED]; boolean last, keep, here, whole, away, ahead, unnamed;
         /** Of which places the sentence speaks. */
         private int[] at;
         private int priority;
@@ -842,6 +842,7 @@ final class Guide {
         l.last = !l.ahead && (w.priority == 1 && on(w.last) || in(w.closes, area)) && (m.all == 0 || urgent > 0);
         l.text = l.ahead ? w.ahead : of(w.at, text(w, l, m.left), names);
         l.away = w.at.length > 0 && !in(w.at, area);
+        l.unnamed = l.away && l.text.startsWith(say.getString("elsewhere") + ":");
         Set<String> finds = new HashSet<>(m.of.get(CHEST));
         finds.addAll(m.of.get(HIDDEN));
         l.here = w.at.length > 0 && !l.away || !finds.isEmpty() && finds.size() == l.left;       // (where enemies and deeds are only the sentence says)
