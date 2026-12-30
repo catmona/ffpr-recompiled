@@ -90,7 +90,8 @@ The `answer` of a hint names places, people and items of the game, because that 
 The other names on the screen come from the running game, and only those that the player has met.
 An achievement that names somebody or something of the story has a second text without the name until it is earned (`ach_…_unmet`).
 
-`assets/guide/ff<n>.json`: numbers and our sentences in both languages. A key is only there when the game has some of it.
+`assets/guide/ff<n>.json`: numbers and our sentences in both languages. A key is only there when the game has some of it. `cost`: what it means to miss a thing (2 = an achievement is lost in
+this save, 1 = another save makes up for it); `ways`: how to get a goal that no warning and no hint leads to, for who asks.
 
 | Key | What |
 |---|---|

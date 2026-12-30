@@ -497,6 +497,115 @@ final class GuideArt {
             .kdkkdkkdkkdk..
             kdk..kddk..kdk.
             .k....kk....k..""";
+    /** A castle of slender towers. */
+    static final String ELVEN = """
+            .............kGGk..........
+            .............kGk...........
+            .............k.............
+            ............kWk............
+            ...........kWSsk...........
+            ..........kWSSddk..........
+            .........kWSSSsddk.........
+            .....k..kWSSSSssddk..k.....
+            ....kWkkWSSSSSsssddkkWk....
+            ...kWSsk.kWSSSSssk.kWSsk...
+            ..kWSSddkkWSGGSsskkWSSddk..
+            .kWSSSsddkWSGGSsskWSSSsddk.
+            kWSSSSssddkSSSSskWSSSSssddk
+            ..kWSSsskkWSSSSsskkWSSssk..
+            ..kWSSsskkWSSSSsskkWSSssk..
+            ..kWGGsskkWSSSSsskkWGGssk..
+            ..kWGGsskkWSmmmsskkWGGssk..
+            ..kWSSsskkWmmmmmskkWSSssk..
+            ..kWSSsskkWmmGmmskkWSSssk..
+            ..kWSSsskkWmGGGmskkWSSssk..
+            ..kWSSsskkWmGGGmskkWSSssk..
+            ..kWSSsskkWmGGGmskkWSSssk..
+            ..kWSSsskkWmGGGmskkWSSssk..
+            ...kkkkkkkkkkkkkkkkkkkkk...""";
+    /** A castle that was given up. */
+    static final String KEEP = """
+            ...k.k....................
+            ..kWkSk...................
+            ..kWSSSkk.................
+            ..kWSSsssk......k.........
+            ..kWSSsssk.....kWk.k......
+            ..kWmmSssk....kWSSkSk.....
+            ..kWmmSssk....kWSSsssk....
+            ..kWSSSssk.k..kWSSsssk....
+            ..kWSSsssdkWkkkWmmsssk....
+            ..kWSdSssWSSSSSWmmsssk....
+            ..kWSSsssWSSdSSWSSsssk.k..
+            ..kWSSsssWSSSSSWSSssskkSk.
+            ..kWSSsdsWSmmmSWSdsssWSssk
+            ..kWSSsssWmmmmmWSSsssWSssk
+            ..kWdSsssWmmmmmWSSsssWdssk
+            ..kWSSsssWmmmmmWSSsdsWSssk
+            ..kWSSsssWmmmmmWSSsssWSssk
+            .kSWSSsssWmmmmmWSSsssWSssk
+            kWSsSSsssWmmmmmWSSsssWSssk
+            .kkkkkkkkkkkkkkkkkkkkkkkk.""";
+    static final String DEAD = """
+            .k..k....
+            .kk.k.k..
+            ..kkk.k..
+            ...kkkk..
+            ...kk....
+            ...kk....
+            ..kkkk...""";
+    static final String REED = """
+            .b...b.
+            .B.b.B.
+            .B.B.s.
+            .s.B.s.
+            .s.s.s.
+            sssssss""";
+    static final String TROPHY = """
+            ...nnnnnnnnn...
+            .nnLGGGGGGGqnn.
+            nGGLGGGGGGGqGGn
+            nGnLGGGGGGGqnGn
+            nGnLGGGGGGGqnGn
+            .nGLGGGGGGGqGn.
+            ..nGLGGGGGqGn..
+            ...nLGGGGGqn...
+            ....nLGGGqn....
+            .....nLGqn.....
+            .....nLGqn.....
+            ....nLGGGqn....
+            ...nbbbbbbbn...
+            ...nBBBBBBbn...
+            ....nnnnnnn....""";
+    static final String LOCK = """
+            ....nnnnnn....
+            ...nSSSSSSn...
+            ..nSSssssSSn..
+            ..nSsnnnnsSn..
+            ..nSsn..nsSn..
+            .nnSsnnnnsSnn.
+            nLGGGGGGGGGGGn
+            nGGGGGGGGGGGqn
+            nGGGGGnnGGGGqn
+            nGGGGGnnGGGGqn
+            nGGGGGGnGGGGqn
+            nGGGGGGGGGGGqn
+            nGqqqqqqqqqqqn
+            .nnnnnnnnnnnn.""";
+    static final String LEVEL = """
+            ......nn......
+            .....nLGn.....
+            ....nLGGGn....
+            ...nLGGGGGn...
+            ..nLGGGGGGGn..
+            .nLGGGGGGGGqn.
+            nLGGGGGGGGGGqn
+            .nnnLGGGGqnnn.
+            ...nLGGGGqn...
+            ....nnnnnn....
+            ...nLGGGGqn...
+            ....nnnnnn....
+            ...nqqqqqqn...
+            ....nnnnnn....""";
     /** Something that lies hidden: a glint on the ground. As big as a chest, so that both stand in the same rows. */
     static final String GLINT = """
             .....kkk........
@@ -531,6 +640,17 @@ final class GuideArt {
     /** One that was found has a tick, one that is gone a cross: not only another colour. */
     static final String TAKEN = over(GLINT.replace('k', 't').replace('G', 'M').replace('L', 'M').replace('w', 'M'), SMALL_TICK, 7, 6),
             GONE = over(GLINT.replace('k', 'S').replace('G', 'n').replace('L', 'n').replace('w', 'n'), SMALL_CROSS, 8, 6);
+    /** At the end of what opens something. */
+    static final String ARROW = """
+            SS....
+            .SS...
+            ..SS..
+            ...SS.
+            ....SS
+            ...SS.
+            ..SS..
+            .SS...
+            SS....""";
     static final String PERSON = """
             ....kkkk....
             ...kWWWWk...
@@ -748,6 +868,134 @@ final class GuideArt {
             ..RRGLLLGR..
             ..RRRGGGRR..
             ....RRRR....""";
+    /** The chest while it is opened: its lid lifts, and it is full of light. */
+    static final String AJAR = """
+            ..nnnnnnnnnnnn..
+            .nLGGGGGGGGGGLn.
+            nLGBBBBBBBBBBGqn
+            nGBBBBBBBBBBBBqn
+            nGbbbbbbbbbbbbqn
+            nGGGGGnnnnGGGGqn
+            nLwwwwwLLwwwwwLn
+            nnnnnnnGqnnnnnnn
+            nGGGGGnGqnGGGGqn
+            nGBBBBnnnnBBBBqn
+            nGBBBBBBBBBBBBqn
+            nGbbbbbbbbbbbbqn
+            nqqqqqqqqqqqqqGn
+            nnnnnnnnnnnnnnnn""";
+    static final String LIGHT = """
+            ..nnnnnnnnnnnn..
+            .nGBBBBBBBBBBGn.
+            .nGbbbbbbbbbbqn.
+            .nnnnnnnnnnnnnn.
+            .nLLwwwwwwwwLLn.
+            nLLwwwwwwwwwwLLn
+            nGLLLLLLLLLLLLqn
+            nnnnnnnnnnnnnnnn
+            nGGGGGnGqnGGGGqn
+            nGBBBBnnnnBBBBqn
+            nGBBBBBBBBBBBBqn
+            nGbbbbbbbbbbbbqn
+            nqqqqqqqqqqqqqGn
+            nnnnnnnnnnnnnnnn""";
+    /** The owl between sleeping and waking: its eyes half open, its eyes shut, and when it breathes in. The first of its two letters while it falls asleep. */
+    static final String DROWSY = """
+            ..kk........kk..
+            .kSsk......ksSk.
+            .kSSskkkkkksSSk.
+            .kSSSsssssSSSSk.
+            kSSWWSSSSSWWSSsk
+            kSWWWWWSWWWWWSsk
+            kSWWSSSWSSSWWSsk
+            kSWkkkkWkkkkWSsk
+            kSWGGkkqkkGGWSsk
+            kSWWGGqqqGGWWSsk
+            kSSWWWWqWWWWSSsk
+            .kSSSWWWWWSSSsk.
+            kdsSSSSSSSSSssdk
+            kdsSdSSdSSdSssdk
+            kddsSSdSSdSSsddk
+            kddsSdSSdSSdsddk
+            kdddsSSdSSdsdddk
+            .kddssSSSSssddk.
+            ..kkdkqkkqkdkk..
+            ....kqqkkqqk....""";
+    static final String BLINK = """
+            ..kk........kk..
+            .kSsk......ksSk.
+            .kSSskkkkkksSSk.
+            .kSSSsssssSSSSk.
+            kSSWWSSSSSWWSSsk
+            kSWWWWWSWWWWWSsk
+            kSWWWWWWWWWWWSsk
+            kSWWWWWWWWWWWSsk
+            kSWkkkWqWkkkWSsk
+            kSWWWWqqqWWWWSsk
+            kSSWWWWqWWWWSSsk
+            .kSSSWWWWWSSSsk.
+            kdsSSSSSSSSSssdk
+            kdsSdSSdSSdSssdk
+            kddsSSdSSdSSsddk
+            kddsSdSSdSSdsddk
+            kdddsSSdSSdsdddk
+            .kddssSSSSssddk.
+            ..kkdkqkkqkdkk..
+            ....kqqkkqqk....""";
+    static final String BREATH = """
+            ..kk........kk..
+            .kSsk......ksSk.
+            .kSSskkkkkksSSk.
+            .kSSSsssssSSSSk.
+            kSSWWSSSSSWWSSsk
+            kSWWWWWSWWWWWSsk
+            kSWWWWWWWWWWWSsk
+            kSWkWWkWkWWkWSsk
+            kSWWkkWqWkkWWSsk
+            kSSWWWqqqWWWSSsk
+            kdSSSWWqWWSSSsdk
+            kddsSSSSSSSSsddk
+            kddsSSSSSSSSsddk
+            kddsSdSSdSSdsddk
+            kdddsSSdSSdsdddk
+            .kddssSSSSssddk.
+            ..kkdkqkkqkdkk..
+            ....kqqkkqqk....""";
+    static final String NODDING = """
+            WWWWW...
+            ...W....
+            ..W.....
+            .W......
+            WWWWW...
+            ........
+            ........""";
+    /** The same flame a moment later, and one that has only just caught. */
+    static final String FLICKER = """
+            ............
+            .......R....
+            .....RRR....
+            .R..RRRR....
+            ..RRRRRRR...
+            ..RRGGRRRR..
+            .RRGGLGRRR..
+            .RRGLLGGRRR.
+            .RRGLLLGGRR.
+            ..RRGLLLGR..
+            ..RRRGGGRR..
+            ....RRRR....""";
+    static final String SPARK = """
+            ............
+            ............
+            ............
+            ............
+            ............
+            ............
+            ............
+            .RRGGGGRRR..
+            .RRGGLGGRRR.
+            .RRGLLLGGRR.
+            ..RRGLLLGR..
+            ..RRRGGGRR..""";
     static final String BED = """
             ............
             ww..........
@@ -829,8 +1077,58 @@ final class GuideArt {
     /** By the number that the game gives to each (MinimapIconType). */
     private static final String[] SIGNS = { UNKNOWN, UNKNOWN, STAIRS, WORLD, DOOR, UNKNOWN, BOTTLE, SWORD, SHIELD, HEART, FLAME, BED, BELL, MUG, RING, FEATHER };
     /** How a place is drawn on the way back, by the number in the data. */
-    private static final String[] PLACES = { PLAIN, TOWN, CASTLE, CAVE, TOWER, FALLS, SHRINE, SHIP, FOREST };
+    private static final String[] PLACES = { PLAIN, TOWN, CASTLE, CAVE, TOWER, FALLS, SHRINE, SHIP, FOREST, ELVEN, KEEP };
 
+    private static final String DISC = """
+            .....GGGGGGG.....
+            ...GGLLLLLGGGG...
+            ..GLLGGGGGGGGGq..
+            .GLGGGGGGGGGGGqq.
+            .GLGGGGGGGGGGGqq.
+            GLGGGGGGGGGGGGGqq
+            GLGGGGGGGGGGGGGqq
+            GLGGGGGGGGGGGGGqq
+            GLGGGGGGGGGGGGGqq
+            GLGGGGGGGGGGGGGqq
+            GLGGGGGGGGGGGGGqq
+            GLGGGGGGGGGGGGGqq
+            .GGGGGGGGGGGGGqq.
+            .GGGGGGGGGGGGGqq.
+            ..GGGGGGGGGGGqq..
+            ...qGGGGGGGqqq...
+            .....qqqqqqq.....""";
+    private static final String SMALL_DISC = """
+            ....GGGGG....
+            ..GGLLLLGGG..
+            .GLLGGGGGGGq.
+            .GLGGGGGGGGq.
+            GLGGGGGGGGGqq
+            GLGGGGGGGGGqq
+            GLGGGGGGGGGqq
+            GLGGGGGGGGGqq
+            GGGGGGGGGGGqq
+            .GGGGGGGGGqq.
+            .GGGGGGGGGqq.
+            ..qGGGGGqqq..
+            ....qqqqq....""";
+    private static final String BLANK = swap(DISC, "GLq", "dsM"), SMALL_BLANK = swap(SMALL_DISC, "GLq", "dsM");
+    /** What stands on a medal. */
+    private static final String[][] MEDALS = {
+            { "coin", "..XXXX./.X....X/X....../X....../X..XXXX/X.....X/.X....X/..XXXX." },
+            { "chest", ".XXXXXXX./X.......X/XXXX.XXXX/X..X.X..X/X..XXX..X/X.......X/XXXXXXXXX" },
+            { "foe", "X.....X/XX...XX/XXXXXXX/X..X..X/XXXXXXX/XXXXXXX/X.X.X.X" },
+            { "book", "XXXXXXX/X.....X/X.XXX.X/X.....X/X.XXX.X/X.....X/XXXXXXX/XXXXXXX" },
+            { "place", "..XXX../.XXXXX./XX...XX/XX...XX/.XXXXX./..XXX../...X.../...X..." },
+            { "puzzle", "..XX.../..XX.../XXXXX../XXXXXXX/XXXXXXX/XXXXX../X..XX../X..XX.." },
+            { "level", "...X.../..XXX../.XXXXX./XXXXXXX/..XXX../..XXX../......./..XXX.." },
+            { "star", "....X..../....X..../...XXX.../XXXXXXXXX/.XXXXXXX./..XXXXX../..XX.XX../.XX...XX." },
+            { "sword", "......XX/.....XXX/....XXX./X..XXX../XXXXX.../.XXX..../.XXXX.../XX..XX.." },
+            { "spell", "...X.../...X.../..XXX../XXXXXXX/..XXX../...X.../...X..." },
+            { "words", "XXXXXXXXX/X.......X/X.XXXXX.X/X.......X/X.XXX...X/XXXXXXXXX/..XX...../..X......" },
+            { "note", "..XXXXXX/..XXXXXX/..X....X/..X....X/..X....X/.XX...XX/XXX..XXX/XX...XX." } };
+    private static final String[] DIGITS = { "XXX/X.X/X.X/X.X/X.X/X.X/XXX", ".X./XX./.X./.X./.X./.X./XXX", "XXX/..X/..X/XXX/X../X../XXX", "XXX/..X/..X/XXX/..X/..X/XXX",
+            "X.X/X.X/X.X/XXX/..X/..X/..X", "XXX/X../X../XXX/..X/..X/XXX", "XXX/X../X../XXX/X.X/X.X/XXX", "XXX/..X/..X/.XX/.X./.X./.X.", "XXX/X.X/X.X/XXX/X.X/X.X/XXX", "XXX/X.X/X.X/XXX/..X/..X/XXX" };
+    private static final String NOBODY_KNOWS = "XXX/..X/..X/.XX/.X./.../.X.";
     private static final Map<String, Bitmap> made = new HashMap<>();
     private static final Map<String, String> pairs = new HashMap<>();
     private static final Paint paint = new Paint();
@@ -857,8 +1155,82 @@ final class GuideArt {
         }
         return to.toString();
     }
-    private static char ink(String art, int x, int y) { return x < 0 || y < 0 || x >= width(art) || y >= height(art) ? '.' : art.charAt(y * (width(art) + 1) + x); }
+    static char ink(String art, int x, int y) { return x < 0 || y < 0 || x >= width(art) || y >= height(art) ? '.' : art.charAt(y * (width(art) + 1) + x); }
 
+    /** A medal with a sign, or with the number of a part of the story ("7"), or "?" for what must not be told; not earned: without its gold. */
+    static String medal(String sign, boolean earned) { return medal(sign, earned, false); }
+    /** small: one of many side by side. */
+    static String medal(String sign, boolean earned, boolean small) {
+        return pairs.computeIfAbsent((small ? "s" : "") + (earned ? "M" : "H") + sign, k -> {
+            String on = null;
+            if (sign.equals("?")) on = NOBODY_KNOWS.replace('/', '\n');
+            for (String[] s : MEDALS) if (s[0].equals(sign)) on = s[1].replace('/', '\n');
+            if (on == null) for (char c : sign.toCharArray()) { String d = DIGITS[c - '0'].replace('/', '\n'); on = on == null ? d : beside(on, d); }
+            return outline(stamp(earned ? small ? SMALL_DISC : DISC : small ? SMALL_BLANK : BLANK, on, earned ? 'b' : 'S'));
+        });
+    }
+    /** What stands on the medal of a goal, by the name that the games give it. */
+    static String stands(String name) {
+        switch (name) {
+            case "total_gil": return "coin";
+            case "monster_hunt": return "foe";
+            case "treasure_box": case "get_hidden_item": return "chest";
+            case "picture_book": return "book";
+            case "area_visit": return "place";
+            case "level_all": case "job_master": return "level";
+            case "pazzle_play": return "puzzle";
+            case "word_master": return "words";
+            case "magic_skill_master": case "all_summon": case "all_hidden_summon": case "magic_learning": case "blue_magic_master": case "magicite_collect": return "spell";
+            case "piano_master": return "note";
+            case "all_achievement": return "star";
+            default: return "sword";
+        }
+    }
+    /** A medal seen while it turns: part of its width is left, 1 is all of it. */
+    static String turned(String medal, float part, boolean earned) {
+        if (part >= 1) return medal;
+        return pairs.computeIfAbsent(part + (earned ? "+" : "-") + medal, k -> {
+            int w = width(medal), h = height(medal), n = Math.round(w * part);
+            n -= 1 - n % 2;
+            StringBuilder s = new StringBuilder();
+            for (int y = 0; y < h; y++) {
+                if (y > 0) s.append('\n');
+                if (n <= 3) s.append(y == 0 || y == h - 1 ? ".nnn." : earned ? "nLGqn" : "nsdMn");
+                else for (int i = 0; i < n; i++) s.append(ink(medal, (int) Math.rint(i * (w - 1) / (n - 1.0)), y));
+            }
+            return s.toString();
+        });
+    }
+    static String swap(String art, String from, String to) {
+        StringBuilder s = new StringBuilder(art);
+        for (int i = 0; i < s.length(); i++) { int k = from.indexOf(s.charAt(i)); if (k >= 0) s.setCharAt(i, to.charAt(k)); }
+        return s.toString();
+    }
+    static String beside(String a, String b) {
+        String[] l = a.split("\n"), r = b.split("\n");
+        StringBuilder s = new StringBuilder();
+        for (int i = 0; i < l.length; i++) s.append(i > 0 ? "\n" : "").append(l[i]).append('.').append(r[i]);
+        return s.toString();
+    }
+    private static String stamp(String under, String sign, char ink) {
+        StringBuilder s = new StringBuilder(under);
+        int x0 = (width(under) - width(sign)) / 2, y0 = (height(under) - height(sign)) / 2;
+        for (int y = 0; y < height(sign); y++) for (int x = 0; x < width(sign); x++) if (ink(sign, x, y) != '.') s.setCharAt((y0 + y) * (width(under) + 1) + x0 + x, ink);
+        return s.toString();
+    }
+    static String outline(String art) {
+        StringBuilder s = new StringBuilder();
+        for (int y = -1; y <= height(art); y++) {
+            if (y >= 0) s.append('\n');
+            for (int x = -1; x <= width(art); x++) {
+                char c = ink(art, x, y);
+                s.append(c != '.' ? c : ink(art, x - 1, y) != '.' || ink(art, x + 1, y) != '.' || ink(art, x, y - 1) != '.' || ink(art, x, y + 1) != '.' ? 'n' : '.');
+            }
+        }
+        return s.toString();
+    }
+    /** 0: nothing is drawn. */
+    static int color(char ink) { int i = INKS.indexOf(ink); return i < 0 ? 0 : COLORS[i]; }
     /** The colours are others from now on. */
     static void forget() { made.clear(); }
     /** With its top left corner at x, y; every square of it is k wide. */
