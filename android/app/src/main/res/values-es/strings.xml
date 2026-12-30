@@ -394,7 +394,7 @@
     <string name="guide_tell_how">Dime cómo</string>
     <string name="guide_just_now">Recién conseguido</string>
     <string name="guide_level_had">Todo el grupo está al nivel %s</string>
-    <string name="guide_level_now">nivel %s ahora</string>
+    <string name="guide_level_now">Nivel %s ahora</string>
     <string name="guide_of_all">%1$s de %2$s</string>
     <string name="guide_up_to_now">%s por ahora</string>
     <string name="guide_row_level">Nivel del grupo</string>
