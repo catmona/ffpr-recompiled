@@ -645,6 +645,7 @@ final class GuideView {
         float b = BORDER * scale;
         if (scroller.computeScrollOffset()) { scroll = scroller.getCurrY(); listener.redraw(); }
         open(canvas, in.left + b, in.top + b, in.width() - 2 * b, in.height() - 2 * b, scale);
+        GuideFrame frame = GuideFrame.of(now.game);
         switch (page) {
         case WHERE: where(); break;
         case BACK: back(); break;
@@ -655,6 +656,7 @@ final class GuideView {
         case ALL: all(); break;
         default: if (now.last) lastChance(); else calm();
         }
+        if (frame != null) frame.page(c, w, h);
         c.restore();
     }
 
@@ -662,8 +664,8 @@ final class GuideView {
     private void foot(boolean up) {
         float r = w - SIDE;
         rule(SIDE, foot, r - SIDE);
-        if (now.hint == null) { ways(SIDE, r, foot + 20, false); return; }
-        stuck(SIDE, foot + 20, 90, ways(SIDE, r, foot + 20, false) - 20, up);
+        if (now.hint == null) { ways(SIDE, r, foot + 14, false); return; }
+        stuck(SIDE, foot + 14, 90, ways(SIDE, r, foot + 14, false) - 20, up);
     }
     /** The way to the nudge, from l to end at most: without the question when that is too long. */
     private void stuck(float l, float y, float high, float end, boolean up) {
@@ -1131,6 +1133,8 @@ final class GuideView {
     void note(Canvas canvas, RectF in, float scale) {
         float b = BORDER * scale;
         open(canvas, in.left + b, in.top + b, in.width() - 2 * b, in.height() - 2 * b, scale);
+        GuideFrame frame = GuideFrame.of(now.game);
+        if (frame != null) frame.note(c, w, h);
         float top = noteTop(true);
         rule(26, top, w - 52);
         float r = w - 26, y = top + 3;
@@ -1257,7 +1261,7 @@ final class GuideView {
         if (most <= 0) return;
         float room = h - TITLE - 24, part = Math.max(60, room * h / (h + most)), t = TITLE + 12 + (room - part) * scroll / most;
         fill.setColor(RIM);
-        c.drawRoundRect(w - 14, t, w - 8, t + part, 3, 3, fill);
+        c.drawRoundRect(w - 24, t, w - 18, t + part, 3, 3, fill);
     }
     /** More comes below: the last line sinks into the night, it is not cut. */
     private void fade() {
@@ -1569,7 +1573,9 @@ final class GuideView {
             fill.setColor(i < on ? ROAD : DeckView.own(Color.argb(107, 160, 176, 224)));
             if (i != on) c.drawRect(x, y, x + is, y + is, fill);
         }
-        art(GuideArt.FLAG, 2, SIDE + on * 22 - 4, y - 16);
+        GuideFrame frame = GuideFrame.of(now.game);
+        if (frame == null) art(GuideArt.FLAG, 2, SIDE + on * 22 - 4, y - 16);
+        else frame.flag(c, 2, SIDE + on * 22 - 4, y - 16);
     }
 
     private void settings() {
