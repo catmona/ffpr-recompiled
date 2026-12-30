@@ -18,7 +18,13 @@ static struct { int id, w, h; uint32_t *px; } g_pic;         /* 0xAARRGGBB, from
 static char g_do[16][48]; static int g_ndo;
 static volatile int g_want;                                  /* 1 = there is a panel; 2 = it shows the items; 16 = it tells what the bestiary knows of the enemies; 32 = who acts next */
 
-void w64_deck_want(int want) { g_want = want; }
+void w64_deck_want(int want)
+{
+    pthread_mutex_lock(&g_mu);
+    if (!g_want) g_out[0].n = g_out[1].n = 0;                /* (nothing is better than the last answer from before the panel was away) */
+    pthread_mutex_unlock(&g_mu);
+    g_want = want;
+}
 void w64_deck_do(const char *what)
 {
     pthread_mutex_lock(&g_mu);
@@ -101,6 +107,20 @@ static uint64_t ask(const char *ns, const char *name, const char *m, int n, void
     for (int i = 0; i < 32; i++) {
         if (!c[i].name) { c[i].k = class_named(ns, name); if (!c[i].k) return 0; c[i].name = name; }
         if (c[i].name == name) return invoke(C, method(c[i].k, m, n), 0, args, NULL);
+    }
+    return 0;
+}
+/* The method with n parameters of which number at, from 0, is of that type (the count does not tell them apart). */
+static uint64_t method_with(uint64_t klass, const char *name, int n, int at, const char *type)
+{
+    API(class_get_methods); API(method_get_name); API(method_get_param_count); API(method_get_param); API(type_get_name); API(free);
+    uint64_t it = 0, m;
+    while ((m = w64_call(C, f_class_get_methods, 2, klass, PTR(&it)))) {
+        if ((int)w64_call(C, f_method_get_param_count, 1, m) != n || strcmp((const char *)(uintptr_t)w64_call(C, f_method_get_name, 1, m), name)) continue;
+        uint64_t t = w64_call(C, f_type_get_name, 1, w64_call(C, f_method_get_param, 2, m, (uint64_t)at));
+        int same = t && !strcmp((const char *)(uintptr_t)t, type);
+        if (t) w64_call(C, f_free, 1, t);
+        if (same) return m;
     }
     return 0;
 }
@@ -400,13 +420,25 @@ static void known(uint64_t par, uint64_t monster)
 /* WHY: the game counts a win while its battle is still on, and may put another enemy at the address of an old one. */
 static struct { uint64_t par; int id, may, robbed; char *s; } g_told[16];
 static void no_foes(void) { for (int i = 0; i < 16; i++) g_told[i].par = 0; }
-/* An enemy that is not on the field yet, or not any more, stands among the others with all its HP. The game leaves it out of its own list of enemies by
- * this mark of one of its conditions, and so do we; a beaten one has the mark too, but its HP says that already. */
-static int unseen(uint64_t par)
+/* The enemies of this moment, and which of them are not told of. One that is not on the field yet, or not any more, stands among the others with all its HP;
+ * the game leaves it out of its own list of enemies, and so do we, by the same question. A beaten one is left out there too, but we keep it: its HP says it. */
+static uint64_t g_arr; static uint8_t g_unseen[16];
+static void look(uint64_t battle)
 {
-    uint64_t it; int n = num(par, "get_CurrentHP") > 0 ? list(quick(par, "ConfirmedConditionList"), &it) : 0;
-    for (int i = 0; i < n && i < 24; i++) if (num(at(it, i), "get_AttackTarget") == 1) return 1;
-    return 0;
+    /* WHY: the last of the six has a question of its own for its list; the others ask whether the enemy can be a target. */
+    static const char *const question[] = { "IsNotTargetingForUi", "IsNotTargeting" };
+    static uint64_t m; static int tried;
+    uint64_t k = tried ? 0 : class_named("Last.Battle", "BattleUtility");
+    for (int i = 0; k && !m && i < 2; i++) m = method_with(k, question[i], 1, 0, "Last.Battle.BattleUnitData");
+    if (!tried && !m) w64_log("[deck] who is on the field is not known: all the enemies are told");
+    tried = 1;
+    g_arr = get(battle, "GetEnemyUnits");
+    for (int i = 0, n = g_arr ? (int)rd32(g_arr + 24) : 0; i < n && i < 16; i++) {
+        uint64_t u = at(g_arr, i), box = 0;
+        void *a[1] = { (void *)(uintptr_t)u };
+        if (m && num(quick(quick(u, "get_BattleUnitDataInfo"), "get_Parameter"), "get_CurrentHP") > 0) box = invoke(C, m, 0, a, NULL);
+        g_unseen[i] = box && *(uint8_t *)(uintptr_t)(box + 16);
+    }
 }
 /* Whether the game has noted that this one was robbed, after which nothing more can be stolen from it. Not every game keeps it.
  * WHY: some of the games settle a theft before they show it, so it is only read when nobody acts. */
@@ -425,7 +457,8 @@ static void robbed(uint64_t battle, uint64_t enemy, int *yes)
 static void foes(void)
 {
     static unsigned turn; static int tried;
-    uint64_t battle = ask("Last.Battle", "BattlePlugManager", "Instance", 0, NULL), arr = get(battle, "GetEnemyUnits");
+    uint64_t battle = ask("Last.Battle", "BattlePlugManager", "Instance", 0, NULL); look(battle);
+    uint64_t arr = g_arr;
     int n = arr ? (int)rd32(arr + 24) : 0, k = 0, tell = g_want & 16;
     if (!tell) no_foes();
     else if (!g_nbook && tried < 3) { tried++; book(); }
@@ -433,7 +466,7 @@ static void foes(void)
     put(",\"foes\":[");
     for (int i = 0; i < n && i < 16; i++) {
         uint64_t u = at(arr, i), par = quick(quick(u, "get_BattleUnitDataInfo"), "get_Parameter"), monster = quick(u, "get_MonsterMaster");
-        if (!par || unseen(par)) continue;
+        if (!par || g_unseen[i]) continue;
         put("%s{\"n\":", k++ ? "," : "");
         message(quick(monster, "get_MesIdName"));
         put(",");
@@ -467,7 +500,7 @@ static void turn(uint64_t all[2], uint64_t who, uint64_t act, int how, int full,
     for (int side = 0; side < 2 && foe < 0; side++)
         for (int i = 0, at_place = 0, n = all[side] ? (int)rd32(all[side] + 24) : 0; i < n && i < 16; i++) {
             uint64_t u = at(all[side], i), par = quick(quick(u, "get_BattleUnitDataInfo"), "get_Parameter");
-            if (!par || (side && unseen(par))) continue;
+            if (!par || (side && g_unseen[i])) continue;
             if (u == who && num(par, "get_CurrentHP") > 0) { foe = side; place = side ? at_place : num(quick(u, "get_ownedCharacterData"), "get_Id"); }
             at_place++;
         }
@@ -489,7 +522,7 @@ static void order(void)
         return;
     }
     if (!flag(plays, "get_isBattlePlay")) return;
-    all[0] = get(battle, "GetPlayerUnits"); all[1] = get(battle, "GetEnemyUnits");
+    all[0] = get(battle, "GetPlayerUnits"); all[1] = g_arr;
     put(",\"line\":[");
     if (now) turn(all, quick(now, "get_AttackUnitData"), now, ACTS, 100, had, &k);
     for (int i = 0; i < n && i < 32; i++) turn(all, quick(at(it, i), "get_AttackUnitData"), at(it, i), CHOSEN, 100, had, &k);
@@ -542,20 +575,6 @@ static uint32_t on_blue(unsigned r, unsigned g, unsigned b, unsigned a)
 {
     return 0xFF000000u | (r * a + 12 * (255 - a)) / 255 << 16 | (g * a + 18 * (255 - a)) / 255 << 8 | (b * a + 84 * (255 - a)) / 255;
 }
-/* The method with n parameters whose third one is of that type (the count does not tell them apart). */
-static uint64_t method_with(uint64_t klass, const char *name, int n, const char *third)
-{
-    API(class_get_methods); API(method_get_name); API(method_get_param_count); API(method_get_param); API(type_get_name); API(free);
-    uint64_t it = 0, m;
-    while ((m = w64_call(C, f_class_get_methods, 2, klass, PTR(&it)))) {
-        if ((int)w64_call(C, f_method_get_param_count, 1, m) != n || strcmp((const char *)(uintptr_t)w64_call(C, f_method_get_name, 1, m), name)) continue;
-        uint64_t t = w64_call(C, f_type_get_name, 1, w64_call(C, f_method_get_param, 2, m, 2ull));
-        int same = t && !strcmp((const char *)(uintptr_t)t, third);
-        if (t) w64_call(C, f_free, 1, t);
-        if (same) return m;
-    }
-    return 0;
-}
 static uint64_t unity(const char *name) { return class_of(C, "UnityEngine.CoreModule", "UnityEngine", name); }
 
 /* Reads a part of what is drawn on a target (x, y from below, as Unity counts) and keeps it as the picture of the map.
@@ -566,7 +585,7 @@ static int keep(uint64_t rt, float x, float y, int w, int h, int how)
 {
     API(object_new);
     static int id; static uint64_t kr, kt, ko, create;
-    if (!kr) { kr = unity("RenderTexture"); kt = unity("Texture2D"); ko = unity("Object"); create = method_with(kt, ".ctor", 4, "UnityEngine.TextureFormat"); }
+    if (!kr) { kr = unity("RenderTexture"); kt = unity("Texture2D"); ko = unity("Object"); create = method_with(kt, ".ctor", 4, 2, "UnityEngine.TextureFormat"); }
     uint64_t t = rt && w > 0 && h > 0 && create ? w64_call(C, f_object_new, 1, kt) : 0, was, box;
     if (!t) { w64_log("[deck] picture %dx%d: not read", w, h); return 0; }
     int rgba = 4, zero = 0; uint8_t no = 0; float part[4] = { x, y, (float)w, (float)h };
