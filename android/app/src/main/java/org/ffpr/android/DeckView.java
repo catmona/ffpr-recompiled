@@ -106,6 +106,7 @@ final class DeckView extends View {
     private final Feel feel;
     private Guide.Screen heard;
     private int mapId, nextId, tab = MAP, chosen = -1;
+    private boolean guideNext;                      // the guide is the tab to come back on, once it has something to say
     private boolean near, foesLife, tells, telling, tellFailed;       // telling: the sheet of the enemies is at work
     private DeckState.Town town;                    // the one that the player has touched
     private final List<RectF> names = new ArrayList<>();        // where the names of the towns are, on the map at its closest
@@ -213,6 +214,12 @@ final class DeckView extends View {
     }
 
     boolean tells() { return tells; }
+    /** The tab to come back on: the panel of the next time is another one, and is given it. */
+    int tab() { return guideNext ? GUIDE : tab; }
+    void open(int last) {
+        guideNext = last == GUIDE;
+        if (!guideNext) tab = last;
+    }
     /** The sheet of the enemies goes until the next start if it fails; the choice stays as the player has made it. */
     private void sheetOff(RuntimeException e) {
         Log.w(Deck.TAG, "the sheet of the enemies is off, it cannot be drawn: " + e);
@@ -331,6 +338,7 @@ final class DeckView extends View {
     /** Nothing of the guide from here on: its data are not what they should be. */
     void guideOff() {
         guideFailed = true;
+        guideNext = false;
         hear(new Guide.Screen(), false);
     }
     /** What says a goal, what moves in the guide, the sheet of the enemies or the guide goes if it cannot be drawn; any other fault is not theirs. */
@@ -374,6 +382,11 @@ final class DeckView extends View {
     private boolean hear(Guide.Screen s, boolean seen) {
         words = null;
         boolean moves = guide.show(s, seen);
+        if (guideNext && s.ready) {
+            guideNext = false;
+            tab = GUIDE;
+            try { guide.home(); } catch (RuntimeException e) { broken(e); }
+        }
         if (tab == GUIDE && !s.ready) tab = MAP;
         invalidate();
         return moves;
@@ -960,7 +973,7 @@ final class DeckView extends View {
 
     // ---- the items, in two columns as in the game ----
 
-    private boolean listed() { return tab == ITEMS || tab == KEYS; }
+    boolean listed() { return tab == ITEMS || tab == KEYS; }
     private List<DeckState.Item> shown() { return tab == KEYS ? keys : items; }
     private float bottom() { return Math.max(0, (shown().size() + 1) / 2 * 7.4f * u - list.height()); }
 
@@ -1087,6 +1100,7 @@ final class DeckView extends View {
         if (not) return;
         if (o.startsWith("tab ")) {
             tab = o.charAt(4) - '0';
+            guideNext = false;
             try {
                 guide.finish();
                 if (tab == GUIDE) guide.home();

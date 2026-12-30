@@ -39,6 +39,7 @@ final class Deck implements DisplayManager.DisplayListener {
     private HandlerThread thread;
     private Handler reader;
     private boolean front, hidden;
+    private int tab;
     /** Whether the player wants the guide too; without it neither the reader nor the game does anything for it. */
     private boolean guided, oneMap, order, mapped;
     /** Here and not in the reader: hiding the panel and showing it again is no reason to say the same twice. */
@@ -120,6 +121,7 @@ final class Deck implements DisplayManager.DisplayListener {
                 | View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
         p.setContentView(v);
         p.setCancelable(false);                     // (the back gesture on that screen would close it)
+        v.open(tab);
         try {
             p.show();
         } catch (WindowManager.InvalidDisplayException | WindowManager.BadTokenException e) {
@@ -136,7 +138,7 @@ final class Deck implements DisplayManager.DisplayListener {
         oneMap = activity.getSharedPreferences(Launcher.PREFS, Context.MODE_PRIVATE).getBoolean(Launcher.PREF_ONE_MAP, false);
         order = activity.getSharedPreferences(Launcher.PREFS, Context.MODE_PRIVATE).getBoolean(Launcher.PREF_ORDER, false);
         mapped = true;
-        want(false);
+        want(v.listed());
         Log.i(TAG, "second screen: " + d.getName());
     }
 
@@ -145,6 +147,7 @@ final class Deck implements DisplayManager.DisplayListener {
         nativeWant(0);
         thread.quit();
         window.dismiss();
+        tab = view.tab();
         window = null;
         view = null;
     }
