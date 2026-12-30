@@ -212,7 +212,7 @@ final class DeckView extends View {
             if (leaving) shade.to(1, Motion.LEAVE);
             return;
         }
-        if (!s.playing()) forget();
+        if (!s.playing()) { forget(); reached = null; }
         long before = came;
         if (s.picture != 0 && (nextMap != null && s.picture == nextId || here.picture == 0 && s.picture == mapId)) arrive(s);
         if (s.picture != 0 || s.state != DeckState.PLAYER) mapless = 0; else if (mapless == 0) mapless = Motion.now();
@@ -322,8 +322,8 @@ final class DeckView extends View {
             reached = null;
             return;
         }
-        if (guide.still(e)) return;
         if (telling && !tellFailed) { sheetOff(e); return; }
+        if (guide.still(e)) return;
         if (!guide.ready()) throw e;
         Log.w(Deck.TAG, "the guide is off, it cannot be drawn: " + e);
         guideOff();
@@ -558,7 +558,7 @@ final class DeckView extends View {
         float k = appear(sheetAt);
         if (sheet == GUIDE) {
             box(c, page, 4, 0, guide.last() ? 1 : 0);
-            layer(c, page, k);
+            if (k < 1) c.saveLayerAlpha(page.left, page.top - u, page.right, page.bottom, Math.round(255 * k)); else c.save();       // (the crest stands out above it)
             speak(c, GUIDE, page);
             c.restore();
             drawBar(c);
@@ -648,7 +648,7 @@ final class DeckView extends View {
         guide.moved(c);
         c.restore();
         c.save();
-        c.clipRect(in.left, in.top, in.right, edge);
+        c.clipRect(in.left, in.top - u, in.right, edge);
         c.drawPicture(spoken);
         guide.move(c);
         c.restore();

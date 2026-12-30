@@ -73,7 +73,7 @@ final class GuideView {
     private float scroll, most, passed;               // passed: where the way back was when a place of it was opened
 
     private Canvas c;
-    private float s = 1, ox, oy, w, h, foot, clip;  // of the page that is being drawn: its scale, its corner on the screen, its size
+    private float s = 1, ox, oy, w, h, foot, clip, rim;  // of the page that is being drawn: its scale, its corner on the screen, its size; rim: how far its edge reaches into it
 
     GuideView(Context context, Listener l) {
         this.context = context;
@@ -600,7 +600,7 @@ final class GuideView {
         most = high - room > 16 ? high - room : 0;          // (too much for the page: it rolls; a hair too much goes into its margins)
         scroll = Math.max(0, Math.min(most, scroll));
         c.save();
-        if (most > 0) { c.clipRect(0, TITLE, w, h); moves.clip(TITLE); }
+        if (most > 0) { c.clipRect(0, TITLE, w, h - rim); moves.clip(TITLE); }
         rows(l, SIDE, TITLE + 20 - scroll, w - 2 * SIDE, most > 0 ? high : room, 0, true);
         c.restore();
         if (most - scroll >= 1) fade();
@@ -656,6 +656,7 @@ final class GuideView {
         if (scroller.computeScrollOffset()) { scroll = scroller.getCurrY(); listener.redraw(); }
         open(canvas, in.left + b, in.top + b, in.width() - 2 * b, in.height() - 2 * b, scale);
         GuideFrame frame = GuideFrame.of(now.game);
+        rim = frame == null ? 0 : frame.deep();
         switch (page) {
         case WHERE: where(); break;
         case BACK: back(); break;
@@ -1201,9 +1202,10 @@ final class GuideView {
             if (wide(l.get(i).name, M, true) > labelRoom(l.get(i), widest[i])) nameSize = S;
         }
         for (int i = 0; i < n; i++) under = Math.max(under, labelHigh(l.get(i), widest[i]));
+        float spare = 26 + rim;
         int k = rows == 1 ? 9 : 6;                          // the squares of the drawings: those of the place where the party is are bigger
-        while (k > 4 && pitch < 26 + under + 23 * k) k--;
-        pitch = Math.max(pitch, 26 + under + 23 * k);
+        while (k > 4 && pitch < spare + under + 23 * k) k--;
+        pitch = Math.max(pitch, spare + under + 23 * k);
         most = Math.max(0, rows * pitch - room);
         if (seek) {
             for (int i = 0; i < n; i++) if (l.get(i).here) scroll = (rows - 1 - at[i][0]) * pitch;
@@ -1212,7 +1214,7 @@ final class GuideView {
         scroll = Math.max(0, Math.min(most, scroll));
 
         c.save();
-        c.clipRect(0, TITLE, w, h);
+        c.clipRect(0, TITLE, w, h - rim);
         clip = TITLE;
         taken.clear();
         dots.clear();
@@ -1531,7 +1533,7 @@ final class GuideView {
         most = Math.max(0, bottom - h);
         scroll = Math.max(0, Math.min(most, scroll));
         c.save();
-        c.clipRect(0, TITLE, w, h);
+        c.clipRect(0, TITLE, w, h - rim);
         float y = 144 - scroll;
         for (Guide.Goal g : own) y += goal(g, y, true, tight);
         if (!story.isEmpty()) {
