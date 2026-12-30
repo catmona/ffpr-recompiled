@@ -31,7 +31,7 @@ final class Feel {
         Event(String sound, int touch) { this.sound = sound; this.touch = touch; }
     }
     static final int NOTHING = 0, TICK = 1, CLICK = 2, HEAVY = 3, DOUBLE = 4;
-    /** One touch does one thing, also where it changes the page and the tab; so many thousandths of a second. */
+    /** One touch does one thing, also where it changes the page and the tab, and where it ends a movement whose sound is still due: that one is heard. So many thousandths of a second. */
     private static final int ONE = 50;
 
     interface Game {
@@ -63,10 +63,8 @@ final class Feel {
     void on(Event e) {
         if (level == OFF || e == null) return;
         long now = SystemClock.uptimeMillis();
-        if (byFinger(e)) {
-            if (now - last < ONE) return;
-            last = now;
-        }
+        if (byFinger(e) && now - last < ONE) return;
+        last = now;
         if (e.touch != NOTHING) view.performHapticFeedback(constant(e.touch));
         if (level == BOTH && e.sound != null) game.order("sound " + e.sound);
     }
