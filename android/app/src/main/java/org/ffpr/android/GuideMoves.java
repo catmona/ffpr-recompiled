@@ -6,6 +6,7 @@ import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Typeface;
 import android.text.TextPaint;
+import android.util.Log;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -56,8 +57,19 @@ final class GuideMoves {
     private final Set<String> done = new HashSet<>();
     private final List<Guide.Spot> gone = new ArrayList<>();
 
+    private boolean off;
+    /** Nothing moves from here on: it cannot be drawn. What the guide says is there all the same. */
+    void off(RuntimeException e) {
+        Log.w(Deck.TAG, "the movements of the guide are off, they cannot be drawn: " + e);
+        off = true;
+        stop();
+    }
     /** What the same place says before and after: whether something in it was found or done, by playing and not by loading a save. */
     boolean begin(Guide.Screen was, Guide.Screen now) {
+        if (off) return false;
+        try { return begins(was, now); } catch (RuntimeException e) { off(e); return false; }
+    }
+    private boolean begins(Guide.Screen was, Guide.Screen now) {
         if (!ValueAnimator.areAnimatorsEnabled() || !was.ready || !now.ready || was.load != now.load || was.area != now.area) return false;
         int chests = now.found - was.found, hidden = now.hiddenFound - was.hiddenFound;
         if (chests < 0 || hidden < 0 || was.all != now.all || was.hiddenAll != now.hiddenAll) return false;
@@ -69,8 +81,8 @@ final class GuideMoves {
         taken[CHEST] = chests;
         taken[HIDDEN] = hidden;
         gone.clear();
-        missing(was.spots, now.spots);
-        missing(was.hiddenSpots, now.hiddenSpots);
+        missing(was.spots, now.spots, now);
+        missing(was.hiddenSpots, now.hiddenSpots, now);
         lists = (was.left > 0) == (now.left > 0) && (was.hiddenLeft > 0) == (now.hiddenLeft > 0) && was.last == now.last;
         turns = !lists || !still.equals(ids(was));
         since = Motion.now();
@@ -84,11 +96,11 @@ final class GuideMoves {
         for (Guide.Line l : s.lines) to.add(l.id);
         return to;
     }
-    private void missing(List<Guide.Spot> was, List<Guide.Spot> now) {
+    private void missing(List<Guide.Spot> was, List<Guide.Spot> now, Guide.Screen says) {
         for (Guide.Spot i : was) {
             boolean there = false;
             for (Guide.Spot j : now) there |= i.map == j.map && i.flag == j.flag && i.x == j.x && i.y == j.y;
-            if (!there) gone.add(i);
+            if (!there && says.took(i.flag)) gone.add(i);
         }
     }
     /** Nothing moves any more. */
@@ -191,6 +203,19 @@ final class GuideMoves {
         for (int i = 0; i < t.length(); i++) if (Character.isDigit(t.charAt(i))) return true;
         return false;
     }
+    /** Whether it is the same sentence with other numbers: word by word, and a word may have the ending that goes with its number ("2 chests", "1 chest"). */
+    private static boolean alike(String was, String now) {
+        String[] a = was.split("[ \u00a0]+"), b = now.split("[ \u00a0]+");
+        if (a.length != b.length) return false;
+        for (int i = 0; i < a.length; i++) {
+            if (numbered(a[i]) != numbered(b[i])) return false;
+            if (numbered(a[i])) continue;
+            int same = 0, most = Math.max(a[i].length(), b[i].length());
+            while (same < Math.min(a[i].length(), b[i].length()) && a[i].charAt(same) == b[i].charAt(same)) same++;
+            if (same < most && (2 * same < most || same < 2)) return false;
+        }
+        return true;
+    }
     /** A text that is about to be written, its left side at l: true when its number turns and it is written here. */
     boolean writes(String t, float x, float y, int align, float l, float base, float high, float size, int color, boolean bold, TextPaint pen) {
         if (since == 0 || !numbered(t)) return false;
@@ -204,7 +229,7 @@ final class GuideMoves {
             return false;
         }
         String was = null;
-        for (Said i : said) if (i.align == align && Math.abs(i.x - x) < 2 && Math.abs(i.y - y) < 2) was = i.text;
+        for (Said i : said) if (i.align == align && Math.abs(i.x - x) < 2 && Math.abs(i.y - y) < 2 && alike(i.text, t)) was = i.text;
         if (was == null) return false;
         int a = 0, b = 0;
         while (true) {                                      // the first number that is another one

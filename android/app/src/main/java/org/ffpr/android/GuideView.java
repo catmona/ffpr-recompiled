@@ -114,6 +114,16 @@ final class GuideView {
     void finish() {
         if (!moves.moving()) return;
         moves.stop();
+        settled();
+    }
+    /** What moves cannot be drawn: it is where it belongs from here on. false: nothing moves, and the fault is not of a movement. */
+    boolean still(RuntimeException e) {
+        if (!moves.moving()) return false;
+        moves.off(e);
+        settled();
+        return true;
+    }
+    private void settled() {
         changed++;
         Guide.Screen g = next;
         next = null;
