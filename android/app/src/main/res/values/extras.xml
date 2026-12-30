@@ -101,7 +101,8 @@
     <string name="extras_order_tell">In a battle the top of the second screen says who acts now and who comes next. With rounds it does so as soon as everybody has chosen. With gauges it shows how full each one is.</string>
     <string name="extras_logos_tell">A game goes past the companies\' logos, straight to its title.</string>
     <string name="extras_filter">Filter</string>
-    <string name="extras_filter_what">The picture as on an old TV.</string>
+    <string name="extras_filter_what">As on an old TV or handheld.</string>
     <string name="filter_tv">Old TV</string>
-    <string name="extras_filter_tell">Fine lines and softer edges, as on a television of that time. The picture stays as bright as it was. It is only for the game, not for the second screen.</string>
+    <string name="filter_lcd">Handheld</string>
+    <string name="extras_filter_tell">Old TV: fine lines and softer edges. Handheld: a fine grid. The picture stays as bright as it was. It is only for the game, not for the second screen.</string>
 </resources>

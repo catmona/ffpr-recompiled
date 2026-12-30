@@ -123,7 +123,7 @@ The program and the app read settings from the environment. On Android they come
 | `W64_INPUT`, `W64_CTL=<file>` | Orders for the keyboard, mouse and gamepad: at the start, or added to a file while it runs |
 | `W64_RENDER_SIZE`, `W64_LANG`, `W64_CPUS` | Resolution, language, processors that the game sees |
 | `W64_SPEED="5 3 1.5 3 20000 20000"`, `W64_SPEED_LOG=1` | Fast-forward, as the app asks for it; every five seconds, how fast the game's clock really goes |
-| `W64_FILTER=tv` | A filter for the finished picture: `gfx/dxvk/hp_filter_<name>.frag` in the place of the shader with which DXVK copies the picture to the screen. A new file is a new filter |
+| `W64_FILTER=tv\|lcd` | A filter for the finished picture: `gfx/dxvk/hp_filter_<name>.frag` in the place of the shader with which DXVK copies the picture to the screen. A new file is a new filter |
 | `W64_AHEAD=0` | Does not translate ahead |
 | `HP_DXVK_LACKS=<feature or extension>,…` | DXVK sees a graphics chip without them (`tools/test_failure.sh`) |
 | `W64_JIT_ORDER`, `NINAH_JIT_VERBOSE` | Memory order, messages of the translator |

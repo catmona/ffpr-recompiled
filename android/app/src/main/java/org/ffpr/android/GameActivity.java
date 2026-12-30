@@ -44,6 +44,8 @@ public class GameActivity extends SDLActivity {
     static final String EXTRA_DIR = "dir", EXTRA_NAME = "name";
     /** Longest side of the render surface when the player asks for a reduced resolution. */
     static final int RENDER_MAX = 1280;
+    /** The height of a picture that is RENDER_MAX wide, for a display of w x h. Both sides are a multiple of 16: with an odd height the compositor can corrupt scaled swap chains. */
+    static int lowHeight(int w, int h) { return Math.round((float) h * RENDER_MAX / w / 16f) * 16; }
 
     /** The game that this process runs, null until one starts. */
     static volatile String running;
@@ -487,8 +489,7 @@ public class GameActivity extends SDLActivity {
         getWindowManager().getDefaultDisplay().getRealMetrics(dm);
         int w = Math.max(dm.widthPixels, dm.heightPixels), h = Math.min(dm.widthPixels, dm.heightPixels);
         if (w > RENDER_MAX && getSharedPreferences(Launcher.PREFS, MODE_PRIVATE).getBoolean(Launcher.PREF_LOW_RES, false)) {
-            // Both sides a multiple of 16: with an odd height the compositor can corrupt scaled swap chains.
-            h = Math.round((float) h * RENDER_MAX / w / 16f) * 16;
+            h = lowHeight(w, h);
             w = RENDER_MAX;
             mSurface.setLayoutParams(new RelativeLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
             mSurface.getHolder().setFixedSize(w, h);

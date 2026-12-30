@@ -101,7 +101,8 @@
     <string name="extras_order_tell">En un combate, la parte de arriba de la segunda pantalla dice quién actúa ahora y quién va después. Por turnos, en cuanto todos han elegido. Con barras de tiempo, enseña lo llena que está cada una.</string>
     <string name="extras_logos_tell">El juego pasa los logotipos de las empresas y va directo a su título.</string>
     <string name="extras_filter">Filtro</string>
-    <string name="extras_filter_what">Como en una tele antigua.</string>
-    <string name="filter_tv">Tele antigua</string>
-    <string name="extras_filter_tell">Líneas finas y bordes más suaves, como en un televisor de la época. La imagen conserva su brillo. Es solo para el juego, no para la segunda pantalla.</string>
+    <string name="extras_filter_what">Como en una tele o portátil.</string>
+    <string name="filter_tv">Tele</string>
+    <string name="filter_lcd">Portátil</string>
+    <string name="extras_filter_tell">Tele: como una antigua, con líneas finas y bordes más suaves. Portátil: una rejilla fina. La imagen conserva su brillo. Es solo para el juego, no para la segunda pantalla.</string>
 </resources>
