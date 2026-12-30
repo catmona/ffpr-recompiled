@@ -369,7 +369,10 @@
     <string name="guide_is_last">Es la última oportunidad.</string>
     <string name="guide_none_behind">Sin cofres pendientes</string>
     <string name="guide_nothing_behind">Nada pendiente</string>
-    <string name="guide_only_here">Lo que queda está aquí mismo.</string>
+    <string name="guide_can_wait">Puede esperar</string>
+    <string name="guide_coming">Más adelante</string>
+    <string name="guide_lost_all">Ya perdido: %s</string>
+    <string name="guide_here_too">Y aquí mismo: %s</string>
     <string name="guide_so_far_done">Todo lo que ya se abre está abierto.</string>
     <string name="guide_way">Cómo llegar, lo decides tú.</string>
     <string name="guide_they_stay">Seguirán en su sitio.</string>
@@ -485,15 +488,19 @@
         <item quantity="other">%d más, más adelante</item>
     </plurals>
     <plurals name="guide_foes_enough">
-        <item quantity="one">Basta un lugar.</item>
-        <item quantity="other">Bastan estos lugares.</item>
+        <item quantity="one">Todos están en un lugar.</item>
+        <item quantity="other">Todos están en estos lugares.</item>
     </plurals>
     <plurals name="guide_foes_rare">
         <item quantity="one">%d de ellos es raro</item>
         <item quantity="other">%d de ellos son raros</item>
     </plurals>
-    <plurals name="guide_gone">
-        <item quantity="one">%d ya no está en esta partida. Quizá en una anterior.</item>
-        <item quantity="other">%d ya no están en esta partida. Quizá en una anterior.</item>
+    <plurals name="guide_here_more">
+        <item quantity="one">Y %d más aquí mismo.</item>
+        <item quantity="other">Y %d más aquí mismo.</item>
+    </plurals>
+    <plurals name="guide_here_still">
+        <item quantity="one">Queda %d aquí mismo.</item>
+        <item quantity="other">Quedan %d aquí mismo.</item>
     </plurals>
 </resources>

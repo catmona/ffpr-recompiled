@@ -31,7 +31,8 @@ final class Guide {
      *  away: it is about another place, whose name stands before it. cost: what it means to miss what is left of it, and costs says it in a sentence. MENDED: another save can
      *  still make up for it; LOST: an achievement is lost in this save; 0 and null: no achievement hangs on it, or the data does not say. head, sub: the same in two short lines,
      *  what it is about and where or by when; costShort: costs in one short line; null: the data has none. */
-    static final class Line { String id; int kind; String text, more, costs, head, sub, costShort; int left, all, cost; final int[] of = new int[MIXED]; boolean last, keep, here, whole, away; }
+    /** count: how many things its first short line says there are, 1 when it has no number. */
+    static final class Line { String id; int kind; String text, more, costs, head, sub, costShort; int left, all, cost, count; final int[] of = new int[MIXED]; boolean last, keep, here, whole, away, ahead; }
     static final int MENDED = 1, LOST = 2;
     /** Of a chest that is left: the middle of it, in pixels of the game's map from its upper left corner. */
     static final class Spot { int flag, map; float x, y; }
@@ -114,8 +115,6 @@ final class Guide {
         String strip;
         /** What the last chances are about, only counts; null: none. */
         String lastOf;
-        /** How many things that is. */
-        int lastLeft;
     }
     /** When to say over the game that a last chance has begun: once for each and for each load, and not before the map has been seen for a while. */
     static final class Call {
@@ -713,6 +712,11 @@ final class Guide {
         boolean finds = t.contains("{m}") || t.contains("{p}");
         String[] marks = { "{n}", "{m}", "{p}", "{a}" };
         int[] n = { finds ? l.of[CHEST] + l.of[HIDDEN] : left, l.of[ENEMY] + l.of[SEA], l.of[PLACE], left };
+        int digits = 0;
+        while (digits < t.length() && Character.isDigit(t.charAt(digits))) digits++;
+        l.count = digits > 0 ? Integer.parseInt(t.substring(0, digits)) : t.contains("{a}") ? left : 0;
+        for (int i = 0; i < 3; i++) if (!t.contains("{a}") && t.contains(marks[i])) l.count += n[i];
+        l.count = Math.max(1, l.count);
         StringBuilder b = new StringBuilder();
         for (String part : t.split(", ")) {
             boolean none = false;
@@ -760,6 +764,7 @@ final class Guide {
         if (l.cost > 0) l.costs = costs.getString(l.cost - 1);
         JSONArray brief = say.optJSONArray("cost_short");
         if (l.cost > 0 && brief != null) l.costShort = brief.getString(l.cost - 1);
+        l.count = l.left;
         brief(l, w, m.left, names);
         return l;
     }
@@ -876,7 +881,6 @@ final class Guide {
             for (String one : all) n[k == ENEMY && sea.contains(Integer.parseInt(one.substring(1))) ? SEA : k]++;
         }
         for (Missing m : last) if (m.all == 0) n[TODO]++;
-        for (int k : n) s.lastLeft += k;
         return list(n, LINES);
     }
 }
