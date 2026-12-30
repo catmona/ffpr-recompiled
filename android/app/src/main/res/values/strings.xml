@@ -259,6 +259,7 @@
         <item quantity="one">%d hidden thing comes later in the story.</item>
         <item quantity="other">%d hidden things come later in the story.</item>
     </plurals>
+    <string name="guide_later_row">%s later in the story</string>
     <string name="guide_later_both">%1$s and %2$s come later in the story.</string>
     <plurals name="guide_hidden_still">
         <item quantity="one">%d hidden thing is still there</item>

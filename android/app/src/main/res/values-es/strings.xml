@@ -258,6 +258,7 @@
         <item quantity="one">%d cosa oculta llega más adelante en la historia.</item>
         <item quantity="other">%d cosas ocultas llegan más adelante en la historia.</item>
     </plurals>
+    <string name="guide_later_row">%s más adelante</string>
     <string name="guide_later_both">%1$s y %2$s llegan más adelante en la historia.</string>
     <plurals name="guide_hidden_still">
         <item quantity="one">Queda %d cosa oculta allí</item>
@@ -291,7 +292,7 @@
     <string name="guide_stuck">¿Y ahora?</string>
     <string name="guide_nudge">Ver una pista</string>
     <string name="guide_nudge_close">Cerrar la pista</string>
-    <string name="guide_unseen">Lugares donde aún no has estado</string>
+    <string name="guide_unseen">Lugares aún sin visitar</string>
     <string name="guide_anywhere">En cualquier parte</string>
     <string name="guide_tell">Ver la respuesta</string>
     <string name="guide_tell_help">Esto lo desvela</string>
