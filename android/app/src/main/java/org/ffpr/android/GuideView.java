@@ -868,7 +868,7 @@ final class GuideView {
     // ---- before you go on ----
 
     private String why() {
-        for (Guide.Line l : now.lines) if (l.last) return l.away ? null : l.more;
+        for (Guide.Line l : now.lines) if (l.last) return l.away || brief(l) != null ? null : l.more;
         return null;
     }
     /** What is said here, one below the other: with a last chance all that it is about, else what the line under the map leaves out. */
@@ -1018,7 +1018,7 @@ final class GuideView {
     private static float step(float size) { return Math.round(size * 1.18f); }
     /** Rows between top and end, with a line between two of them; more than there is room for roll. shown: only so many of them are there yet. */
     private void rows(List<Row> l, float top, float end, float all, int shown) {
-        boolean more = all - (end - top) > 6;
+        boolean more = all - (end - top) > 6 && shown >= l.size();
         if (more) end -= BELOW;
         float spare = Math.max(0, (end - top - all) / l.size());
         most = more ? all - (end - top) : 0;
@@ -1172,9 +1172,9 @@ final class GuideView {
         arrow(mid);
         if (full) {
             if (p.here && film.at(GuideFilm.LAST) < GuideFilm.END) {
-                if (at >= 6) coin(GuideArt.medal("chest", at >= 10), at >= 10, at == 6 || at == 10 ? 0.1f : at == 7 || at == 9 || at == 11 ? 0.55f : 1, 3, w - 64, mid, at == 10 || at == 11 ? 4 : 0, at - 11);
-            } else artAt(GuideArt.medal("chest", true), 3, w - 64, mid);
-            end = w - 64 - 50;
+                if (at >= 6) coin(GuideArt.medal("chest", at >= 10), at >= 10, at == 6 || at == 10 ? 0.1f : at == 7 || at == 9 || at == 11 ? 0.55f : 1, 3, w - 84, mid, at == 10 || at == 11 ? 4 : 0, at - 11);
+            } else artAt(GuideArt.medal("chest", true), 3, w - 84, mid);
+            end = w - 84 - 50;
         } else if (left > 0) end = r - (before == null ? text(thousands.format(left), r, mid, big(NUMBER), INK, true, 1, 200) : wide(thousands.format(left), big(NUMBER), true)) - 14;
         if (before != null) reel(thousands.format(left(before)), left > 0 ? thousands.format(left) : null, r, mid, big(NUMBER), 1, at - 2);
         if (left > 0 || full || p.found + p.hidden.found > 0 && later == 0 && lost(p) == 0) trail(p, x + 2, mid, end);

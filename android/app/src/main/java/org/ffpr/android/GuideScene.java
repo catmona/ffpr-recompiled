@@ -203,6 +203,8 @@ final class GuideScene {
 
     /** Between 74 and 54 squares high all of the gate gets flatter, so that nothing of it is cut; 1: as flat as it gets. */
     private static float low(int h) { return Math.max(0, Math.min(1, (74 - h) / 20f)); }
+    /** So many squares are more than the wall needs: the sky above it and the sides of the arch share them. */
+    private static int high(int h) { return Math.max(0, h - 124); }
     /** Where the ground begins, for a picture so many squares high, and how far the arch rises. */
     private static int ground(int h) { return h - Math.round(17 - 7 * low(h)); }
     private static int rise(int h) { return Math.round(24 - 7 * low(h)); }
@@ -211,7 +213,7 @@ final class GuideScene {
     private static int glassAt(int w) { return Math.max(1, Math.min(18, gateAt(w) - 83)); }
     private static int postAt(int w) { return Math.max(w - 30, gateAt(w) + 57); }
     /** Where the arch springs. calm: 0 when something can be lost, 1 when not, and between them while it changes. */
-    private static int spring(int h, float calm) { return Math.max(ground(h) - Math.round(26 + 14 * calm), rise(h) + 6); }
+    private static int spring(int h, float calm) { return Math.max(ground(h) - Math.round(26 + (14 + 0.4f * high(h)) * calm), rise(h) + 6); }
     private static boolean arch(int x, int y, double more, int cx, int spring, int rise) {
         double a = (x - cx) / (HALF + more);
         return Math.abs(x - cx) < HALF + more && y > spring - Math.sqrt(Math.max(0, 1 - a * a)) * (rise + more);
@@ -250,7 +252,7 @@ final class GuideScene {
         return y < spring ? (int) ((Math.atan2(y - spring, x - cx) + 3.2) * 7.2) != (int) ((Math.atan2(y - spring, x - 1 - cx) + 3.2) * 7.2) : y % 7 == 0;
     }
     private Bitmap gate(Look look) {
-        int g = ground(h), cx = gateAt(w), top = Math.round(9 - 3 * low(h)), spring = spring(h, look.tall), rise = rise(h), horizon = g - 9;
+        int g = ground(h), cx = gateAt(w), top = Math.round(9 - 3 * low(h) + 0.5f * high(h) * look.tall), spring = spring(h, look.tall), rise = rise(h), horizon = g - 9;
         int[][] fires = { { cx - HALF - 17, look.left }, { cx + HALF + 17, look.right } };
         for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
             int c;
