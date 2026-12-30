@@ -295,27 +295,6 @@ int w64_walk_option(void)
 
 static int valid_option(int option) { return option == 60 || option == 80 || option == 120; }
 
-/* What was changed, and the bytes that are not in the image now: the game's own, or after w64_walk_swap the new ones. */
-static struct { uint8_t *at; uint8_t len, held[W64_WALK_SITE_MAX]; } g_changed[32];
-static int g_nchanged;
-static void change(uint8_t *at, const uint8_t *put, int len)
-{
-    if (g_nchanged < 32) { g_changed[g_nchanged].at = at; g_changed[g_nchanged].len = (uint8_t)len; memcpy(g_changed[g_nchanged].held, at, (size_t)len); }
-    g_nchanged++;
-    memcpy(at, put, (size_t)len);
-}
-
-int w64_walk_swap(void)
-{
-    if (g_nchanged > 32) return 0;
-    for (int i = 0; i < g_nchanged; i++) for (int k = 0; k < g_changed[i].len; k++) {
-        uint8_t b = g_changed[i].at[k];
-        g_changed[i].at[k] = g_changed[i].held[k];
-        g_changed[i].held[k] = b;
-    }
-    return g_nchanged;
-}
-
 /* State of one startup, so that w64_walk_apply logs one line at most even though it is called per module. */
 static struct {
     int started;
@@ -501,10 +480,9 @@ static int apply_later(uint8_t *img, size_t size, uint32_t time_date_stamp, uint
         for (int i = 0; i < g_later[g].n; i++) {
             const w64_walk_change_t *c = &all[i];
             if (c->other && option == 80) continue;
-            uint8_t put[W64_WALK_SITE_MAX];
+            uint8_t *put = img + c->rva;
             memcpy(put, c->put + (c->other && option == 120 ? c->len : 0), c->len);
             for (int k = 0; k < 2; k++) if (c->link[k].to) { uint32_t way = c->link[k].to - (c->rva + c->link[k].at + 4); memcpy(put + c->link[k].at, &way, 4); }
-            change(img + c->rva, put, c->len);
             changed++;
         }
         w64_log("[walk] option %d: %d sites changed in game %d", option, changed, (int)g + 2);
@@ -600,7 +578,7 @@ int w64_walk_apply_table(const w64_walk_table_t *tab, uint8_t *img, size_t size,
         const w64_walk_site_t *s = &m->sites[i];
         const uint8_t *want = option == 60 ? s->opt60 : option == 80 ? s->opt80 : s->opt120;
         if (memcmp(img + s->rva, want, s->len) != 0) changed++;
-        change(img + s->rva, want, s->len);
+        memcpy(img + s->rva, want, s->len);
     }
     w64_log("[walk] option %d: %d sites changed in %s", option, changed, name);
     return 0;

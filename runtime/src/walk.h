@@ -52,10 +52,6 @@ int w64_walk_option(void);
  * a site does not hold the expected bytes). */
 int w64_walk_apply(uint8_t *img, size_t size, uint32_t time_date_stamp, uint32_t size_of_image, int option);
 
-/* Puts the game's own bytes back where this startup has changed some, and the next time the changed ones again.
- * Returns how many places it swapped, 0 = nothing is changed. Only while nothing of the module runs. */
-int w64_walk_swap(void);
-
 /* Closes the startup: if w64_walk_apply was called and no module matched the table, writes the one line that
  * says so. Then forgets this startup. */
 void w64_walk_done(void);
