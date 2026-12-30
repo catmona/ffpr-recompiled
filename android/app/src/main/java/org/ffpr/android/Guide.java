@@ -55,6 +55,8 @@ final class Guide {
     static final class Screen {
         /** false: no save is loaded, or the game has no guide yet. */
         boolean ready;
+        /** I to VI. */
+        int game;
         /** The number of the place where the party is, also while the game has not named it. */
         int area = -1;
         /** Another number after each load, also of the same save. */
@@ -483,6 +485,7 @@ final class Guide {
         s.level = level;
         if (!o.optBoolean("loaded") || o.getInt("game") != game) { areas = ""; return s; }
         s.ready = true;
+        s.game = game;
         story = bits(o.getString("s"));
         opened = bits(o.getString("t"));
         ever = bits(o.getString("v"));

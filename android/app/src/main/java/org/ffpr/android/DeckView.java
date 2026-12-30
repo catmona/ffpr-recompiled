@@ -68,6 +68,7 @@ final class DeckView extends View {
         do RED = Color.rgb(255, 104 + light, 96 + light); while (tint != 0 && contrast(RED, TOP) < 4.5f && ++light < 100);
         GuideArt.forget();
         GuideScene.forget();
+        GuideFrame.forget();
     }
     static float contrast(int light, int dark) { return (Color.luminance(light) + 0.05f) / (Color.luminance(dark) + 0.05f); }
     /** A blue of the panel in the colour of the windows, as light on it and as dark as it was. */
