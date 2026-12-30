@@ -27,8 +27,9 @@ final class Guide {
     /** text: the short sentence; more: the quiet second line, may be null; all = 0 if unknown; of: how many are left of each kind; id: the same for as long as it is the same warning; keep: it says more than its number;
      *  here: everything that it misses is in the place where the party is; whole: and they are all that is left there, so that the count of the place says it already;
      *  away: it is about another place, whose name stands before it. cost: what it means to miss what is left of it, and costs says it in a sentence. MENDED: another save can
-     *  still make up for it; LOST: an achievement is lost in this save; 0 and null: no achievement hangs on it, or the data does not say. */
-    static final class Line { String id; int kind; String text, more, costs; int left, all, cost; final int[] of = new int[MIXED]; boolean last, keep, here, whole, away; }
+     *  still make up for it; LOST: an achievement is lost in this save; 0 and null: no achievement hangs on it, or the data does not say. head, sub: the same in two short lines,
+     *  what it is about and where or by when; costShort: costs in one short line; null: the data has none. */
+    static final class Line { String id; int kind; String text, more, costs, head, sub, costShort; int left, all, cost; final int[] of = new int[MIXED]; boolean last, keep, here, whole, away; }
     static final int MENDED = 1, LOST = 2;
     /** Of a chest that is left: the middle of it, in pixels of the game's map from its upper left corner. */
     static final class Spot { int flag, map; float x, y; }
@@ -45,7 +46,8 @@ final class Guide {
     }
     /** call: the warning that asks for what is soon, here or in hidden; null: none. */
     static final class Place extends Finds { int area; String name; boolean here; Line call; final Finds hidden = new Finds(); }
-    static final class Hint { String first, answer; }
+    /** head, sub: a way in two short lines; null: a hint, or the data has none. */
+    static final class Hint { String first, answer, head, sub; }
     /** What the number of a goal is: so many up to now, as far as it is at this moment, chests found, entries filled in; HERE: only since
      *  the player plays in this app, because the game keeps this number on Steam and not in its saves. */
     static final int SO_FAR = 0, LEVEL = 1, CHESTS = 2, BESTIARY = 3, HERE = 4;
@@ -128,9 +130,9 @@ final class Guide {
     /** Some of what a warning is about. when: it only counts once these flags are on; late: its own end; calm: that is far away; ahead: also what cannot be reached yet. */
     private static final class Part { char store; int kind; int[] ids, when, late; int cost; boolean calm, ahead; }
     private static final class Warning {
-        String id, text, one, more, within;
+        String id, text, one, more, within, head, headOne, sub, subAt;
         int priority;
-        int[] from, late, hide, done, by, last, areas, unless, maps, at;
+        int[] from, late, hide, done, by, last, areas, unless, maps, at, place;
         boolean keep;
         final List<Part> parts = new ArrayList<>();
         List<Need> needs;
@@ -266,6 +268,8 @@ final class Guide {
         Hint h = new Hint();
         h.first = t.getString("first");
         h.answer = t.getString("answer");
+        h.head = t.has("head") ? t.getString("head") : null;
+        h.sub = t.has("sub") ? t.getString("sub") : null;
         return h;
     }
     private static Warning warning(JSONObject o, String language) throws JSONException {
@@ -282,6 +286,7 @@ final class Guide {
         w.unless = numbers(o, "unless");
         w.maps = numbers(o, "maps");
         w.at = numbers(o, "at");
+        w.place = o.has("place") ? numbers(o, "place") : w.at;
         w.within = o.has("within") ? o.getString("within") : null;
         w.needs = needs(o, "needs");
         w.keep = o.optBoolean("keep");
@@ -292,6 +297,10 @@ final class Guide {
         w.text = t.getString("text");
         w.one = t.has("one") ? t.getString("one") : null;
         w.more = t.has("more") ? t.getString("more") : null;
+        w.head = t.has("head") ? t.getString("head") : null;
+        w.headOne = t.has("head_one") ? t.getString("head_one") : null;
+        w.sub = t.has("sub") ? t.getString("sub") : null;
+        w.subAt = t.has("sub_at") ? t.getString("sub_at") : null;
         return w;
     }
     private static Part part(JSONObject o, int[] late) throws JSONException {
@@ -625,9 +634,33 @@ final class Guide {
     /** A sentence with "here" or "this place" in it, for a party that stands elsewhere: the name of the place that it means, before it; without a name that the player knows, "Outside" or "Once you are there". */
     private String of(int[] at, String text, JSONObject names) throws JSONException {
         if (at.length == 0 || in(at, area)) return text;
+        String place = known(at, names);
+        return (!place.isEmpty() ? place : say.getString(in(at, WORLD) ? "outside" : "elsewhere")) + ": " + text;
+    }
+    /** The name of the first of these places in which the player has been; "": none, or the game has not named it. */
+    private String known(int[] at, JSONObject names) {
         String place = "";
         for (int a : at) for (Site t : sites) if (place.isEmpty() && t.area == a && been(t)) place = names.optString(String.valueOf(a), "");
-        return (!place.isEmpty() ? place : say.getString(in(at, WORLD) ? "outside" : "elsewhere")) + ": " + text;
+        return place;
+    }
+    /** The two short lines of a warning. */
+    private void brief(Line l, Warning w, int left, JSONObject names) throws JSONException {
+        if (w.head == null || w.sub == null) return;
+        String t = left == 1 && w.headOne != null ? w.headOne : w.head;
+        boolean finds = t.contains("{m}") || t.contains("{p}");
+        String[] marks = { "{n}", "{m}", "{p}", "{a}" };
+        int[] n = { finds ? l.of[CHEST] + l.of[HIDDEN] : left, l.of[ENEMY] + l.of[SEA], l.of[PLACE], left };
+        StringBuilder b = new StringBuilder();
+        for (String part : t.split(", ")) {
+            boolean none = false;
+            for (int i = 0; i < marks.length; i++) none |= part.contains(marks[i]) && n[i] == 0;
+            if (!none) b.append(b.length() > 0 ? ", " : "").append(part);
+        }
+        t = b.toString();
+        for (int i = 0; i < marks.length; i++) t = t.replace(marks[i], String.format(locale, "%,d", n[i]));
+        l.head = t.isEmpty() ? null : t.substring(0, 1).toUpperCase(locale) + t.substring(1);
+        String place = w.place.length > 0 && !in(w.place, area) ? known(w.place, names) : "";
+        l.sub = !place.isEmpty() && w.subAt != null ? w.subAt.replace("{place}", place) : w.at.length == 0 || in(w.at, area) ? w.sub : say.getString(in(w.at, WORLD) ? "outside" : "elsewhere");
     }
     private Line line(Warning w, Missing m, JSONObject names) throws JSONException {
         Line l = new Line();
@@ -662,6 +695,9 @@ final class Guide {
         for (Set<String> u : m.urgent) hurries |= !u.isEmpty();
         l.cost = costs == null ? 0 : hurries ? m.cost : m.far;
         if (l.cost > 0) l.costs = costs.getString(l.cost - 1);
+        JSONArray brief = say.optJSONArray("cost_short");
+        if (l.cost > 0 && brief != null) l.costShort = brief.getString(l.cost - 1);
+        brief(l, w, m.left, names);
         return l;
     }
     /** The sentence with its numbers: {n} all that is left or, beside {m} enemies and {p} places, only the finds. Behind a colon ("chests {n}, enemies {m}.") what is at 0 is left out. */
