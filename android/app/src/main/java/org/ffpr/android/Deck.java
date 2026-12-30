@@ -282,7 +282,7 @@ final class Deck implements DisplayManager.DisplayListener {
         }
     }
 
-    /** 0 = no panel; 1 = the panel, with 2 for the items, 4 for the guide, 8 while the game's small map is to be away and 16 for what the bestiary knows of the enemies. */
+    /** 0 = no panel; 1 = the panel, with 2 for the items, 4 for the guide, 8 while the game's small map is to be away and 16 for what the bestiary knows of the enemies and 32 for who acts next. */
     private static native void nativeWant(int want);
     private static native void nativeDo(String order);
     /** The places that the guide wants named (Guide.areas); the game is asked nothing for the guide before the first call. */

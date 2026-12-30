@@ -95,6 +95,8 @@ fin con ella. Si dice algo que no es, [avísame](https://github.com/catmona/ffpr
   espera de los juegos solo lo hace en algunas listas. Al huir, en automático y con un límite de tiempo sigue corriendo.
 - **Un solo mapa**: el mapa pequeño del juego se quita mientras la segunda pantalla enseña el suyo. El botón del propio juego lo trae de
   vuelta hasta que cierres la segunda pantalla o, dentro de un lugar, lo pulses otra vez. En el mapa del mundo cambia el tamaño, como siempre.
+- **Quién actúa después**: en un combate, la parte de arriba de la segunda pantalla dice quién actúa ahora y quién va después. En *I* a *III* se sabe
+  en cuanto todos han elegido; en *IV* a *VI* enseña a quién le toca ya y lo llenas que están las barras de los demás, también las de los enemigos.
 - **Aspecto**: otro color para las ventanas de los juegos, dibujos propios para los botones del mando y retratos en los diálogos: quien
   habla de tu grupo sale junto al cuadro, con la imagen del menú del propio juego (*II*, *IV*, *V* y *VI*).
 - **Correr en el mapa**: B también corre en el mapa del mundo.
