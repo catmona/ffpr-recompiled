@@ -482,12 +482,12 @@
         <item quantity="other">%d never beaten</item>
     </plurals>
     <plurals name="guide_foes_ahead">
-        <item quantity="one">%d more is still ahead</item>
-        <item quantity="other">%d more are still ahead</item>
+        <item quantity="one">%d more lies ahead</item>
+        <item quantity="other">%d more lie ahead</item>
     </plurals>
     <plurals name="guide_foes_enough">
-        <item quantity="one">One place has them all.</item>
-        <item quantity="other">These places are enough.</item>
+        <item quantity="one">One place will do.</item>
+        <item quantity="other">These places will do.</item>
     </plurals>
     <plurals name="guide_foes_rare">
         <item quantity="one">%d of them is rare</item>

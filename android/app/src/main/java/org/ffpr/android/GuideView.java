@@ -1185,9 +1185,9 @@ final class GuideView {
     }
     /** One place in the list: its name, and below it what was found there and what is not, one by one. */
     private void place(Guide.Place p, float y) {
-        float add = (pitch - 136) / 2, x = GuideScene.SEA * sharp(4) + 2, mid = y + add + (large ? 100 : 92), name = big(NAME), top = y + add + (large ? 37 : 42);
+        float add = (pitch - 136) / 2, x = GuideScene.SEA * sharp(4) + 2, mid = y + add + (large ? 100 : 92), top = y + add + (large ? 37 : 42);
         int left = left(p), later = p.later + p.hidden.later;
-        float is = text(p.name, x, top, name, rank(p) > 2 ? PALE : INK, true, -1, w - L - x - (p.here ? 60 : 0));
+        float is = name(p.name, x, top, rank(p) > 2 ? PALE : INK, w - L - x - (p.here ? 60 : 0));
         if (p.here) artAt(GuideArt.HERE, 3, x + is + 34, top);
         if (!finds(p)) { if (p.here) text(say(R.string.guide_you), x, mid, big(SMALL), GOLD, false, -1, w - L - x); return; }
         boolean full = left + later + lost(p) == 0;
@@ -1205,8 +1205,17 @@ final class GuideView {
         if (before != null) reel(thousands.format(left(before)), left > 0 ? thousands.format(left) : null, r, low, big(NUMBER), 1, at - 2);
         if (left > 0 || full || p.found + p.hidden.found > 0 && later == 0 && lost(p) == 0) trail(p, x + 2, mid, end);
         else text(later > 0 ? later(p.later, p.hidden.later, false) : missed(p), x, mid, big(SMALL), DIM, false, -1, r - x);
-        touch(0, y, w, y + pitch, () -> { opened = p.area; go(PLACE); });
+        if (seen(y)) touch(0, y, w, y + pitch, () -> { opened = p.area; go(PLACE); });
     }
+    /** The name of a row: on one line, or on two when it is longer than that in the smallest letters. Returns how wide it is. */
+    private float name(String t, float x, float y, int color, float max) {
+        if (wide(t, LEAST, true) <= max) return text(t, x, y, big(NAME), color, true, -1, max);
+        List<String> two = wrap(t, LEAST, true, max);
+        lines(two, x, y + 2 - two.size() * 19, LEAST, 38, color, true, max);
+        return max;
+    }
+    /** Whether so much of the row at y is to be seen that a finger can mean it. */
+    private boolean seen(float y) { return Math.min(h, y + pitch) - Math.max(y, clip) >= 60; }
     /** Where the big number stands: a little lower under a name that is so long that it reaches over it. */
     private float under(float mid, float name, float r) { return name > r - 90 ? mid + 6 : mid; }
     /** The fewest places to go to for all enemies that were never beaten. */
@@ -1244,7 +1253,7 @@ final class GuideView {
         }
         GuideLive.Stop s = l.get(i);
         if (s.place < 0 && (s.place & 1) != 0) artAt(GuideArt.SEA_FOE, 5, GuideScene.MIDDLE * sharp(4), y + pitch / 2);
-        float is = text(s.place >= 0 ? place(s.place).name : say((s.place & 1) == 0 ? R.string.guide_outdoors : R.string.guide_at_sea), x, top, big(NAME), INK, true, -1, w - L - x);
+        float is = name(s.place >= 0 ? place(s.place).name : say((s.place & 1) == 0 ? R.string.guide_outdoors : R.string.guide_at_sea), x, top, INK, w - L - x);
         float end = r - text(thousands.format(s.enemies), r, under(mid, x + is, r), big(NUMBER), INK, true, 1, 200) - 14;
         if (s.place == rare) text(many(R.plurals.guide_foes_rare, s.rare), x, mid, big(SMALL), DIM, false, -1, end - x);
         else {
@@ -1255,7 +1264,7 @@ final class GuideView {
         }
         if (s.rare == 0) return;
         head(w - L - 12, mid, s.place == rare ? -90 : 90, 13, 6, PALE);
-        touch(0, y, w, y + pitch, () -> rare = rare == s.place ? Integer.MIN_VALUE : s.place);
+        if (seen(y)) touch(0, y, w, y + pitch, () -> rare = rare == s.place ? Integer.MIN_VALUE : s.place);
     }
     private String missed(Guide.Place p) { return many(p.lost > 0 ? R.plurals.guide_missed : R.plurals.guide_missed_hidden, lost(p)); }
     /** A gold square for each thing that was found, a small chest for each one that was not, and dots as far as the number. */

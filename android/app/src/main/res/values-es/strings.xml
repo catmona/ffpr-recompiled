@@ -485,7 +485,7 @@
         <item quantity="other">%d más, más adelante</item>
     </plurals>
     <plurals name="guide_foes_enough">
-        <item quantity="one">Basta con un solo lugar.</item>
+        <item quantity="one">Basta un lugar.</item>
         <item quantity="other">Bastan estos lugares.</item>
     </plurals>
     <plurals name="guide_foes_rare">
