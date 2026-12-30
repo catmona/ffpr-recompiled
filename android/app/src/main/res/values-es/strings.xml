@@ -399,6 +399,19 @@
     <string name="guide_row_foes">Monstruos</string>
     <string name="guide_row_book">Bestiario</string>
     <string name="guide_row_gil">Dinero ganado</string>
+    <string name="guide_row_job">Mejor oficio</string>
+    <string name="guide_row_jobs">Oficios</string>
+    <string name="guide_row_hidden">Objetos ocultos</string>
+    <string name="guide_row_places">Lugares vistos</string>
+    <string name="guide_row_words">Palabras clave</string>
+    <string name="guide_row_summons">Invocaciones</string>
+    <string name="guide_row_learned">Técnicas</string>
+    <string name="guide_row_rare">Tesoro raro</string>
+    <string name="guide_row_tools">Herramientas</string>
+    <string name="guide_row_fighter">Un luchador</string>
+    <string name="guide_row_fighter_2">Otro luchador</string>
+    <string name="guide_row_styles">Estilos de lucha</string>
+    <string name="guide_row_arena">Combates</string>
     <string name="guide_row_story">Historia</string>
     <string name="guide_row_others">Otros</string>
     <string name="guide_want">¿Una pista?</string>
@@ -410,6 +423,10 @@
     <plurals name="guide_do_first">
         <item quantity="one">%d cosa por hacer</item>
         <item quantity="other">%d cosas por hacer</item>
+    </plurals>
+    <plurals name="guide_opened">
+        <item quantity="one">%d por abrir</item>
+        <item quantity="other">%d por abrir</item>
     </plurals>
     <plurals name="guide_chests_opened">
         <item quantity="one">%d cofre por abrir</item>
@@ -464,12 +481,12 @@
         <item quantity="other">%d sin vencer</item>
     </plurals>
     <plurals name="guide_foes_ahead">
-        <item quantity="one">%d más te espera más adelante</item>
-        <item quantity="other">%d más te esperan más adelante</item>
+        <item quantity="one">%d más, más adelante</item>
+        <item quantity="other">%d más, más adelante</item>
     </plurals>
     <plurals name="guide_foes_enough">
-        <item quantity="one">Todos están en un solo lugar.</item>
-        <item quantity="other">Con estos lugares basta para todos.</item>
+        <item quantity="one">Basta con un solo lugar.</item>
+        <item quantity="other">Bastan estos lugares.</item>
     </plurals>
     <plurals name="guide_foes_rare">
         <item quantity="one">%d de ellos es raro</item>

@@ -53,7 +53,7 @@ final class GuideView {
     /** What is asked of the owl. */
     private static final int NOTHING = 0, NUDGE = 1, ANSWER = 2;
     /** The sizes of the texts, and what they are in Large: the big line, a name, a number, a sentence, a small line. */
-    private static final float BIG = 48, NAME = 44, NUMBER = 64, BODY = 40, SMALL = 34, LEAST = 34, UNDER_MAP = 38;
+    private static final float BIG = 48, NAME = 44, NUMBER = 64, BODY = 38, SMALL = 34, LEAST = 34, UNDER_MAP = 38;
     private static final float BORDER = 3.78f, L = 20, ROUND = 11;
     /** Of the tiles: from the edge of their window, between two of them, and inside each. */
     private static final float INSET = 8, GAP = 10, IN = 24;
@@ -438,8 +438,10 @@ final class GuideView {
     }
     private String many(int id, int n) { return context.getResources().getQuantityString(id, n, n); }
 
-    /** A size as it is with the size of the text that the player has chosen. */
-    private float big(float size) { return !large ? size : size >= NUMBER ? 70 : size >= BIG ? 58 : size + 4; }
+    /** A size as it is with the size of the text that the player has chosen: large, each is as the next one above it, so that a page never has
+     *  more than these four (and the number of a place). */
+    private float big(float size) { return !large || size >= BIG ? size : size >= NAME ? BIG : size >= BODY ? NAME : BODY; }
+    private static float less(float size) { return size > BIG ? BIG : size > NAME ? NAME : size > BODY ? BODY : SMALL; }
     private float wide(String t, float size, boolean bold) {
         pen.setTypeface(bold ? strong : plain);
         pen.setTextSize(size);
@@ -447,7 +449,7 @@ final class GuideView {
     }
     /** The size, from this one down, with which it fits on one line. */
     private float fit(String t, float size, boolean bold, float max) {
-        while (size > LEAST && wide(t, size, bold) > max) size = Math.max(LEAST, size - 2);
+        while (size > LEAST && wide(t, size, bold) > max) size = less(size);
         return size;
     }
     /** One line of text, the middle of its capitals at y. Too long, it gets smaller. align as in DeckView. Returns its width. */
@@ -544,8 +546,8 @@ final class GuideView {
             room -= 34;
         }
         float mid = small == null ? y + high / 2 : y + (large ? 40 : 34);
-        List<String> two = wide(t, 40, true) > room ? wrap(t, SMALL + 2, true, room) : null;
-        if (two != null) for (int i = 0; i < two.size(); i++) text(two.get(i), x, small == null ? mid + (i - (two.size() - 1) / 2f) * 42 : y + 24 + i * 38, SMALL + 2, GOLD, true, -1, loose(room));
+        List<String> two = wide(t, BODY, true) > room ? wrap(t, BODY, true, room) : null;
+        if (two != null) for (int i = 0; i < two.size(); i++) text(two.get(i), x, y + high / 2 + (i - (two.size() - 1) / 2f) * 44, BODY, GOLD, true, -1, loose(room));
         else text(t, x, mid, big(BIG), GOLD, true, -1, room);
         if (small != null && (two == null || two.size() < 2)) text(small, x, y + high - (large ? 30 : 26), big(SMALL), DIM, false, -1, room);
         return y + high;
@@ -789,7 +791,9 @@ final class GuideView {
             art(art, 4, l + IN, mid + foot - GuideArt.height(art) * sharp(4) - up);
             float low = high - 191;                         // (a higher tile has the room between its picture and its words)
             text(name, l + IN, t + 118 + low * 0.6f, big(NAME), INK, true, -1, in);
-            text(told(i), l + IN, t + (large ? 162 : 159) + low * 0.6f, big(SMALL), on ? INK : PALE, false, -1, in);
+            String told = told(i);
+            if (i == BEHIND && fresh() > 0 && wide(told, LEAST, false) > in) told = many(R.plurals.guide_opened, fresh());
+            text(told, l + IN, t + (large ? 162 : 159) + low * 0.6f, big(SMALL), on ? INK : PALE, false, -1, in);
             corner(i, r - IN, mid, owl[1]);
             int to = i;
             touch(l, t, r, t + high, () -> {
@@ -1019,7 +1023,7 @@ final class GuideView {
         for (Row r : l) {
             float in = w - L - TEXT - (r.done ? 70 : r.act != null ? 40 : 0);
             r.size = big(size);
-            while (r.size > LEAST && wrap(r.text, r.size, true, in).size() > 2) r.size -= 2;
+            while (r.size > LEAST && wrap(r.text, r.size, true, in).size() > 2) r.size = less(r.size);
             r.big = wrap(r.text, r.size, true, in);
             r.small = r.more == null ? new ArrayList<>() : wrap(r.more, big(SMALL), false, in);
             r.high = Math.max(r.done ? 104 : 112, r.big.size() * step(r.size) + r.small.size() * step(big(SMALL)) + (r.done ? 12 : 20));
@@ -1205,7 +1209,17 @@ final class GuideView {
     /** The fewest places to go to for all enemies that were never beaten. */
     private List<GuideLive.Stop> foes() {
         List<GuideLive.Stop> to = new ArrayList<>();
-        if (now.live != null) for (GuideLive.Stop s : now.live.stops) if (s.place < 0 || place(s.place) != null) to.add(s);
+        if (now.live != null) for (GuideLive.Stop s : now.live.stops) {
+            GuideLive.Stop same = null;                         // (two countries, or two seas, have one name here)
+            for (GuideLive.Stop i : to) if (s.place < 0 && i.place < 0 && (s.place & 1) == (i.place & 1)) same = i;
+            if (same == null) { if (s.place < 0 || place(s.place) != null) to.add(s); continue; }
+            GuideLive.Stop both = new GuideLive.Stop();
+            both.place = same.place;
+            both.enemies = same.enemies + s.enemies;
+            both.rare = same.rare + s.rare;
+            both.floors = same.floors;
+            to.set(to.indexOf(same), both);
+        }
         return to;
     }
     private int foes(List<GuideLive.Stop> l) {
@@ -1219,9 +1233,10 @@ final class GuideView {
         if (i < 0) {
             int ahead = now.live.elsewhere;
             artAt(GuideArt.FOE, 5, GuideScene.MIDDLE * sharp(4), y + pitch / 2);
-            text(many(R.plurals.guide_foes_open, foes(l)), x, top, big(NAME), GOLD, true, -1, w - L - x);
             List<String> two = wrap(ahead > 0 ? many(R.plurals.guide_foes_ahead, ahead) : context.getResources().getQuantityString(R.plurals.guide_foes_enough, l.size()), big(SMALL), false, w - L - x);
-            lines(two, x, mid - step(big(SMALL)) / 2, big(SMALL), step(big(SMALL)), DIM, false, w - L - x);
+            float up = two.size() > 1 ? 24 : 0;
+            text(many(R.plurals.guide_foes_open, foes(l)), x, top - up, big(NAME), GOLD, true, -1, w - L - x);
+            lines(two, x, mid - up - step(big(SMALL)) / 2, big(SMALL), step(big(SMALL)), DIM, false, w - L - x);
             return;
         }
         GuideLive.Stop s = l.get(i);
@@ -1367,6 +1382,21 @@ final class GuideView {
     }
     private static String sign(Guide.Goal g) { return GuideArt.stands(g.name == null ? g.kind == Guide.CHESTS ? "treasure_box" : g.kind == Guide.BESTIARY ? "picture_book" : g.kind == Guide.LEVEL ? "level_all" : "" : g.name); }
     private String label(Guide.Goal g) {
+        switch (g.name == null ? "" : g.name) {                 // (short, and as careful as the words in the list: it may be ahead)
+        case "job_master": return say(now.game == 3 ? R.string.guide_row_job : R.string.guide_row_jobs);
+        case "get_hidden_item": return say(R.string.guide_row_hidden);
+        case "area_visit": return say(R.string.guide_row_places);
+        case "word_master": return say(R.string.guide_row_words);
+        case "all_summon": return say(R.string.guide_row_summons);
+        case "magic_learning": case "blue_magic_master": return say(R.string.guide_row_learned);
+        case "magicite_collect": return say(R.string.guide_row_rare);
+        case "machinery_master": return say(R.string.guide_row_tools);
+        case "monk_master": return say(R.string.guide_row_fighter);
+        case "samurai_master": return say(R.string.guide_row_fighter_2);
+        case "wild_master": return say(R.string.guide_row_styles);
+        case "coliseum_champion": return say(R.string.guide_row_arena);
+        default:
+        }
         switch (sign(g)) {
         case "chest": return say(R.string.guide_row_chests);
         case "book": return say(R.string.guide_row_book);
@@ -1426,7 +1456,7 @@ final class GuideView {
         float add = (high - 131) / 2, mid = y + add + 47, end = w - L - 38, x = 106, from = Math.max(400, w * 0.42f), side = sharp(4), under = mid + 55 + (side - 4) * 10;
         if (w < 700) from = 372;
         artAt(art, GuideArt.width(art) > 17 ? 3 : 4, 56, y + high / 2);
-        text(label(g), x, y + add + 42, big(36), INK, false, -1, from - x - 10);
+        text(label(g), x, y + add + 42, big(SMALL), INK, false, -1, from - x - 10);
         int at = g.name != null && g.name.equals(just) ? film.at(GuideFilm.GOAL) : GuideFilm.END;
         Guide.Goal old = at < 3 && goalsBefore != null ? goal(goalsBefore, g.name) : null;
         if (old != null) reel(thousands.format(old.now), thousands.format(g.now), x, y + add + 87, big(NAME), -1, at + 1);
@@ -1579,8 +1609,8 @@ final class GuideView {
     }
     /** What the owl says, in the largest letters with which all of it fits between top and the key at y. part: how far the slip is unfolded. */
     private void slip(String title, String says, float top, float y, float l, float r, float part) {
-        float room = y - 20 - top - 96, in = r - l - 52, size = large ? 54 : 48;
-        while (size > LEAST && wrap(says, size, true, in).size() * (size + 12) > room) size -= 2;
+        float room = y - 20 - top - 96, in = r - l - 52, size = BIG;
+        while (size > LEAST && wrap(says, size, true, in).size() * (size + 12) > room) size = less(size);
         List<String> two = wrap(says, size, true, in);
         slip(title, two, size, size + 12, true, 100 + two.size() * (size + 12), top, y, l, r, part);
     }
@@ -1632,8 +1662,8 @@ final class GuideView {
     }
     private void choice(float y, int label, int a, int b, boolean first, Runnable yes, Runnable no) {
         float one = Math.min(190, (w - 2 * L) * 0.28f), r = w - L, in = r - 2 * one - 10 - 16 - L;
-        List<String> t = wrap(say(label), SMALL + 2, false, in);
-        lines(t, L, y + 50 - t.size() * 22, SMALL + 2, 44, INK, false, in);
+        List<String> t = wrap(say(label), SMALL, false, in);
+        lines(t, L, y + 50 - t.size() * 20, SMALL, 40, INK, false, in);
         key(say(a), null, r - 2 * one - 10, y, r - one - 10, first, () -> { yes.run(); listener.onChoice(); });
         key(say(b), null, r - one, y, r, !first, () -> { no.run(); listener.onChoice(); });
     }

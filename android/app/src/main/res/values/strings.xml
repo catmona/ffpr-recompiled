@@ -400,6 +400,19 @@
     <string name="guide_row_foes">Monsters beaten</string>
     <string name="guide_row_book">Bestiary pages</string>
     <string name="guide_row_gil">Money earned</string>
+    <string name="guide_row_job">Best job level</string>
+    <string name="guide_row_jobs">Jobs mastered</string>
+    <string name="guide_row_hidden">Hidden items</string>
+    <string name="guide_row_places">Places visited</string>
+    <string name="guide_row_words">Key words</string>
+    <string name="guide_row_summons">Summons</string>
+    <string name="guide_row_learned">Learned moves</string>
+    <string name="guide_row_rare">Rare treasure</string>
+    <string name="guide_row_tools">Tools</string>
+    <string name="guide_row_fighter">One fighter</string>
+    <string name="guide_row_fighter_2">Another fighter</string>
+    <string name="guide_row_styles">Fighting styles</string>
+    <string name="guide_row_arena">Arena battles</string>
     <string name="guide_row_story">Story</string>
     <string name="guide_row_others">Others</string>
     <string name="guide_want">Want a nudge?</string>
@@ -411,6 +424,10 @@
     <plurals name="guide_do_first">
         <item quantity="one">%d thing to do first</item>
         <item quantity="other">%d things to do first</item>
+    </plurals>
+    <plurals name="guide_opened">
+        <item quantity="one">%d opened up</item>
+        <item quantity="other">%d opened up</item>
     </plurals>
     <plurals name="guide_chests_opened">
         <item quantity="one">%d chest opened up</item>
@@ -470,7 +487,7 @@
     </plurals>
     <plurals name="guide_foes_enough">
         <item quantity="one">One place has them all.</item>
-        <item quantity="other">These places are enough for all.</item>
+        <item quantity="other">These places are enough.</item>
     </plurals>
     <plurals name="guide_foes_rare">
         <item quantity="one">%d of them is rare</item>

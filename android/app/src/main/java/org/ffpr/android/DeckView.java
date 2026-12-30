@@ -601,16 +601,17 @@ final class DeckView extends View {
     /** The line at the top: the place, the time, the money. */
     private void drawHead(Canvas c) {
         float base = head.centerY() + 1.5f * u, pad = 2.5f * u;
-        float w = write(c, word("gil"), head.right - pad, base, 3.4f * u, DIM, true, 1, head.width());
-        w += write(c, gil, head.right - pad - w - 0.8f * u, base, 4.2f * u, INK, false, 1, head.width());
-        w += write(c, clock, head.right - pad - w - 4 * u, base, 4.2f * u, INK, false, 1, head.width());
-        if (fast != null) w += 2.5f * u + write(c, fast, head.right - pad - w - 6.5f * u, base, 3.4f * u, DIM, true, 1, head.width());
+        float big = guide.ready() ? 4.44f : 4.4f, mid = guide.ready() ? 4.07f : 4.2f, small = guide.ready() ? 3.52f : 3.4f;    // (the sizes of the guide)
+        float w = write(c, word("gil"), head.right - pad, base, small * u, DIM, true, 1, head.width());
+        w += write(c, gil, head.right - pad - w - 0.8f * u, base, mid * u, INK, false, 1, head.width());
+        w += write(c, clock, head.right - pad - w - 4 * u, base, mid * u, INK, false, 1, head.width());
+        if (fast != null) w += 2.5f * u + write(c, fast, head.right - pad - w - 6.5f * u, base, small * u, DIM, true, 1, head.width());
         boolean told = turns.shown(c, now, head.left + pad, base, head.width() - w - 12 * u, u);
         busy |= turns.moving;
         if (turning && !told) { titleAt = Motion.now(); lastTitle = ""; }
         turning = told;
         float k = appear(titleAt);
-        if (!told) write(c, k < 0.5f ? lastTitle : title, head.left + pad, base, 4.4f * u, Motion.faded(GOLD, Math.abs(2 * k - 1)), true, -1, head.width() - w - 12 * u);
+        if (!told) write(c, k < 0.5f ? lastTitle : title, head.left + pad, base, big * u, Motion.faded(GOLD, Math.abs(2 * k - 1)), true, -1, head.width() - w - 12 * u);
     }
     /** For a moment that line says the goal that was just reached: it runs over it in steps, a medal turns up, and it runs off again. */
     private void drawReached(Canvas c) {
