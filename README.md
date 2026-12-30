@@ -49,13 +49,16 @@ password and Steam Guard.
 On a console with two screens, turn on **Second screen** and then **Guide**, under it. It covers *Final Fantasy I* to *VI*, follows the
 game by itself, and uses no network.
 
-- **What is left here**: the chests and the hidden things of the place where you are, and on the map where they are, if you ask.
-- **Last chances**: a warning before something is lost for good, also when it is in another place.
-- **Hints**: a nudge first, and the answer only if you ask again. Side trips have theirs too, where they can be done.
-- **Look back**: the places where you have been, with what you found and what you left there.
-- **Goals**: how far you are with the achievements.
-- **It moves with you**: a chest that you open is ticked off, on the page and on the map, and a goal that you reach gets its moment. Each game has
-  a frame of its own. If Android's animations are off, nothing moves.
+Four tiles stay at the left, and the one that you touch opens beside them:
+
+- **Before you go on**: what would be lost for good if you went on now, with where it is, also when it is in another place. If nothing would be lost,
+  it says that. A touch on a line tells more, and what it would cost to miss it.
+- **Behind you**: the places where you have been and what is left there, those that have just opened up first, and the fewest places where the enemies
+  live that you have never beaten. The chests and hidden things of a place can be shown on the map.
+- **Achievements**: how far you are, which one is closest, and for those that the game does not explain, how to get them, if you ask.
+- **Stuck?**: a nudge first, and the answer only if you ask again. Side trips have theirs too, where they can be done.
+- **It moves with you**: a chest that you open becomes a dot, the gate comes down when a last chance is near, and a goal that you reach gets its
+  moment. If Android's animations are off, nothing moves.
 - **No spoilers**: it names nothing that you have not met, unless you ask for it. Three levels say how much it shows: **Counts only**,
   **Hints** and **Everything**.
 
@@ -197,9 +200,8 @@ change with a tap. **Hide** closes it until you come back to the game. It is off
 Under **Boosts**, **What to show of the enemies** can be set to **Bestiary**: a battle then also shows weaknesses, resistances, and what can be
 stolen or dropped, but only of the kinds of enemies that you have beaten before. What you have already stolen in this battle is marked, in the games that keep it. It is off until you choose it.
 
-**Guide.** With **Second screen** on, the **Guide** switch under it adds a guide to the other screen, for the six games. It counts the
-chests and the hidden things that are left where you are, and shows them on the map if you ask. It says so before something is lost
-for good. When you are stuck it gives a nudge first, and the answer only if you ask again. It also remembers what you found in the
+**Guide.** With **Second screen** on, the **Guide** switch under it adds a guide to the other screen, for the six games. It says what
+you would lose for good before you go on. It counts the chests and the hidden things that are left, and shows them on the map if you ask. When you are stuck it gives a nudge first, and the answer only if you ask again. It also remembers what you found in the
 places behind you, and how far your goals are. It follows the game by itself, names nothing that you have not met unless you ask for
 it, and its settings say how much it shows. It uses no network. It is off until you turn it on.
 

@@ -52,13 +52,16 @@ nombre, tu contraseña y Steam Guard.
 En una consola con dos pantallas, activa **Dos pantallas** y después **Guía**, debajo. Vale para *Final Fantasy I* a *VI*, sigue el
 juego por sí sola y no usa la red.
 
-- **Lo que queda aquí**: los cofres y las cosas ocultas del lugar donde estás, y en el mapa dónde están, si lo pides.
-- **Últimas oportunidades**: un aviso antes de que algo se pierda para siempre, también si está en otro lugar.
-- **Pistas**: primero una pista, y la respuesta solo si vuelves a preguntar. También para los desvíos, donde se pueden hacer.
-- **Ya visitado**: los lugares donde has estado, con lo que encontraste y lo que dejaste.
-- **Metas**: cuánto te falta para los logros.
-- **Se mueve contigo**: un cofre que abres se tacha, en la página y en el mapa, y una meta que alcanzas tiene su momento. Cada juego tiene su
-  propio marco. Si las animaciones de Android están quitadas, no se mueve nada.
+A la izquierda hay siempre cuatro cuadros, y el que tocas se abre al lado:
+
+- **Antes de seguir**: lo que perderías para siempre si siguieras ahora, y dónde está, también si está en otro lugar. Si no perderías nada, lo
+  dice. Al tocar una línea cuenta más, y qué pasa si te lo saltas.
+- **Ya visitado**: los lugares donde has estado y lo que queda en ellos, primero los que se acaban de abrir, y los menos lugares donde viven los
+  enemigos que nunca has vencido. Los cofres y las cosas ocultas de un lugar se pueden ver en el mapa.
+- **Logros**: cuánto llevas, cuál tienes más cerca y, si el juego no explica uno, cómo conseguirlo, si lo pides.
+- **¿Y ahora?**: primero una pista, y la respuesta solo si vuelves a preguntar. También para los desvíos, donde se pueden hacer.
+- **Se mueve contigo**: un cofre que abres pasa a ser un punto, la reja baja cuando se acerca una última oportunidad, y una meta que alcanzas tiene
+  su momento. Si las animaciones de Android están quitadas, no se mueve nada.
 - **Sin destripes**: no nombra nada que no hayas conocido, salvo que se lo pidas. Tres niveles deciden cuánto enseña:
   **Solo números**, **Pistas** y **Todo**.
 
@@ -201,8 +204,8 @@ En **Ayudas**, **Qué mostrar de los enemigos** se puede poner en **Bestiario**:
 resistencias y lo que se les puede robar o sueltan, pero solo de las clases de enemigos que ya has vencido antes. Lo que ya has robado en este combate sale marcado, en los juegos que lo guardan. Está apagado hasta que lo eliges.
 
 **Guía.** Con el modo de dos pantallas activado, el interruptor **Guía** que sale debajo añade una guía a la otra pantalla, para los seis
-juegos. Cuenta los cofres y las cosas ocultas que quedan donde estás, y los enseña en el mapa si se lo pides. Avisa antes de que algo se
-pierda para siempre. Si te atascas da primero una pista, y la respuesta solo si vuelves a preguntar. También recuerda lo que
+juegos. Dice lo que perderías para siempre antes de seguir. Cuenta los cofres y las cosas ocultas que quedan, y los enseña en el mapa si se
+lo pides. Si te atascas da primero una pista, y la respuesta solo si vuelves a preguntar. También recuerda lo que
 encontraste en los lugares que dejaste atrás y cómo van tus metas. Sigue el juego por su cuenta, no nombra nada que no hayas visto si no
 se lo pides, y en sus ajustes eliges cuánto enseña. No usa la red. Viene apagada.
 
