@@ -360,7 +360,7 @@ final class GuideScene {
         for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
             if (y < 5 && (5 - y) / 5.0 > dith(x, y)) continue;
             boolean joint = y % 7 == 6 || (x + (y / 7 & 1) * 8) % 16 == 0;
-            double l = 1 - Math.hypot((x - w + 19) * 0.62, y - 43) / 34;
+            double l = 1 - Math.hypot((x - w + 18) * 0.62, y - 29) / 25;
             dot(x, y, l > dith(x, y) ? joint ? 0x3d3560 : l > 0.55 ? 0x6a4a5c : 0x3a3a78 : joint ? 0x0f1654 : y % 7 == 0 ? 0x18236e : 0x141d5f);
         }
         return done();

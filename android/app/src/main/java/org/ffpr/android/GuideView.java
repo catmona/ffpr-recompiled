@@ -96,9 +96,10 @@ final class GuideView {
     private List<Guide.Goal> goalsBefore;
     private final List<String> inRows = new ArrayList<>();
     private float stood;                              // how high the picture of the gate was when nothing moved
-    /** The page as it was drawn last, and the one that was there before the finger chose another tile. */
-    private Picture sheet = new Picture(), left;
+    /** The page that was there before the finger chose another tile, and where and how large the page was drawn last. */
+    private final Picture left = new Picture();
     private final RectF sheetAt = new RectF();
+    private float sheetScale;
     private Map<Integer, Integer> looks = new HashMap<>();
     private int page = BEFORE, asked = NOTHING, opened, area = -1;
     /** Another number as soon as it can look another way. */
@@ -346,13 +347,10 @@ final class GuideView {
 
     /** The finger chose something of another tile: its page grows out of that one. */
     private void choose(int to) {
-        boolean other = TILE[page] != TILE[to];
+        boolean grows = TILE[page] != TILE[to] && film.may() && !sheetAt.isEmpty();
+        if (grows) try { sheet(left.beginRecording((int) Math.ceil(sheetAt.right), (int) Math.ceil(sheetAt.bottom)), sheetAt, sheetScale); } finally { left.endRecording(); }
         go(to);
-        if (!other || !film.may() || sheetAt.isEmpty()) return;
-        Picture p = left;
-        left = sheet;
-        sheet = p == null ? new Picture() : p;
-        film.begin(GuideFilm.TILE, 0);
+        if (grows) film.begin(GuideFilm.TILE, 0);
     }
     /** The owl is asked for more, or for nothing. */
     private void ask(int what) {
@@ -687,10 +685,31 @@ final class GuideView {
         paged = true;
         float b = BORDER * scale;
         if (scroller.computeScrollOffset()) { scroll = scroller.getCurrY(); listener.redraw(); }
+        int grows = film.at(GuideFilm.TILE);
+        if (grows != GuideFilm.END && beside.equals(sheetAt)) {
+            canvas.drawPicture(left);
+            canvas.save();
+            canvas.clipPath(grown(tiles, beside, b, scale, GROWS[Math.max(0, grows)]));
+            sheet(canvas, beside, scale);
+            canvas.restore();
+        } else sheet(canvas, beside, scale);
+        sheetAt.set(beside);
+        sheetScale = scale;
+        Guide.Screen said = now;
+        try {
+            if (was != null && film.before(true)) now = was;
+            open(canvas, tiles.left + b, tiles.top + b, tiles.width() - 2 * b, tiles.height() - 2 * b, scale);
+            tiles();
+            c.restore();
+        } finally { now = said; }
+    }
+    /** The page beside the tiles, inside its window. */
+    private void sheet(Canvas canvas, RectF beside, float scale) {
+        float b = BORDER * scale;
         Guide.Screen said = now;
         try {
             if (was != null && film.before(false)) now = was;
-            open(sheet.beginRecording((int) Math.ceil(beside.right), (int) Math.ceil(beside.bottom)), beside.left + b, beside.top + b, beside.width() - 2 * b, beside.height() - 2 * b, scale);
+            open(canvas, beside.left + b, beside.top + b, beside.width() - 2 * b, beside.height() - 2 * b, scale);
             switch (page) {
             case BEHIND: behind(); break;
             case GOALS: goals(); break;
@@ -700,24 +719,6 @@ final class GuideView {
             case SETTINGS: settings(); break;
             default: before();
             }
-            c.restore();
-        } finally {
-            sheet.endRecording();
-            now = said;
-        }
-        int grows = film.at(GuideFilm.TILE);
-        if (grows != GuideFilm.END && left != null && beside.equals(sheetAt)) {
-            canvas.drawPicture(left);
-            canvas.save();
-            canvas.clipPath(grown(tiles, beside, b, scale, GROWS[Math.max(0, grows)]));
-            canvas.drawPicture(sheet);
-            canvas.restore();
-        } else canvas.drawPicture(sheet);
-        sheetAt.set(beside);
-        try {
-            if (was != null && film.before(true)) now = was;
-            open(canvas, tiles.left + b, tiles.top + b, tiles.width() - 2 * b, tiles.height() - 2 * b, scale);
-            tiles();
             c.restore();
         } finally { now = said; }
     }
@@ -1161,7 +1162,7 @@ final class GuideView {
             if (p.here && opens(hidden) && i == (hidden ? chests : 0)) opening(at, 2, x, y - 13);
             else art(hidden ? GuideArt.GLINT : GuideArt.CHEST, 2, x + push, y - 13);
         }
-        for (float q = end - 8; q >= x + 4; q -= 20) dot(q, y, 4, WAY);
+        for (float q = end - 32; q >= x + 4; q -= 20) dot(q, y, 4, WAY);
     }
 
     /** All about one place. */
@@ -1352,7 +1353,7 @@ final class GuideView {
             before = on[0];
         }
         float part = g.goal > before ? (g.now - before) / (g.goal - before) : next[1] != 0 ? 1 : 0;
-        way(u, end - 19 * side / 2 - 6, mid, next[1] != 0 ? 1 : Math.max(0, Math.min(1, part)), at < 2 ? at : 2);
+        way(u, end - 19 * side / 2 - 12, mid, next[1] != 0 ? 1 : Math.max(0, Math.min(1, part)), at < 2 ? at : 2);
         boolean got = next[1] != 0 && at >= 6;
         coin(GuideArt.medal(sign, got), got, at == 5 || at == 6 ? 0.1f : at == 4 || at == 7 ? 0.55f : 1, 4, end, mid, at == 6 || at == 8 ? 4 : at == 7 ? 8 : 0, at < 8 || at > 10 ? 0 : at - 7);
         if (after != null) text(after, Math.min(end, w - L + 6 - wide(after, big(SMALL), true) / 2), mid + 55, big(SMALL), INK, true, 0, 220);
