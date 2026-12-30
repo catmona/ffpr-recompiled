@@ -290,7 +290,7 @@
     <string name="guide_stuck">¿Y ahora?</string>
     <string name="guide_nudge">Ver una pista</string>
     <string name="guide_nudge_close">Cerrar la pista</string>
-    <string name="guide_tell">Dime el lugar</string>
+    <string name="guide_tell">Ver la respuesta</string>
     <string name="guide_tell_help">Esto lo desvela</string>
     <string name="guide_you">Estás aquí</string>
     <plurals name="guide_missed">
@@ -363,13 +363,13 @@
     <string name="guide_new">Nuevo</string>
     <string name="guide_now_nothing">Ahora no pierdes nada</string>
     <string name="guide_go_ahead">Sigue cuando quieras.</string>
-    <string name="guide_now_calm">Ahora no hay prisa</string>
-    <string name="guide_has_time">Todavía hay tiempo.</string>
+    <string name="guide_now_calm">Nada urgente</string>
+    <string name="guide_has_time">Aún hay tiempo para esto.</string>
     <string name="guide_do_this">Haz esto antes de seguir</string>
     <string name="guide_is_last">Es la última oportunidad.</string>
     <string name="guide_none_behind">Sin cofres pendientes</string>
     <string name="guide_nothing_behind">Nada pendiente</string>
-    <string name="guide_can_wait">Puede esperar</string>
+    <string name="guide_can_wait">Aún hay tiempo</string>
     <string name="guide_coming">Más adelante</string>
     <string name="guide_lost_all">Ya perdido: %s</string>
     <string name="guide_here_too">Y aquí mismo: %s</string>
@@ -391,7 +391,6 @@
     <string name="guide_all_pages">Todas</string>
     <string name="guide_outdoors">Al aire libre</string>
     <string name="guide_at_sea">En el mar</string>
-    <string name="guide_tell_how">Dime cómo</string>
     <string name="guide_just_now">Recién conseguido</string>
     <string name="guide_level_had">Todo el grupo está al nivel %s</string>
     <string name="guide_level_now">Nivel %s ahora</string>
@@ -487,6 +486,7 @@
         <item quantity="one">Queda %d más adelante</item>
         <item quantity="other">Quedan %d más adelante</item>
     </plurals>
+    <string name="guide_foes_so_far">Todos los que hay por ahora.</string>
     <plurals name="guide_foes_enough">
         <item quantity="one">Todos están en un lugar.</item>
         <item quantity="other">Todos están en estos lugares.</item>

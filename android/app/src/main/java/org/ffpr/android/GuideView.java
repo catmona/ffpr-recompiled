@@ -571,7 +571,7 @@ final class GuideView {
         box(l, y, r, foot, 12, lit ? GOLD : KEY);
         float x = (l + r) / 2, in = r - l - 24;
         text(t, x, y + (small == null ? 50 : 34), big(small == null ? NAME : BODY), lit ? DARK : small == null ? INK : GOLD, lit, 0, in);
-        if (small != null) text(small, x, y + 73, SMALL, PALE, false, 0, in);
+        if (small != null) text(small, x, y + 73, SMALL, lit ? DARK : PALE, false, 0, in);
         if (down) box(l, y, r, foot, 12, PRESSED);
         if (act != null) touch(l, y, r, foot, act);
     }
@@ -623,16 +623,12 @@ final class GuideView {
         return kind == Guide.CHEST ? GuideArt.CHEST : kind == Guide.ENEMY ? GuideArt.FOE : kind == Guide.SEA ? GuideArt.SEA_FOE : kind == Guide.WORD ? GuideArt.BOOK
                 : kind == Guide.HIDDEN ? GuideArt.GLINT : kind == Guide.PLACE ? GuideArt.TOWN : GuideArt.FLAG;
     }
-    /** Of a line about more than one kind of thing: the first two of them. */
+    /** Of a line about more than one kind of thing: what there is most of, and of as many the first. */
     private static String art(Guide.Line l) {
         if (l.kind != Guide.MIXED) return art(l.kind);
-        String to = null;
-        for (int k : new int[] { Guide.CHEST, Guide.HIDDEN, Guide.ENEMY, Guide.SEA, Guide.WORD, Guide.PLACE, Guide.TODO }) {
-            if (l.of[k] == 0) continue;
-            if (to != null) return GuideArt.pair(to, art(k));
-            to = art(k);
-        }
-        return to == null ? GuideArt.FLAG : to;
+        int most = Guide.TODO;
+        for (int k : new int[] { Guide.PLACE, Guide.CHEST, Guide.HIDDEN, Guide.ENEMY, Guide.SEA, Guide.WORD }) if (l.of[k] > (most == Guide.TODO ? 0 : l.of[most])) most = k;
+        return art(most);
     }
 
     private static final class Row {
@@ -994,10 +990,12 @@ final class GuideView {
             r.now = justDone.contains(l.id);
             to.add(r);
         }
-        if (!finished.isEmpty()) to.sort((a, b) -> stands(a) - stands(b));
+        if (!finished.isEmpty()) to.sort((a, b) -> below(a) != below(b) ? below(a) - below(b) : stands(a) - stands(b));
         order.clear();
         for (Row r : to) order.add(key(r));
     }
+    /** What is done stands below what is not. Only while more has to be done first it stays where it is ticked off, until the next thing happens. */
+    private int below(Row r) { return r.done && !(r.now && now.last) ? 1 : 0; }
     /** Whether a last chance is about what is left here of this kind. */
     private boolean warned(int kind) {
         for (Guide.Line l : lines(FIRST)) if (folds(l) && l.of[kind] > 0) return true;
@@ -1271,7 +1269,7 @@ final class GuideView {
     }
     private String enough(int places) {
         int ahead = now.live.elsewhere;
-        return ahead > 0 ? many(R.plurals.guide_foes_ahead, ahead) : context.getResources().getQuantityString(R.plurals.guide_foes_enough, places);
+        return ahead > 0 ? many(R.plurals.guide_foes_ahead, ahead) : ahead < 0 ? say(R.string.guide_foes_so_far) : context.getResources().getQuantityString(R.plurals.guide_foes_enough, places);
     }
     /** One place below the other; from the one with this number on they say only what is lost there. Returns where they end. */
     private float places(List<Guide.Place> l, int lost, float bottom, float y) {
@@ -1669,7 +1667,7 @@ final class GuideView {
             if (g.story && g.earned) part++;
             if (way(g)) {
                 arrow(y + high / 2);
-                touch(0, y, w, y + high, () -> { goal = g.name; how = false; go(HOW); });
+                touch(0, y, w, y + high, () -> { goal = mark(g); how = false; go(HOW); });
             }
             if (i > 0) rule(L, y - 1, w - 2 * L, RULE);
             if (!slices(y + high / 2, 24)) artAt(GuideArt.medal(g.story ? g.earned ? String.valueOf(part) : "?" : sign(g), g.earned), 3, 56, y + high / 2);
@@ -1681,16 +1679,19 @@ final class GuideView {
         band(12, say(R.string.guide_achievements), many(R.plurals.guide_earned_all, earned()), 108, () -> go(GOALS));
     }
 
-    private static boolean way(Guide.Goal g) { return g.way != null && g.name != null && !g.earned; }
+    private static boolean way(Guide.Goal g) { return g.way != null && mark(g) != null && !g.earned; }
+    /** By what it is found again: its name, or for the one that stands for all of the story that are still to come a mark, for it must not be named. */
+    private static String mark(Guide.Goal g) { return g.name != null ? g.name : g.story && !g.earned ? "?" : null; }
     /** How to get one that nothing else leads to: first a nudge, and the rest when it is asked for. */
     private void how() {
-        Guide.Goal g = goal == null ? null : goal(now.goals, goal);
+        Guide.Goal g = null;
+        for (Guide.Goal i : now.goals) if (goal != null && goal.equals(mark(i))) g = i;
         if (g == null || !way(g)) { go(LIST); list(); return; }
         float k = sharp(8), y = h - 120, l = Math.max(244, w - L - 800), r = w - L;
         scene(GuideScene.night(squares(w, k), squares(h, k), GuideArt.AWAKE, null, false), k, 0, h - squares(h, k) * k);
         band(12, g.text, counts(g) ? howFar(g) : say(R.string.guide_not_yet), 108, () -> go(LIST));
         slip(say(how ? R.string.guide_second : R.string.guide_first), how ? g.way.answer : g.way.first, 144 + (large ? 20 : 0), y, l, r, 1);
-        key(say(how ? R.string.guide_nudge_close : R.string.guide_tell_how), null, l, y, r, !how, false, () -> { if (how) go(LIST); else how = true; });
+        key(say(how ? R.string.guide_nudge_close : R.string.guide_tell), how ? null : say(R.string.guide_tell_help), l, y, r, !how, false, () -> { if (how) go(LIST); else how = true; });
     }
 
     // ---- stuck, and the settings ----

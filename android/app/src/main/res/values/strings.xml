@@ -291,7 +291,7 @@
     <string name="guide_stuck">Stuck?</string>
     <string name="guide_nudge">Show a nudge</string>
     <string name="guide_nudge_close">Close the nudge</string>
-    <string name="guide_tell">Tell me the place</string>
+    <string name="guide_tell">Show the answer</string>
     <string name="guide_tell_help">Gives it away</string>
     <string name="guide_you">You are here</string>
     <plurals name="guide_missed">
@@ -364,13 +364,13 @@
     <string name="guide_new">New</string>
     <string name="guide_now_nothing">Nothing to lose right now</string>
     <string name="guide_go_ahead">Go on whenever you like.</string>
-    <string name="guide_now_calm">Nothing urgent right now</string>
-    <string name="guide_has_time">This still has time.</string>
+    <string name="guide_now_calm">Nothing urgent</string>
+    <string name="guide_has_time">There is still time for this.</string>
     <string name="guide_do_this">Do this before you go on</string>
     <string name="guide_is_last">This is the last chance.</string>
     <string name="guide_none_behind">No chests left behind you</string>
     <string name="guide_nothing_behind">Nothing left behind you</string>
-    <string name="guide_can_wait">Can wait</string>
+    <string name="guide_can_wait">Still time</string>
     <string name="guide_coming">Coming up</string>
     <string name="guide_lost_all">Already lost: %s</string>
     <string name="guide_here_too">Also right here: %s</string>
@@ -392,7 +392,6 @@
     <string name="guide_all_pages">All</string>
     <string name="guide_outdoors">Outdoors</string>
     <string name="guide_at_sea">At sea</string>
-    <string name="guide_tell_how">Tell me how</string>
     <string name="guide_just_now">Earned just now</string>
     <string name="guide_level_had">The whole party is level %s</string>
     <string name="guide_level_now">Level %s now</string>
@@ -488,6 +487,7 @@
         <item quantity="one">%d more lies ahead</item>
         <item quantity="other">%d more lie ahead</item>
     </plurals>
+    <string name="guide_foes_so_far">All you can meet for now.</string>
     <plurals name="guide_foes_enough">
         <item quantity="one">One place has them all.</item>
         <item quantity="other">These places have them all.</item>
