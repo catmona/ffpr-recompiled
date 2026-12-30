@@ -1537,7 +1537,7 @@ final class GuideView {
         int found = p.found + p.hidden.found, chests = left((Guide.Finds) p), left = left(p);
         float side = 12, step = 16, each = 36, room = end - x - 10;
         if (found * step + left * each > room) { side = 8; step = 12; }
-        if (found * step + left * each > room) each = 30;
+        if (found * step + left * each > room) each = 34;
         int fits = Math.max(1, Math.min(left, (int) ((room - Math.min(found * step, room / 2)) / each))), dots = Math.min(found, (int) ((room - fits * each) / step));
         boolean some = fits < left && fits > 1;             // (and three dots: these are not all)
         if (some) fits--;
@@ -1555,7 +1555,7 @@ final class GuideView {
             if (p.here && opens(hidden) && i == (hidden ? chests : 0)) opening(at, 2, x, y - 13);
             else art(hidden ? GuideArt.GLINT : GuideArt.CHEST, 2, x + push, y - 13);
         }
-        if (some) for (int n = 0; n < 3; n++) dot(x + 6 + n * 12, y, 6, PALE);
+        if (some) for (int n = 0; n < 3; n++) dot(x + push + 6 + n * 12, y, 6, PALE);
         else for (float q = end - 32; q >= x + 4; q -= 20) dot(q, y, 4, WAY);
     }
 

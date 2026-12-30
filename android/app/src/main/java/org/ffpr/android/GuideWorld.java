@@ -32,7 +32,7 @@ final class GuideWorld {
     int ripple = 0x2f429f, foam = 0xc3cff2, wave = 0x3a4fae;
     /** How long and how high the bays of those bands are, and how deep: long and low is a swell. */
     double[] bays = { 6, 6, 5 };
-    /** Banks of mist over the open sea and before the mountains: where it is thick and where it is thin; none: the air is clear. */
+    /** Mist: before the mountains, and in long bands over the water around an island; none: the air is clear. */
     int[] mist = {};
 
     // ---- the gate ----
@@ -155,7 +155,7 @@ final class GuideWorld {
         w.room = new int[] { 0x120f3c, 0x201c56, 0x1a164a, 0x3f2a4a, 0x70404a, 0x3c2c5e };
         w.board = new int[] { 0x8e8caa, 0x4c4a6a };
         w.grows(LEAN_TREE, SWELL);
-        w.chest(IRON_CHEST, 'h', "iIhHGLq", "StnnSwt");
+        w.chest(IRON_CHEST, 'h', "piIhHGLq", "SStnnSwt");
         w.coins(ROSE_COIN, SMALL_ROSE_COIN);
         w.owls(SCARF);
     }
@@ -278,7 +278,7 @@ final class GuideWorld {
         w.foam = 0xb4c8d4;
         w.wave = 0x4a6c90;
         w.bays = new double[] { 14, 3, 5 };
-        w.mist = new int[] { 0x6884a4, 0x3e5a8a };
+        w.mist = new int[] { 0x34528a, 0x26407a };
         w.day = new int[] { 0xf6eedc, 0xe4eae6, 0xccdada, 0xb0c6cc, 0x98b2be };
         w.evening = new int[] { 0xffd8a4, 0xe8a894, 0xa48ca4, 0x687a9c, 0x425c84 };
         w.above = new int[] { 0x90acbe, 0xb8ccd2, 0x0e2048, 0x223c60 };
@@ -351,18 +351,18 @@ final class GuideWorld {
             nSsGLssssssLGssn
             nqqqqqqqqqqqqqqn
             nnnnnnnnnnnnnnnn""";
-    /** Dark red wood, bound in iron. */
+    /** Warm brown wood bound in iron, with a light edge. */
     private static final String IRON_CHEST = """
             nnnnnnnnnnnnnnnn
-            niiiiiiiiiiiiiIn
+            nppppppppppppppn
             nihhihhhhhhihhIn
-            niHHiHHHHHHiHHIn
+            nihhihhhhhhihhIn
             niHHiHHHHHHiHHIn
             niiiiinnnniiiiIn
             nnnnnnnLGnnnnnnn
-            niiiiinGqniiiiIn
+            nppppinGqnippppn
             nihhihnnnnhihhIn
-            niHHiHHHHHHiHHIn
+            nihhihhhhhhihhIn
             niHHiHHHHHHiHHIn
             nIIIIIIIIIIIIIIn
             nnnnnnnnnnnnnnnn""";
@@ -574,18 +574,18 @@ final class GuideWorld {
             ......qqqqq......
             .......qqq.......""";
     private static final String SMALL_FLAKE_COIN = """
-            ......q......
-            .GGGGGLGGGGq.
-            .GLLLLGLLLqq.
-            .GLGGGGGGGqq.
-            .GLGGGGGGGqq.
-            .GLGGGGGGGqq.
-            qLGGGGGGGGGqq
-            .GLGGGGGGGqq.
-            .GLGGGGGGGqq.
-            .GLGGGGGGGqq.
-            .GqqqqGqqqqq.
-            .qqqqqqqqqqq.
+            ......L......
+            .....GLG.....
+            ..GGGGLGGGq..
+            ..GLLLLLLGq..
+            ..GLGGGGGGq..
+            .GGLGGGGGGqq.
+            LLLLGGGGGGGqq
+            .GGLGGGGGGqq.
+            ..GLGGGGGGq..
+            ..GGGGGGGGq..
+            ..qqqqGqqqq..
+            .....qqq.....
             ......q......""";
     private static final String LOAF_COIN = """
             .................
