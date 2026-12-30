@@ -702,9 +702,11 @@ final class GuideView {
         r.more = open ? l.text + (l.more == null ? "" : " " + l.more) + (l.costs == null ? "" : " " + l.costs) : brief[1];
         r.act = () -> { full = open ? null : l.id; shut = open ? l.id : null; };
         r.open = open;
-        if (open && (l.where.size() > 1 || l.where.size() == 1 && !stands(l.where.get(0)))) for (Guide.Where i : l.where) r.spots.put(i, new ArrayList<>());
+        if (open && (l.where.size() > 1 || l.where.size() == 1 && !stands(l.where.get(0)) && !named(l))) for (Guide.Where i : l.where) r.spots.put(i, new ArrayList<>());
         return r;
     }
+    /** Whether its sentence begins with the only place that it is about. */
+    private static boolean named(Guide.Line l) { String is = l.where.get(0).name; return l.away && (is == null || l.text.startsWith(is + ":")); }
     /** Whether the party is there. */
     private boolean stands(Guide.Where i) {
         for (Guide.Place p : now.back) if (p.here && p.area == i.place) return true;
@@ -1368,7 +1370,7 @@ final class GuideView {
         }
         if (end <= x) { }
         else if (left > 0 || full || p.found + p.hidden.found > 0 && later == 0 && lost(p) == 0) trail(p, x + 2, mid, end);
-        else text(later > 0 ? later(p.later, p.hidden.later, false) : missed(p), x, mid, big(SMALL), DIM, false, -1, Math.min(end, r) - x);
+        else text(later > 0 ? say(R.string.guide_later_row, thousands.format(later)) : missed(p), x, mid, big(SMALL), DIM, false, -1, Math.min(end, r) - x);
         if (seen(y)) touch(0, y, w, y + pitch, () -> { opened = p.area; go(PLACE); });
     }
     /** The name of a row: on one line, or on two when it is longer than that in the smallest letters. Returns how wide it is. */
