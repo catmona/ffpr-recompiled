@@ -27,7 +27,7 @@ final class GuideMoves {
     private static final int ONE_BY_ONE = 4;
     static final int CHEST = 0, HIDDEN = 1;
 
-    private static final String LIT = GuideArt.OPENED.replace('n', 'L').replace('t', 'n').replace('M', 'B'), AJAR = ajar(1), WIDE = ajar(2);
+    private static final String LIT = GuideArt.OPENED.replace('n', 'L').replace('t', 'n').replace('M', 'B'), AJAR = ajar(GuideArt.CHEST, 1), WIDE = ajar(GuideArt.CHEST, 2);
     /** A hidden thing at the moment when it is taken. */
     static final String FLARE = GuideArt.GLINT.replace('L', 'w').replace('G', 'L');
     static final String GLEAM = """
@@ -39,8 +39,8 @@ final class GuideMoves {
             ..kLk..
             ...k...""";
     /** The chest with its lid lifted by so many squares, and light between it and the box. */
-    private static String ajar(int squares) {
-        String[] row = GuideArt.CHEST.split("\n");
+    private static String ajar(String chest, int squares) {
+        String[] row = chest.split("\n");
         StringBuilder to = new StringBuilder();
         for (int i = 0; i < row.length; i++) {
             if (i == 6) for (int j = 0; j < squares; j++) to.append("nLLLLwwwwwwLLLLn\n");
@@ -48,6 +48,14 @@ final class GuideMoves {
         }
         return to.toString();
     }
+
+    /** The same movements with the chest of a game. */
+    static void dress(java.util.Map<String, String> own, String chest) {
+        own.put(AJAR, ajar(chest, 1));
+        own.put(WIDE, ajar(chest, 2));
+    }
+    /** As this game has them. */
+    GuideWorld own = GuideWorld.of(0);
 
     private long since;
     private int length;
@@ -265,17 +273,17 @@ final class GuideMoves {
         }
     }
     /** From its first beat to the last, where it is as the next page has it. */
-    private static void opening(Canvas c, boolean hides, int beat, float k, float x, float y, boolean stays) {
+    private void opening(Canvas c, boolean hides, int beat, float k, float x, float y, boolean stays) {
         if (hides) {
             boolean flares = beat == 1 || beat == 2 || beat == 4;
             GuideArt.draw(c, beat >= 5 && !stays ? GuideArt.TAKEN : flares ? FLARE : GuideArt.GLINT, k, x, y, 1);
             if (beat == 2 || beat == 3 || beat == 4) gleam(c, k, x + 6.5f * k, y + (2 - beat) * k);
             return;
         }
-        if (beat == 0) GuideArt.draw(c, GuideArt.CHEST, k, x, y, 1);
-        else if (beat < 3) GuideArt.draw(c, beat == 1 ? AJAR : WIDE, k, x, y - beat * k, 1);
+        if (beat == 0) GuideArt.draw(c, own.art(GuideArt.CHEST), k, x, y, 1);
+        else if (beat < 3) GuideArt.draw(c, own.art(beat == 1 ? AJAR : WIDE), k, x, y - beat * k, 1);
         else if (beat < 6) GuideArt.draw(c, LIT, k, x, y, 1);
-        else GuideArt.draw(c, stays ? GuideArt.CHEST : GuideArt.OPENED, k, x, y, 1);
+        else GuideArt.draw(c, own.art(stays ? GuideArt.CHEST : GuideArt.OPENED), k, x, y, 1);
         if (beat >= 3 && beat < 6) gleam(c, k, x + 8 * k, y + (5 - 2 * beat + 4) * k);
     }
     private static void gleam(Canvas c, float k, float x, float y) { GuideArt.draw(c, GLEAM, k, x - 3.5f * k, y - 3.5f * k, 1); }
@@ -297,7 +305,7 @@ final class GuideMoves {
     float mark(Canvas c, boolean hides, int order, float x, float y, float r, float k) {
         int beat = Math.max(0, at() / BEAT - Math.min(order, ONE_BY_ONE - 1));
         float w = 16 * k, h = 13 * k, l = Math.round(x - w / 2), t = Math.round(y - h / 2);
-        if (beat < 6) GuideArt.draw(c, beat < 2 ? hides ? GuideArt.GLINT : GuideArt.CHEST : beat < 4 ? hides ? FLARE : LIT : hides ? GuideArt.TAKEN : GuideArt.OPENED, k, l, t, 1);
+        if (beat < 6) GuideArt.draw(c, own.art(beat < 2 ? hides ? GuideArt.GLINT : GuideArt.CHEST : beat < 4 ? hides ? FLARE : LIT : hides ? GuideArt.TAKEN : GuideArt.OPENED), k, l, t, 1);
         if (beat >= 4 && beat < 7) {
             float d = r * (beat - 3) * 0.45f, a = Math.max(5, r * 0.2f) * (beat == 6 ? 0.7f : 1);
             for (int i = 0; i < 4; i++) {

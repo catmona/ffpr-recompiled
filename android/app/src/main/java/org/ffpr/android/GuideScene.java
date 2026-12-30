@@ -27,7 +27,8 @@ final class GuideScene {
     };
     /** The colours are others from now on. */
     static void forget() { made.clear(); }
-    private static Bitmap once(String key, Supplier<Bitmap> how) {
+    private static Bitmap once(GuideWorld own, String what, Supplier<Bitmap> how) {
+        String key = own.id + " " + what;
         Bitmap b = made.get(key);
         if (b == null) made.put(key, b = how.get());
         return b;
@@ -57,25 +58,32 @@ final class GuideScene {
     private static final int[] BAYER = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 };
     private static double dith(int x, int y) { return (BAYER[(y & 3) * 4 + (x & 3)] + 0.5) / 16; }
 
+    private final GuideWorld own;
     private final int w, h;
     private final int[] px;
-    private GuideScene(int w, int h) { this.w = w; this.h = h; px = new int[w * h]; }
+    private GuideScene(GuideWorld own, int w, int h) { this.own = own; this.w = w; this.h = h; px = new int[w * h]; }
     private void dot(int x, int y, int rgb) { if (x >= 0 && y >= 0 && x < w && y < h) px[y * w + x] = DeckView.own(0xff000000 | rgb); }
+    /** A square in an ink; those of a crystal are not the window's. */
+    private void dot(int x, int y, char ink) {
+        dot(x, y, GuideArt.color(ink));
+        if (GuideArt.CRYSTAL.indexOf(ink) >= 0 && x >= 0 && y >= 0 && x < w && y < h) px[y * w + x] = 0xff000000 | GuideArt.color(ink);
+    }
     private Bitmap done() { return Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888); }
     private void put(String art, int x, int y) { put(art, x, y, "", null); }
     /** from and to: inks that this one drawing has in other colours; -1: not drawn. */
-    private void put(String art, int x, int y, String from, int[] to) {
+    private void put(String of, int x, int y, String from, int[] to) {
+        String art = own.art(of);
         for (int j = 0; j < GuideArt.height(art); j++) for (int i = 0; i < GuideArt.width(art); i++) {
             char ink = GuideArt.ink(art, i, j);
             int k = from.indexOf(ink);
-            if (ink != '.' && (k < 0 || to[k] >= 0)) dot(x + i, y + j, k < 0 ? GuideArt.color(ink) : to[k]);
+            if (ink != '.' && k < 0) dot(x + i, y + j, ink);
+            else if (ink != '.' && to[k] >= 0) dot(x + i, y + j, to[k]);
         }
     }
 
     // ---- the sea and its islands ----
 
-    private static final int[] GRASS = { 0x6bb877, 0x4b9f6d, 0x3b8a66, 0xe3cf92, 0xf3e6b4 }, MARSH = { 0x5a9a70, 0x3b7f68, 0x2c6a62, 0x9fae7c, 0xc9cf9c };
-    private static final int[] GREEN = { 0x123a3a, 0x123a3a, 0x4d9a68, 0x2c6f5a, 0x7cc07e }, STONE = { 0x2a2f5e, 0x2a2f5e, 0xa3a0c4, 0x6d6c9c, 0xdcd9ee }, BARE = { 0x54466a }, REEDS = { 0x6e3b1c, 0xa5622e, 0x8fc07a };
+    private static final int[] BARE = { 0x54466a }, REEDS = { 0x6e3b1c, 0xa5622e, 0x8fc07a };
     private static final int T = 0, P = 1, H = 2, D = 3, R = 4, IT = 5;
     /** What stands on an island of each kind, from the back to the front: what it is, and where it begins, from the middle of the island and the top of its row. */
     private static final int[][] STANDS = {
@@ -93,13 +101,12 @@ final class GuideScene {
             { P, -14, 3, H, 4, 6, T, -22, 9, T, 13, 10, T, -3, 12, T, -15, 15, T, 6, 16 },
     }, WET = { { H, 6, 7, IT, -13, 7, R, -19, 16, R, 12, 15, T, -22, 7, R, 3, 20 } };
     private static final int[] SEED = { 83, 19, 23, 947, 61, 13, 59, 0, 29, 71, 37, 43 }, WIDE = { 21, 21, 20, 23, 20, 21, 21, 0, 21, 21, 22, 21 };
-    private static final int[] DEEP = { 0x182372, 0x151f69, 0x121a5f, 0x0f1654, 0x0c124a };
 
     /** An island for each row of a list, high squares apart; which: the kind of the place, and which one of its kind it is (null: only water there). */
-    static Bitmap sea(List<int[]> which, int row, int high) {
+    static Bitmap sea(GuideWorld own, List<int[]> which, int row, int high) {
         StringBuilder key = new StringBuilder("sea ").append(row).append(' ').append(high);
         for (int[] i : which) key.append(i == null ? " -" : " " + i[0] + "/" + i[1]);
-        return once(key.toString(), () -> new GuideScene(SEA, high).sea(which, row));
+        return once(own, key.toString(), () -> new GuideScene(own, SEA, high).sea(which, row));
     }
     private Bitmap sea(List<int[]> which, int row) {
         int[] land = new int[w * h];                        // (the number of its row and one more)
@@ -109,19 +116,20 @@ final class GuideScene {
         double[] far = distance(land);
         for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
             if (land[y * w + x] > 0) continue;
-            double f = far[y * w + x], d = f + (noise(x / 6.0, y / 6.0, 5) - 0.5) * 5;
-            int c = DEEP[(int) Math.min(4, y * 4.6 / h + dith(x, y) * 0.9)];
-            if (d < 10.5) c = 0x1c2a80;
-            if (d < 6.5) c = 0x243592;
-            if (d < 3.4) c = 0x3047a8;
-            if (d >= 10.5 && d < 11.3 || d >= 6.5 && d < 7.2) c = 0x2f429f;
-            if (f < 1.5) c = 0xc3cff2;
+            double f = far[y * w + x], d = f + (noise(x / own.bays[0], y / own.bays[1], 5) - 0.5) * own.bays[2];
+            int c = own.deep[(int) Math.min(4, y * 4.6 / h + dith(x, y) * 0.9)];
+            if (d < 10.5) c = own.shoals[0];
+            if (d < 6.5) c = own.shoals[1];
+            if (d < 3.4) c = own.shoals[2];
+            if (d >= 10.5 && d < 11.3 || d >= 6.5 && d < 7.2) c = own.ripple;
+            if (f > 2.5 && f < 14 && x < 44) for (int i = 0; i < own.length; i++) if (hash(x - i, y, 31) * 100 < own.lit) c = own.lights[hash(x - i, y, 32) < 0.5 ? 0 : 1];
+            if (f < 1.5) c = own.foam;
             if (Math.max((x - 46) / 14.0, (4 - y) / 5.0) <= dith(x, y)) dot(x, y, c);
         }
         for (int n = 0; n < which.size(); n++) if (which.get(n) != null) ground(land, n, which.get(n), n * row, (row - 34) / 2);
         for (int n = 0; n * 34 < h; n++) {                 // (waves here and there)
-            put(GuideArt.WAVE, n % 2 == 0 ? 1 : 3, n * 34 + 30, "kd", new int[] { -1, 0x3a4fae });
-            put(GuideArt.WAVE, n % 2 == 0 ? 40 : 43, n * 34 + 32, "kd", new int[] { -1, 0x3a4fae });
+            put(GuideArt.WAVE, n % 2 == 0 ? 1 : 3, n * 34 + 30, "kd", new int[] { -1, own.wave });
+            put(GuideArt.WAVE, n % 2 == 0 ? 40 : 43, n * 34 + 32, "kd", new int[] { -1, own.wave });
         }
         for (int n = 0; n < which.size(); n++) {
             int[] i = which.get(n);
@@ -129,12 +137,12 @@ final class GuideScene {
             for (int[] a = stands(i), k = { 0 }; k[0] < a.length; k[0] += 3) {
                 int x = MIDDLE + a[k[0] + 1], y = n * row + (row - 34) / 2 + a[k[0] + 2];
                 switch (a[k[0]]) {
-                case T: put(GuideArt.TREE, x, y, "nkdms", GREEN); break;
-                case P: put(GuideArt.PEAK, x, y, "nkdms", STONE); break;
-                case H: put(GuideArt.HILL, x, y, "nkdms", STONE); break;
+                case T: put(GuideArt.TREE, x, y, "nkdmsb", trees(own.leaves)); break;
+                case P: put(GuideArt.PEAK, x, y, "nkdms", own.stone); break;
+                case H: put(GuideArt.HILL, x, y, "nkdms", own.stone); break;
                 case D: put(GuideArt.DEAD, x, y, "k", BARE); break;
                 case R: put(GuideArt.REED, x, y, "bBs", REEDS); break;
-                default: put(GuideArt.place(i[0]), x, y);
+                default: put(GuideArt.place(i[0]), x, y, own.houses == null ? "" : "WSsdG", own.houses);
                 }
             }
         }
@@ -169,23 +177,26 @@ final class GuideScene {
         }
     }
     private void ground(int[] land, int n, int[] i, int top, int down) {
-        int[] g = wet(i) ? MARSH : GRASS;
+        int[] g = wet(i) ? own.marsh : own.grass;
         int seed = seed(i), first = middle(top, down) - ABOVE;
         for (int y = Math.max(0, first); y < Math.min(h, first + ROWS); y++) for (int x = 0; x < w; x++) {
             if (land[y * w + x] != n + 1) continue;
             double t = noise(x / 8.0, (y - top) / 6.0, seed + 9) + (dith(x, y) - 0.5) * 0.3;
             boolean under = in(land, x, y + 1, n);
             int c = t > 0.62 ? g[0] : t > 0.34 ? g[1] : g[2];
+            if (hash(x, y, 33) * 100 < own.blooms) c = own.flowers[hash(x, y, 34) < 0.6 ? 0 : 1];
             if (!under || !in(land, x + 2, y, n) || !in(land, x - 2, y, n)) c = g[3];
             if (!in(land, x, y - 1, n) || !in(land, x - 1, y, n)) c = g[4];
             dot(x, y, c);
             if (under) continue;
-            dot(x, y + 1, 0xa98a5a);
-            dot(x, y + 2, 0x7d6350);
-            dot(x, y + 3, 0x54466a);
-            if (hash(x, y, 4) > 0.3) dot(x, y + 4, 0xc3cff2);
+            dot(x, y + 1, own.cliff[0]);
+            dot(x, y + 2, own.cliff[1]);
+            dot(x, y + 3, own.cliff[2]);
+            if (hash(x, y, 4) > 0.3) dot(x, y + 4, own.foam);
         }
     }
+    /** For the inks n, k, d, m, s and b of a tree: its trunk is as dark as the shade of its leaves. */
+    private static int[] trees(int[] leaves) { return new int[] { leaves[0], leaves[1], leaves[2], leaves[3], leaves[4], leaves[3] }; }
     private boolean in(int[] land, int x, int y, int n) { return x >= 0 && y >= 0 && x < w && y < h && land[y * w + x] == n + 1; }
     /** How far each square is from the next land. */
     private double[] distance(int[] land) {
@@ -233,24 +244,31 @@ final class GuideScene {
         @Override public String toString() { return day + " " + tall + ' ' + sand + ' ' + left + right + ' ' + sun + runs + flickers; }
     }
     /** Without its bars: they move. */
-    static Bitmap gate(int wide, int high, Look l) { return once("gate " + wide + ' ' + high + ' ' + l, () -> new GuideScene(wide, high).gate(l)); }
+    static Bitmap gate(GuideWorld own, int wide, int high, Look l) { return once(own, "gate " + wide + ' ' + high + ' ' + l, () -> new GuideScene(own, wide, high).gate(l)); }
     /** The bars, so far down, over the same picture. */
-    static Bitmap bars(int wide, int high, float tall, int foot) { return once("bars " + wide + ' ' + high + ' ' + tall + ' ' + foot, () -> new GuideScene(wide, high).bars(tall, foot)); }
+    static Bitmap bars(GuideWorld own, int wide, int high, float tall, int foot) { return once(own, "bars " + wide + ' ' + high + ' ' + tall + ' ' + foot, () -> new GuideScene(own, wide, high).bars(tall, foot)); }
     /** The lowest row of the bars. notch: 0 up, 1 and 2 the two at which they stop on their way down; in a low arch they leave the roofs and the sun free. */
     static int foot(int high, float tall, int notch) {
         int top = spring(high, tall) - rise(high);
         float part = notch == 0 ? 0.12f : notch == 1 ? 0.34f - 0.06f * low(high) : 0.56f - 0.12f * low(high);
         return Math.round((ground(high) - top) * part) + top;
     }
-    private static final int[] EVENING = { 0xffd66e, 0xf3a35c, 0xc96a7a, 0x7d57a0, 0x4654ac }, DAY = { 0xdce3fa, 0xaebbec, 0x8fb4f4, 0x70acff, 0x5a8fe6 };
     /** The world behind it: the sky, the sun and the sea. */
-    private static int through(int x, int y, int cx, int horizon, int spring, int rise, Look l) {
+    private int through(int x, int y, int cx, int horizon, int spring, int rise, Look l) {
         if (y < horizon) {
             double t = Math.max(0, Math.min(1, (horizon - y) / (double) (horizon - spring + rise))), r = Math.hypot(x - cx - 14, y - horizon + 3 - l.sun);
-            return r < 7.5 ? 0xfff0be : r < 10 && dith(x, y) < 0.5 ? 0xffd66e : (l.day > dith(x, y) ? DAY : EVENING)[(int) Math.min(4, t * 4.4 + dith(x, y) * 0.9)];
+            if (r < 7.5) return 0xfff0be;
+            int veil = l.day > dith(x, y) ? cloud(own.veils, x, y, 4) : -1;
+            return r < 10 && dith(x, y) < 0.5 ? 0xffd66e : veil >= 0 && t > 0.2 ? veil : (l.day > dith(x, y) ? own.day : own.evening)[(int) Math.min(4, t * 4.4 + dith(x, y) * 0.9)];
         }
         int d = y - horizon;
         return Math.abs(x - cx - 14) < 5 + d && hash(x >> 1, y, 6) > 0.45 ? 0xffd66e : hash(x >> 2, y, 7) > 0.8 ? 0x6f83d4 : d < 3 + dith(x, y) * 3 ? 0x3047a8 : 0x243592;
+    }
+    /** Long clouds in two colours, the lighter one above; -1: the sky is clear there. */
+    private static int cloud(int[] of, int x, int y, int seed) {
+        if (of.length == 0) return -1;
+        double n = noise(x / 13.0, y / 3.6, seed + 40) + (dith(x, y) - 0.5) * 0.12;
+        return n < 0.64 ? -1 : noise(x / 13.0, (y - 1.4) / 3.6, seed + 40) < 0.64 ? of[0] : of[1];
     }
     private static boolean seam(int x, int y, int cx, int spring) {
         return y < spring ? (int) ((Math.atan2(y - spring, x - cx) + 3.2) * 7.2) != (int) ((Math.atan2(y - spring, x - 1 - cx) + 3.2) * 7.2) : y % 7 == 0;
@@ -268,29 +286,32 @@ final class GuideScene {
                 c = far < way && l > dith(x, y) * 0.95 ? calm ? joint ? 0x7489d8 : d % 5 == 0 ? 0xdce3fa : 0xaebbec : joint ? 0xb9812c : d % 5 == 0 ? 0xf3c56a : 0xd99f4c
                         : joint ? 0x121a5f : d % 5 == 0 ? 0x2f429f : 0x243592;
             } else if (arch(x, y, 0, cx, spring, rise)) c = through(x, y, cx, horizon, spring, rise, look);
-            else if (arch(x, y, 5, cx, spring, rise)) c = seam(x, y, cx, spring) || !arch(x, y, 4, cx, spring, rise) ? 0x26357e : arch(x, y, 1.4, cx, spring, rise) ? 0xaebbec : 0x7489d8;
+            else if (arch(x, y, 5, cx, spring, rise)) c = seam(x, y, cx, spring) || !arch(x, y, 4, cx, spring, rise) ? own.arch[0] : arch(x, y, 1.4, cx, spring, rise) ? own.arch[1] : own.arch[2];
             else {
-                int line = x / 7 % 2 == 0 ? top : top + 5, row = (y - top) / 7, k = (y - top) % 7, off = (row & 1) * 8;
-                if (y < line) c = calm ? y / (top + 5.0) > dith(x, y) ? 0x5a8fe6 : 0x4a74d0 : hash(x, y, 1) > 0.988 ? 0xdce3fa : y / (double) top > dith(x, y) ? 0x151f69 : 0x0f1654;
+                int line = own.merlon == 0 ? top + 1 : x / own.merlon % 2 == 0 ? top : top + own.notch;
+                if (y < line) c = calm ? y / (top + 5.0) > dith(x, y) ? own.above[1] : own.above[0] : hash(x, y, 1) > 0.988 ? 0xdce3fa : y / (double) top > dith(x, y) ? own.above[3] : own.above[2];
                 else {
-                    boolean joint = k == 6 || (x + off) % 16 == 0;
-                    c = y == line ? 0x7489d8 : joint ? 0x141d5a : k == 0 ? 0x33459f : hash((x + off) / 16, row, 3) > 0.35 ? 0x263788 : 0x2b3d94;
+                    int stone = stone(x, y - top);
+                    boolean joint = stone == JOINT;
+                    c = y == line ? own.wall[0] : joint ? own.wall[1] : stone == EDGE ? own.wall[2] : stone == LIGHT ? own.wall[3] : own.wall[4];
+                    if (own.merlon == 0 && y < line + 6) c = y < line + 3 ? own.arch[y == line + 2 ? 2 : 1] : y == line + 3 ? own.arch[0] : x % 6 < 3 ? own.arch[2] : own.wall[1];      // (a ledge on small blocks)
                     for (int[] f : fires) {
                         if (f[1] == 0) continue;
                         double l = 1 - Math.hypot(x - f[0], (y - spring - 2) * 1.1) / (f[1] == 1 ? 9 : 19);
-                        if (l > dith(x, y)) c = joint ? 0x8a5a4a : l > 0.62 ? 0xc9862f : 0x7a5a78;
+                        if (l > dith(x, y)) c = joint ? own.glow[0] : l > 0.62 ? own.glow[1] : own.glow[2];
                     }
                 }
             }
             dot(x, y, c);
         }
+        if (own.vine != null) for (int side = -1; side < 2; side += 2) climbs(cx, side, g, spring, rise, top);
         for (int x = cx - HALF + 1; x < cx + 9; x++) {      // (the land behind)
             double t = (x - cx + 22) / 26.0;
             int r = (int) (Math.sqrt(Math.max(0, 1 - t * t)) * 4.5);
-            for (int j = 0; j <= r; j++) if (arch(x, horizon + 5 - j, 0, cx, spring, rise)) dot(x, horizon + 5 - j, j == r ? 0x6bb877 : j > 0 ? 0x3b8a66 : 0xe3cf92);
+            for (int j = 0; j <= r; j++) if (arch(x, horizon + 5 - j, 0, cx, spring, rise)) dot(x, horizon + 5 - j, j == r ? own.grass[0] : j > 0 ? own.grass[2] : own.grass[3]);
         }
-        put(GuideArt.TOWN, cx - 31, horizon - 14);
-        put(GuideArt.TREE, cx - 5, horizon - 6, "nkdms", GREEN);
+        put(GuideArt.TOWN, cx - 31, horizon - 14, own.houses == null ? "" : "WSsdG", own.houses);
+        put(GuideArt.TREE, cx - 5, horizon - 6, "nkdmsb", trees(own.leaves));
         for (int[] f : fires) {
             if (f[1] == 0) continue;
             put(f[1] == 1 ? GuideArt.SPARK : look.flickers ? GuideArt.FLICKER : GuideArt.FLAME, f[0] - 6, spring - 9);
@@ -299,6 +320,43 @@ final class GuideScene {
         put(GuideArt.POST, postAt(w), g - 25);
         glass(glassAt(w), g - 31, look.sand, look.runs);
         return done();
+    }
+    private static final int JOINT = 0, EDGE = 1, LIGHT = 2, DARK = 3;
+    /** What of a wall is there, y squares below its top. */
+    private int stone(int x, int y) {
+        int bw = own.block[0], bh = own.block[1];
+        if (!own.rough) {
+            int row = y / bh, k = y % bh, at = x + (row & 1) * own.block[2];
+            return k == bh - 1 || at % bw == 0 ? JOINT : k == 0 ? EDGE : hash(at / bw, row, 3) > 0.35 ? LIGHT : DARK;
+        }
+        double first = 99, second = 99, over = 0;           // (each stone has a middle that is not quite where it should be, and ends half way to the next)
+        int a = Math.floorDiv(y, bh), of = 0;
+        for (int j = a - 1; j < a + 2; j++) for (int b = Math.floorDiv(x + (j & 1) * own.block[2], bw), i = b - 1; i < b + 2; i++) {
+            double mx = (i + 0.25 + hash(i, j, 11) * 0.5) * bw - (j & 1) * own.block[2], my = (j + 0.32 + hash(i, j, 12) * 0.36) * bh, d = Math.hypot((x - mx) * 0.62, y - my);
+            if (d < first) { second = first; first = d; over = y - my; of = i * 31 + j; } else if (d < second) second = d;
+        }
+        return second - first < 0.85 ? JOINT : over < -bh * 0.27 ? EDGE : hash(of, 5, 13) > 0.4 ? LIGHT : DARK;
+    }
+    /** Up the wall beside the arch, away from the torches, and over it: a stem that winds, leaves, and flowers. */
+    private void climbs(int cx, int side, int ground, int spring, int rise, int top) {
+        double x = cx + side * (HALF + 8), y = ground - 1;
+        for (int n = 0; n < 120 && y > top + 7; n++) {
+            double a = y > spring ? 0 : Math.min(1, (spring - y) / (rise + 8.0));
+            x += side * (-a * 1.5 + Math.sin(n / 4.0 + side) * 0.5);
+            y -= y > spring ? 1 : 1 - a * 0.6;
+            if (side * (x - cx) < 4) break;
+            int i = (int) x, j = (int) y;
+            dot(i, j, own.vine[1]);
+            for (int k = 0; k < 6; k++) {
+                int u = i + (int) (hash(n, k, 51 + side) * 5) - 2, v = j + (int) (hash(n, k, 61 + side) * 4) - 1;
+                if (!arch(u, v, 1, cx, spring, rise)) dot(u, v, own.vine[hash(n, k, 71) < 0.45 ? 0 : 1]);
+            }
+            if (n % 9 == 4) {
+                int u = i + (n / 9 % 2 == 0 ? 2 : -3), v = j;
+                if (arch(u - 1, v, 1, cx, spring, rise) || arch(u + 3, v, 1, cx, spring, rise)) { u += side * 4; }
+                for (int q = 0; q < 12; q++) if (q != 0 && q != 3 && q != 8 && q != 11) dot(u + q % 4 - 1, v + q / 4 - 1, own.vine[q == 5 || q == 10 || q == 7 ? 3 : 2]);
+            }
+        }
     }
     private Bitmap bars(float tall, int foot) {
         int cx = gateAt(w), spring = spring(h, tall), rise = rise(h);
@@ -319,49 +377,55 @@ final class GuideScene {
             if (j < 5 || j > 34) {
                 int k = j < 5 ? j : j - 35;
                 if ((i == 0 || i == 26) && (k == 0 || k == 4)) continue;
-                c = k == 0 || k == 4 || i == 0 || i == 26 ? 'n' : k == 1 && i < 24 ? 'L' : k == 3 || i == 25 ? 'q' : 'G';
+                c = k == 0 || k == 4 || i == 0 || i == 26 ? 'n' : own.frame.charAt(k == 1 && i < 24 ? 0 : k == 3 || i == 25 ? 2 : 1);
             } else {
                 double r = 1.2 + 8.3 * Math.pow(Math.min(1, Math.abs(j - 19.5) / 14.5 * 1.25), 0.8);
                 if (d < r) {
                     c = 'm';
-                    if (j < 19 && j > 5 + (1 - part) * 13 + (d < 3 && runs ? 2 : 0)) c = i < 16 ? 'G' : 'q';
-                    if (j > 20 && j > 34 - (1 - part) * 13 + d * 0.45) c = i < 15 ? 'G' : 'q';
-                    if (runs && j > 17 && d < 1) c = 'L';
+                    if (j < 19 && j > 5 + (1 - part) * 13 + (d < 3 && runs ? 2 : 0)) c = own.sand.charAt(i < 16 ? i < 11 ? 0 : 1 : 2);
+                    if (j > 20 && j > 34 - (1 - part) * 13 + d * 0.45) c = own.sand.charAt(i < 15 ? i < 10 ? 0 : 1 : 2);
+                    if (runs && j > 17 && d < 1) c = own.sand.charAt(0) == 'G' ? 'L' : own.sand.charAt(0);
                 } else if (d < r + 1.3) c = i < 13 ? 'W' : 'S';
                 else if (d < r + 2.3) c = 'n';
-                if (i == 2 || i == 23) c = 'G';
-                if (i == 3 || i == 24) c = 'q';
+                if (i == 2 || i == 23) c = own.frame.charAt(1);
+                if (i == 3 || i == 24) c = own.frame.charAt(2);
                 if ((i == 1 || i == 4 || i == 22 || i == 25) && (c == '.' || c == 'n')) c = 'n';
             }
-            if (c != '.') dot(x + i, y + j, GuideArt.color(c));
+            if (c != '.') dot(x + i, y + j, c);
         }
     }
 
     // ---- the night, and the wall with the shelves ----
 
-    private static final int[] SKY = { 0x121a5f, 0x182372, 0x1f2d86, 0x283b9b, 0x3047a8 }, WOODS = { 0x0f1654, 0x0f1654, 0x26357e, 0x1b2870, 0x3c50b0 };
     /** The owl on the signpost, under the moon, as it is drawn there, and what it dreams; null: nothing. */
-    static Bitmap night(int wide, int high, String owl, String dream) { return night(wide, high, owl, dream, true); }
+    static Bitmap night(GuideWorld own, int wide, int high, String owl, String dream) { return night(own, wide, high, owl, dream, true); }
     /** moon: it is there, and stars at the top; under a heading of two lines they would stand behind the words. */
-    static Bitmap night(int wide, int high, String owl, String dream, boolean moon) { return once("night " + wide + ' ' + high + owl + dream + moon, () -> new GuideScene(wide, high).night(owl, dream, moon)); }
+    static Bitmap night(GuideWorld own, int wide, int high, String owl, String dream, boolean moon) { return once(own, "night " + wide + ' ' + high + owl + dream + moon, () -> new GuideScene(own, wide, high).night(owl, dream, moon)); }
     private Bitmap night(String owl, String dream, boolean moon) {
         int up = h - 102, mx = 17, my = 15 + up / 3, lx = 20, ly = 88;      // (a higher picture has more sky)
         for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
             int v = y - up;
-            double d = moon ? Math.hypot(x - mx, y - my) : 99, ridge = 75 - noise(x / 15.0, 1, 3) * 13 - noise(x / 5.0, 2, 5) * 3, hill = 88 - (x < 46 ? Math.sin((x + 6) / 40.0 * 3.14) * 5 : 0) - noise(x / 12.0, 4, 9) * 4;
-            int c = SKY[(int) Math.min(4, Math.max(0, y / (78.0 + up) * 4.4 + dith(x, y) * 0.9 - 0.3))];
-            if (d < 15 && (15 - d) / 9 > dith(x, y)) c = 0x2f429f;
-            if (v < 62 && hash(x, y, 21) > 0.986 && d > 12 && (moon || y > 19)) c = hash(x, y, 22) > 0.5 ? 0xdce3fa : 0x7489d8;
-            if (d < 9) c = d > 7.6 || Math.hypot(x - mx + 3, y - my + 2) > 8 ? 0xdce3fa : 0xfff0be;
-            if (d < 9 && (Math.hypot(x - mx - 3, y - my + 2) < 2.2 || Math.hypot(x - mx + 3, y - my - 3) < 1.6)) c = 0xe0d3a4;
-            if (v >= ridge) c = v < ridge + 1 ? 0x8296d6 : (v - ridge) / 16 < dith(x, y) * 0.55 ? 0x4a5fbc : 0x33459f;
+            double d = moon ? Math.hypot(x - mx, y - my) : 99, ridge = own.shore ? 63 : 75 - noise(x / 15.0, 1, 3) * 13 - noise(x / 5.0, 2, 5) * 3, hill = 88 - (x < 46 ? Math.sin((x + 6) / 40.0 * 3.14) * 5 : 0) - noise(x / 12.0, 4, 9) * 4;
+            int c = own.night[(int) Math.min(4, Math.max(0, y / (78.0 + up) * 4.4 + dith(x, y) * 0.9 - 0.3))];
+            if (d < 15 && (15 - d) / 9 > dith(x, y)) c = own.moon[0];
+            if (v < 62 && hash(x, y, 21) > 1 - own.stars / 100 && d > 12 && (moon || y > 19)) c = hash(x, y, 22) > 0.5 ? 0xdce3fa : 0x7489d8;
+            if (d < 9) c = d > 7.6 || Math.hypot(x - mx + 3, y - my + 2) > 8 ? own.moon[1] : own.moon[2];
+            if (d < 9 && (Math.hypot(x - mx - 3, y - my + 2) < 2.2 || Math.hypot(x - mx + 3, y - my - 3) < 1.6)) c = own.moon[3];
+            int over = v < 60 && d > 11 && (moon || y > 24) ? cloud(own.clouds, x, y, 9) : -1;
+            if (over >= 0) c = over;
+            if (v >= ridge) {
+                c = v < ridge + 1 ? own.ridge[0] : (v - ridge) / 16 < dith(x, y) * 0.55 ? own.ridge[1] : own.ridge[2];
+                if (own.shore && moon && v > ridge && Math.abs(x - mx) < 5 + (v - ridge) * 0.5 && hash(x >> 1, y, 6) > 0.5) c = own.moon[2];
+                else if (own.shore && v > ridge + 1 && hash(x >> 2, y, 7) > 0.94) c = own.ridge[0];
+            }
             if (v >= hill) {
                 double l = 1 - Math.hypot((x - lx) * 0.7, (v - ly) * 1.2) / 17;
-                c = l > dith(x, y) ? l > 0.55 ? 0xa9b765 : 0x4b9f6d : v < hill + 1 ? 0x6bb877 : v < hill + 4 + dith(x, y) * 3 ? 0x2c6f5a : v < hill + 8 + dith(x, y) * 4 ? 0x1d4f52 : 0x123a3a;
+                c = l > dith(x, y) ? l > 0.55 ? own.hill[0] : own.hill[1] : v < hill + 1 ? own.hill[2] : v < hill + 4 + dith(x, y) * 3 ? own.hill[3] : v < hill + 8 + dith(x, y) * 4 ? own.hill[4] : own.hill[5];
+                if (v > hill + 1 && l > -0.7 && hash(x, y, 35) * 100 < own.blooms * 0.7) c = own.flowers[l > 0 ? 0 : 1];
             }
             dot(x, y, c);
         }
-        for (int[] t : new int[][] { { 52, 74 }, { 60, 76 }, { w - 9, 73 }, { 44, 75 } }) put(GuideArt.TREE, t[0], up + t[1], "nkdms", WOODS);
+        for (int[] t : new int[][] { { 52, 74 }, { 60, 76 }, { w - 9, 73 }, { 44, 75 } }) put(GuideArt.TREE, t[0], up + t[1], "nkdmsb", trees(own.woods));
         String post = GuideArt.POST;
         put(post.substring(0, (GuideArt.height(post) - 5) * (GuideArt.width(post) + 1) - 1), 5, up + 58);
         put(owl, 9, up + 59 - GuideArt.height(owl));
@@ -369,14 +433,15 @@ final class GuideScene {
         if (dream != null) put(dream, 20, up + 29, "W", new int[] { 0xaebbec });
         return done();
     }
-    static Bitmap shelves(int wide, int high, boolean lantern) { return once("shelves " + wide + ' ' + high + lantern, () -> new GuideScene(wide, high).shelves(lantern)); }
+    static Bitmap shelves(GuideWorld own, int wide, int high, boolean lantern) { return once(own, "shelves " + wide + ' ' + high + lantern, () -> new GuideScene(own, wide, high).shelves(lantern)); }
     /** The wall behind them, in the light of a lantern at the right when there is room for one. */
     private Bitmap shelves(boolean lantern) {
         for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
             if (y < 5 && (5 - y) / 5.0 > dith(x, y)) continue;
-            boolean joint = y % 7 == 6 || (x + (y / 7 & 1) * 8) % 16 == 0;
+            int stone = stone(x, y);
+            boolean joint = stone == JOINT;
             double l = lantern ? 1 - Math.hypot((x - w + 18) * 0.62, y - 29) / 25 : -1;
-            dot(x, y, l > dith(x, y) ? joint ? 0x3d3560 : l > 0.55 ? 0x6a4a5c : 0x3a3a78 : joint ? 0x0f1654 : y % 7 == 0 ? 0x18236e : 0x141d5f);
+            dot(x, y, l > dith(x, y) ? joint ? own.room[3] : l > 0.55 ? own.room[4] : own.room[5] : joint ? own.room[0] : stone == EDGE ? own.room[1] : own.room[2]);
         }
         return done();
     }
