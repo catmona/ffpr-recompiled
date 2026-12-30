@@ -6,6 +6,7 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Matrix;
 import android.graphics.Paint;
+import android.graphics.RectF;
 import android.graphics.Shader;
 
 /**
@@ -13,8 +14,8 @@ import android.graphics.Shader;
  * nothing is written and nothing is touched. Drawn as GuideArt is, one letter for each square, all of it our own.
  */
 final class GuideFrame {
-    /** A square on a page, and on the note under the map. */
-    private static final int BIG = 4, SMALL = 2;
+    /** The squares of a page and of the note. OVER: so many of them the crest stands out above the page, so that it ends above the first line of any page. */
+    private static final int BIG = 4, SMALL = 2, OVER = 2;
     /** o the line around, in the colour of the windows; d m l w the metal from dark to light, a e h the other colour, its shadow and its light. */
     private static final String INKS = "odmlwaeh";
     /** Of each game: the seven colours after o, a corner at the top left, a piece of the edge at the top, the crest. */
@@ -32,15 +33,13 @@ final class GuideFrame {
                     mmmmmmmmmmolhaommmmmmmmm
                     dddddddddddoaeoddddddddd
                     oooooooooooooooooooooooo""", """
-                    ......oooooooooooo......
-                    ooooooomhhhaaaaeemoooooo
-                    .dmmloomhwhaaaaeemoolmmd
-                    ..ooooomhhaaaaeeemooooo.
-                    .......omhhaaaeemo......
-                    ........omhhaaemo.......
-                    .........omhaemo........
-                    ..........omemo.........
-                    ...........omo..........""" },
+                    ......ooooooooooo......
+                    oooooomhhaaaaaeemoooooo
+                    odmmllomhwhaaaeeollmmdo
+                    .ooooomhhaaaaaeemooooo.
+                    ......omhhaaaeemo......
+                    .......oomhaemoo.......
+                    .........oomoo.........""" },
             { "5a4420 a07c38 dcb868 ffe8b0 d83850 8c1c34 ff8c94", """
                     ..ooooo..
                     .oahhaao.
@@ -54,15 +53,13 @@ final class GuideFrame {
                     mmmllmmmmmmmmmmmllmmmmmm
                     dddddddddddmdddddddddddd
                     ooooooooooomoooooooooooo""", """
-                    ......oo.........oo......
-                    .oo..olloooooooooloo..oo.
-                    olloommmoaahaaaommmoolloo
-                    olmmmlloaahhheaaollmmmloo
-                    ooooooooaheaaheaooooooooo
-                    .......oaaeeehaao........
-                    ........oaaaaaeo.........
-                    .........oeeeeo..........
-                    ..........oooo...........""" },
+                    ........ooooooo........
+                    .ooo..oohhhhaaaoo..ooo.
+                    ollloooahaeeahaeooolllo
+                    olmmlllahaeahaaelllmmlo
+                    oooooooaaheeahaeooooooo
+                    .......oeaaaaaeo.......
+                    ........ooooooo........""" },
             { "4c5460 8c98a4 d0d8dc ffffff 3c9c84 1c5c50 8ce0c4", """
                     ooooooooo
                     oeeewoeeo
@@ -78,13 +75,11 @@ final class GuideFrame {
                     oooooooooooooooooooooooo""", """
                     ...........ooo...........
                     ..........ohaeo..........
-                    ..........oaeeo..........
-                    .oooooooo.ooaoo.oooooooo.
-                    ollwwwlllooeaeoolllwwwllo
-                    .ooddmmmmooaeaoommmmddoo.
-                    ...ooooooooaeaoooooooo...
-                    ..........oaeeo..........
-                    ...........ooo...........""" },
+                    .oooooooooohaeoooooooooo.
+                    ollwwwwllloeaeollwwwwlllo
+                    oddmmmmmmooeaeoommmmmmddo
+                    .ooooooooooeaeoooooooooo.
+                    ..........ooooo..........""" },
             { "6c70b8 a8b0e8 dce0ff ffffff c08cf4 8450c0 f0d8ff", """
                     oooooooo.
                     owwwwwlo.
@@ -98,15 +93,13 @@ final class GuideFrame {
                     mmmmmmmmmmmohaommmmmmmmm
                     dddddddddddoaeoddddddddd
                     oooooooooooooooooooooooo""", """
-                    ..oooooolaaemoooooo..
-                    .ollloomwhaeldoommmo.
-                    olwlooommaeeddooomlmo
-                    olloo.oommwddoo.oommo
-                    oloo...ommwddo...oomo
-                    ooo....oomwdoo....ooo
-                    ........omwdo........
-                    ........oowoo........
-                    .........ooo.........""" },
+                    ......ooooooooooo......
+                    ollllooomwhaeldooollllo
+                    olwwlloomwwaaldoollwwlo
+                    olwlo..omwwalddo..olwlo
+                    olloo..oomwlddoo..oollo
+                    ooo.....oomwdoo.....ooo
+                    .........ooooo.........""" },
             { "8c5c24 d49c40 f4d888 fffbe0 f0ece0 b0a48c ffffff", """
                     ooooooooo
                     omlhhhhho
@@ -120,15 +113,13 @@ final class GuideFrame {
                     mmmmmmmllmmmmmmmmmmmllmm
                     ddddddmmddddddddddddmmdd
                     oooooooooooooooooooooooo""", """
-                    ooooo...............ooooo
-                    ohhaaooooo.....oooooaahho
-                    .ohhhhaaaaoooooaaaahhhho.
-                    .oeaahhhaaolmloaahhhaaeo.
-                    ..oeeaahhholwlohhhaaeeo..
-                    ...oeeeaaaomlmoaaaeeeo...
-                    ....oooeeeoodooeeeooo....
-                    .......ooo.omo.ooo.......
-                    ............o............""" },
+                    oooo.................oooo
+                    ohhaoooooo.....ooooooahho
+                    ohhhhaaaaaoooooaaaaahhhho
+                    oeaahhhhaaolmloaahhhhaaeo
+                    .oeeaahhhhowlwohhhhaaeeo.
+                    ..ooeeeaaaomlmoaaaeeeoo..
+                    ....ooooooooooooooooo....""" },
             { "5c4028 a06c38 dca45c ffe0a8 8c94a0 4c525c d0d8e0", """
                     ..ooooo..
                     .omolomo.
@@ -142,15 +133,13 @@ final class GuideFrame {
                     haaaaaaaaaaaoaahaaaaahaa
                     aeeeeeeeeeeeoeeeeeeeeeee
                     oooooooooooooooooooooooo""", """
-                    .........ooomooo.........
-                    ......oooooomoooooo......
-                    ooooooomloommmoolmooooooo
-                    hhhhhhoomllooollmoohhhhhh
-                    aeaaaaommlohhholmmoaaaaea
-                    eeeeeeoomllooollmooeeeeee
-                    ooooooomloommmoolmooooooo
-                    ......oooooomoooooo......
-                    .........ooomooo.........""" }
+                    ........ooomooo........
+                    .oooooomlommmolmoooooo.
+                    hhhhhhomllooollmohhhhhh
+                    aeaaaaomlohhholmoaaaaea
+                    eeeeeeomllooollmoeeeeee
+                    .oooooomlommmolmoooooo.
+                    ........ooomooo........""" }
     };
 
     /** null: a game that has none. */
@@ -212,29 +201,27 @@ final class GuideFrame {
             c.drawRect(0, 0, is, deep * BIG, rail);
             c.restore();
         }
-        c.save();
-        c.translate(Math.round(w / 2 - crest.getWidth() * BIG / 2f), 0);
-        c.scale(BIG, BIG);
-        c.drawBitmap(crest, 0, 0, paint);
-        c.restore();
+        put(c, crest, BIG, Math.round(w / 2 - crest.getWidth() * BIG / 2f), -OVER * BIG);
         corners(c, w, h, BIG);
     }
     /** The flag on the way to a goal: how far the player is. */
     void flag(Canvas c, float k, float x, float y) {
-        c.save();
-        c.translate(x, y);
-        c.scale(k, k);
-        c.drawBitmap(flag, 0, 0, paint);
-        c.restore();
+        put(c, flag, k, x, y);
     }
+    private final RectF to = new RectF();
+    private void put(Canvas c, Bitmap b, float k, float x, float y) {
+        to.set(x, y, x + k * b.getWidth(), y + k * b.getHeight());
+        c.drawBitmap(b, null, to, paint);
+    }
+    /** How far the edge reaches into a page. */
+    int deep() { return deep * BIG; }
     /** At the corners of the note under the map. */
     void note(Canvas c, float w, float h) { corners(c, w, h, SMALL); }
     private void corners(Canvas c, float w, float h, int k) {
         for (int i = 0; i < 4; i++) {
             c.save();
             c.scale(i % 2 == 0 ? 1 : -1, i < 2 ? 1 : -1, w / 2, h / 2);
-            c.scale(k, k);
-            c.drawBitmap(corner, 0, 0, paint);
+            put(c, corner, k, 0, 0);
             c.restore();
         }
     }
