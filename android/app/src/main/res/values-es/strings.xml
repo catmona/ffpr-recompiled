@@ -287,7 +287,7 @@
     <string name="guide_last_here">Última oportunidad</string>
     <string name="guide_last">Última oportunidad</string>
     <string name="guide_save">Guarda antes.</string>
-    <string name="guide_save_slot">Guarda antes en otra ranura.</string>
+    <string name="guide_save_slot">Guarda en otra ranura.</string>
     <string name="guide_stuck">¿Y ahora?</string>
     <string name="guide_nudge">Ver una pista</string>
     <string name="guide_nudge_close">Cerrar la pista</string>
