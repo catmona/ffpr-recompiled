@@ -819,12 +819,12 @@ final class GuideView {
     /** What stands in the upper right corner of a tile. */
     private void corner(int tile, float r, float y, String dream) {
         int down = film.at(GuideFilm.DOWN), up = film.at(GuideFilm.UP), fresh = film.at(GuideFilm.NEW);
-        boolean news = fresh() > 0 && !hushed();
+        boolean news = fresh() > 0 && film.at(GuideFilm.NEW) != -1;
         if (tile == BEFORE && now.last) {
             if (down >= 7) pill(thousands.format(Math.max(1, now.lastLeft)), CORAL, r, y, down == 7 || up == 1 || film.at(GuideFilm.DONE) == 1 ? 36 : down == 8 ? 64 : 56);
         } else if (tile == BEHIND && news) {
             if (fresh != 0) pill(say(R.string.guide_new), GOLD, r, y, fresh == 1 ? 28 : fresh == 2 ? 64 : 56);
-        } else if (tile == BEFORE && now.lines.isEmpty() && (down == GuideFilm.END || down < 0) && (up < 2 || up >= 9) || tile == BEHIND && foes().isEmpty() && behind(false) - (hushed() ? fresh() : 0) <= 0)
+        } else if (tile == BEFORE && now.lines.isEmpty() && (down == GuideFilm.END || down < 0) && (up < 2 || up >= 9) || tile == BEHIND && foes().isEmpty() && behind(false) <= 0)
             art(GuideArt.CHECK, 4, r - GuideArt.width(GuideArt.CHECK) * sharp(4), y - 20);
         else if (tile == GOALS && level > COUNTS && all() > 0) bits(r - 13 * 16 + 4, y, 10, 16, 13, Math.min(earned() < all() ? 12 : 13, Math.round(13f * earned() / all())));
         else if (tile == STUCK && dream != null) art(dream.replace('W', 't'), 4, INSET + IN + 78, y - 32);
