@@ -164,6 +164,8 @@ final class GuideView {
     boolean ready() { return now.ready; }
     /** Whether the hint has been opened. */
     boolean told() { return told; }
+    /** Whether the page of the hint is open. */
+    boolean nudges() { return page == NUDGE; }
     boolean last() { return now.ready && now.last; }
     boolean strip() { return now.ready && (marks() || now.strip != null); }
     boolean marks() { return now.ready && (now.left > 0 && !now.spots.isEmpty() || now.hiddenLeft > 0 && !now.hiddenSpots.isEmpty()) && (marked || level == EVERYTHING && !unmarked); }

@@ -43,6 +43,8 @@ final class DeckView extends View {
     interface Listener {
         /** An order for the game: "encounters 0", "exp 2", "gil 0.5". */
         void onOrder(String order);
+        /** Whether the game listens to the player now. */
+        default boolean listens() { return true; }
         /** Whether the items are on view; also when the player has chosen what is told of the enemies. */
         void onWant(boolean items);
         /** Whether the map is what it shows. */
@@ -165,7 +167,10 @@ final class DeckView extends View {
         listener = l;
         thousands = NumberFormat.getIntegerInstance(c.getResources().getConfiguration().getLocales().get(0));
         prefs = c.getSharedPreferences(Launcher.PREFS, Context.MODE_PRIVATE);
-        feel = new Feel(this, prefs, o -> listener.onOrder(o));
+        feel = new Feel(this, prefs, new Feel.Game() {
+            @Override public void order(String o) { listener.onOrder(o); }
+            @Override public boolean listens() { return listener.listens(); }
+        });
         foesLife = prefs.getBoolean(PREF_FOES, true);
         tells = foesLife && prefs.getBoolean(PREF_BESTIARY, false);
         bestiary = new FoeSheet(this);
@@ -338,7 +343,9 @@ final class DeckView extends View {
     boolean guideFailed() { return guideFailed; }
     void showGuide(Guide.Screen s) {
         if (guideFailed) return;
-        if (now.playing()) feel.on(Feel.between(heard, s));
+        if (heard == null || heard.load != s.load || !s.ready) feel.forget();
+        Feel.Event by = now.playing() ? Feel.between(heard, s) : null;
+        if (by != null) feel.when(by, listens -> { if (listens) feel.on(by); });
         heard = s;
         if (s.reaches != reaches) {
             if (reaches >= 0 && now.playing() && !s.reached.isEmpty() && !reachedOff) {
@@ -1060,8 +1067,8 @@ final class DeckView extends View {
             Button b = buttons.get(i);
             if (b.at.contains(tx, ty)) { order(b.what + " " + b.choice); return; }
         }
-        boolean sealed = !guide.told();
-        if (guide.tap(tx, ty)) { feel.on(sealed && guide.told() ? Feel.Event.HINT : Feel.Event.KEY); invalidate(); return; }
+        boolean sealed = !guide.told(), nudge = guide.nudges();
+        if (guide.tap(tx, ty)) { feel.on(sealed && guide.told() ? Feel.Event.HINT : nudge && !guide.nudges() ? Feel.Event.CLOSE : Feel.Event.KEY); invalidate(); return; }
         if (tab == GUIDE || !now.playing() || !body.contains(tx, ty)) return;
         if (tab == MAP && !here.towns.isEmpty()) {       // a place of the world: its name; anywhere else, closer or farther
             DeckState.Town best = null;

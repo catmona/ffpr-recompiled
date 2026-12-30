@@ -298,6 +298,7 @@ JNIEXPORT void JNICALL Java_org_ffpr_android_GameActivity_nativeTap(JNIEnv *env,
 void w64_deck_want(int want);
 void w64_deck_do(const char *what);
 void w64_sound_ask(const char *order);
+int w64_sound_listens(void);
 size_t w64_deck_json(int which, unsigned *seq, char *to, size_t cap);
 int w64_deck_picture(int id, int w, int h, uint16_t *to, size_t stride);
 void w64_guide_want(int want);
@@ -317,6 +318,7 @@ JNIEXPORT void JNICALL Java_org_ffpr_android_Deck_nativeDo(JNIEnv *env, jclass c
     const char *s = (*env)->GetStringUTFChars(env, order, NULL);
     if (s) { if (!strncmp(s, "sound ", 6)) w64_sound_ask(s + 6); else w64_deck_do(s); (*env)->ReleaseStringUTFChars(env, order, s); }
 }
+JNIEXPORT jboolean JNICALL Java_org_ffpr_android_Deck_nativeListens(JNIEnv *env, jclass cls) { (void)env; (void)cls; return (jboolean)w64_sound_listens(); }
 JNIEXPORT jbyteArray JNICALL Java_org_ffpr_android_Deck_nativeRead(JNIEnv *env, jclass cls, jint which, jboolean again)
 {
     static unsigned seq[3]; static char b[160 << 10];       /* (one reader at a time) */

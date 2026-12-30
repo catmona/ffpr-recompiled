@@ -9,6 +9,9 @@ import android.util.Log;
 import android.view.HapticFeedbackConstants;
 import android.view.View;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * What the second screen lets the player hear and feel. The sounds are those of the running game, played by the game itself (runtime/src/sound.c): the app has none.
  * The vibration is Android's own and follows its setting for touch. What the finger does ticks and clicks; of what happens by itself only a goal, a whole place and
@@ -19,10 +22,10 @@ final class Feel {
     static final int OFF = 0, VIBRATION = 1, BOTH = 2;
 
     enum Event {
-        TAB("choice", TICK), TILE("choice", TICK), KEY("choice", CLICK), NOT("beep", DOUBLE), HINT("open", HEAVY),
-        CHEST(null, NOTHING), PLACE("found late", CLICK), GOAL("save late", CLICK), WARNING("alert late", DOUBLE), CLEARED(null, NOTHING);
+        TAB("choice", TICK), TILE("choice", TICK), KEY("choice", CLICK), NOT("beep", DOUBLE), HINT("open", HEAVY), CLOSE("close", TICK),
+        CHEST(null, NOTHING), PLACE("found", CLICK), GOAL("save", HEAVY), WARNING("alert", DOUBLE), CLEARED(null, NOTHING);
 
-        /** The name of the sound in sound.c; "late": it waits until the game listens to the player. */
+        /** The name of the sound in sound.c. */
         final String sound;
         final int touch;
         Event(String sound, int touch) { this.sound = sound; this.touch = touch; }
@@ -31,7 +34,16 @@ final class Feel {
     /** One touch does one thing, also where it changes the page and the tab; so many thousandths of a second. */
     private static final int ONE = 50;
 
-    interface Game { void order(String order); }
+    interface Game {
+        void order(String order);
+        /** Whether it listens to the player now; it looks only while it is asked, so the first answer is no. */
+        boolean listens();
+    }
+    interface Start { void go(boolean listens); }
+    private static final class Later { Start start; long until; }
+    private static final int LONGEST = 15_000, LOOK = 50, APART = 250;
+    private final List<Later> waits = new ArrayList<>();
+    private final Runnable look = this::look;
 
     final int level;
     private final Game game;
@@ -58,7 +70,35 @@ final class Feel {
         if (e.touch != NOTHING) view.performHapticFeedback(constant(e.touch));
         if (level == BOTH && e.sound != null) game.order("sound " + e.sound);
     }
-    private static boolean byFinger(Event e) { return e.ordinal() <= Event.HINT.ordinal(); }
+    private static boolean byFinger(Event e) { return e.ordinal() <= Event.CLOSE.ordinal(); }
+
+    /**
+     * For what happens by itself, so that its movement and its sound begin together: start is called, on this thread, as soon as the game listens to the
+     * player, one at a time, and then calls on(e) where the sound belongs. After LONGEST it is called with false: the movement comes, and is quiet.
+     * What makes no sound does not wait: it is called at once.
+     */
+    void when(Event e, Start start) {
+        if (level != BOTH || e.sound == null) { start.go(true); return; }
+        Later l = new Later();
+        l.start = start;
+        l.until = SystemClock.uptimeMillis() + LONGEST;
+        waits.add(l);
+        if (waits.size() == 1) look();
+    }
+    /** Another save, or the title: what waited is not so any more, and is not called. */
+    void forget() {
+        waits.clear();
+        view.removeCallbacks(look);
+    }
+    private void look() {
+        if (waits.isEmpty()) return;
+        boolean listens = game.listens();
+        long now = SystemClock.uptimeMillis();
+        boolean goes = listens || now >= waits.get(0).until;
+        Later first = goes ? waits.remove(0) : null;
+        if (!waits.isEmpty()) view.postDelayed(look, goes ? APART : LOOK);
+        if (goes) first.start.go(listens);
+    }
 
     private static int constant(int touch) {
         switch (touch) {
