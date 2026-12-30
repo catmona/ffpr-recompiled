@@ -180,6 +180,16 @@ final class DeckView extends View {
             @Override public void onOpen() { order("tab " + GUIDE); }
             @Override public void onChoice() { prefs.edit().putInt(PREF_LEVEL, guide.level).putBoolean(PREF_NOTICE, guide.notice).putBoolean(PREF_LARGE, guide.large).apply(); }
             @Override public void redraw() { postInvalidateOnAnimation(); }
+            @Override public void onWait(Runnable go) {
+                Feel.Event by = happened;
+                if (by == null) { go.run(); return; }
+                feel.when(by, listens -> { due = listens ? by : null; go.run(); });
+            }
+            @Override public void onFelt() {
+                Feel.Event by = due;
+                due = null;
+                feel.on(by);
+            }
         });
         guide.level = prefs.getInt(PREF_LEVEL, GuideView.HINTS);
         guide.notice = prefs.getBoolean(PREF_NOTICE, true);
@@ -343,8 +353,8 @@ final class DeckView extends View {
         if (guideFailed) return;
         if (heard == null || heard.load != s.load || !s.ready) feel.forget();
         Feel.Event by = now.playing() ? Feel.between(heard, s) : null;
-        if (by != null) feel.when(by, listens -> { if (listens) feel.on(by); });
         heard = s;
+        happened = by;
         if (s.reaches != reaches) {
             if (reaches >= 0 && now.playing() && !s.reached.isEmpty() && !reachedOff) {
                 reached = s.reached.get(0);
@@ -353,13 +363,20 @@ final class DeckView extends View {
             }
             reaches = s.reaches;
         }
-        if (leaving) words = s; else hear(s, spoke && now.playing());
+        boolean moves = false;
+        if (leaving) words = s; else moves = hear(s, spoke && now.playing());
+        happened = null;
+        if (by != null && !moves) feel.when(by, listens -> { if (listens) feel.on(by); });
     }
-    private void hear(Guide.Screen s, boolean seen) {
+    /** What happened by itself while the guide is told of it, and what is to be heard and felt with the movement that is on. */
+    private Feel.Event happened, due;
+    /** Whether its page moves, and calls onFelt. */
+    private boolean hear(Guide.Screen s, boolean seen) {
         words = null;
-        guide.show(s, seen);
+        boolean moves = guide.show(s, seen);
         if (tab == GUIDE && !s.ready) tab = MAP;
         invalidate();
+        return moves;
     }
     /** How the guide draws each place, by the number of its area. */
     void guideLooks(Map<Integer, Integer> byArea) { guide.looks(byArea); }
@@ -1033,7 +1050,8 @@ final class DeckView extends View {
             if (b.at.contains(tx, ty)) { order(b.what + " " + b.choice); return; }
         }
         boolean sealed = !guide.told(), nudge = guide.nudges();
-        if (guide.tap(tx, ty)) { feel.on(sealed && guide.told() ? Feel.Event.HINT : nudge && !guide.nudges() ? Feel.Event.CLOSE : Feel.Event.KEY); invalidate(); return; }
+        int tile = guide.tile();
+        if (guide.tap(tx, ty)) { feel.on(sealed && guide.told() ? Feel.Event.HINT : tile != guide.tile() ? Feel.Event.TILE : nudge && !guide.nudges() ? Feel.Event.CLOSE : Feel.Event.KEY); invalidate(); return; }
         if (tab == GUIDE || !now.playing() || !body.contains(tx, ty)) return;
         if (tab == MAP && !here.towns.isEmpty()) {       // a place of the world: its name; anywhere else, closer or farther
             DeckState.Town best = null;

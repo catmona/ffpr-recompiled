@@ -5,6 +5,7 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -12,6 +13,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.IntPredicate;
 
 /**
  * What the guide says at one moment: from what the game says (runtime/src/guide.c) and our own data (assets/guide/ff&lt;n&gt;.json).
@@ -103,6 +105,8 @@ final class Guide {
         /** Places visited, in the order of the story. */
         final List<Place> back = new ArrayList<>();
         final List<Goal> goals = new ArrayList<>();
+        /** Who was never beaten, and the fewest places visited that have them all; null: the data does not know, or only counts are wanted. */
+        GuideLive.Answer live;
         /** Those that the player has just reached by playing, in words; reaches: another number each time that there are some. */
         List<String> reached = Collections.emptyList();
         int reaches;
@@ -186,9 +190,15 @@ final class Guide {
     private int map, area;
     private final Set<String> open = new java.util.LinkedHashSet<>();
 
+    private final GuideLive living;
+    private GuideLive.Answer answer;
+    /** For what that answer was given. */
+    private List<Object> askedFor;
+
     Guide(String data, String language) throws JSONException {
         JSONObject o = new JSONObject(data);
         game = o.getInt("game");
+        living = new GuideLive(o.optJSONArray("live"));
         say = o.getJSONObject("say").getJSONObject(o.getJSONObject("say").has(language) ? language : "en");
         locale = new Locale(language);
         JSONArray a = rows(o, "cards");
@@ -614,6 +624,7 @@ final class Guide {
             if (level > COUNTS && !g.earned) for (String name : g.names) if (shown.way == null) shown.way = way(name);
             s.goals.add(shown);
         }
+        if (level > COUNTS && living.knows()) s.live = live(s);
         if (s.last) s.lastOf = lastOf(last, s);
         if (s.last) s.strip = say.getString("last").replace("{list}", s.lastOf);
         else if (s.left > 0 && s.hiddenLeft > 0) s.strip = kind(CHEST, s.left) + ", " + count(say.getJSONArray("hidden_too"), s.hiddenLeft);
@@ -622,6 +633,16 @@ final class Guide {
         return s;
     }
 
+    private GuideLive.Answer live(Screen s) {
+        Set<Integer> areas = new HashSet<>();
+        for (Place p : s.back) areas.add(p.area);
+        List<Object> now = Arrays.asList(beaten, areas, Arrays.hashCode(story), s.level);
+        if (now.equals(askedFor)) return answer;
+        IntPredicate on = f -> taken(opened, story, f);
+        answer = living.ask(beaten, living.been(beaten, areas, on), on, s.level == EVERYTHING);
+        askedFor = now;
+        return answer;
+    }
     private Hint way(String goal) {
         Hint last = null;
         List<Nudge> all = known.get(goal);

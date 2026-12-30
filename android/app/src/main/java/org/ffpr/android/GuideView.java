@@ -133,7 +133,7 @@ final class GuideView {
     /** seen: it is before the player's eyes at this moment. Only then what was found there moves; anywhere else it is simply so. Returns whether onFelt is called for it. */
     boolean show(Guide.Screen g, boolean seen) {
         if (next != null && moves.marking() && g.ready && g.load == next.load && g.area == next.area) { next = g; return false; }      // (one more thing while the first ones move)
-        int what = seen && paged ? film(now, g) : GuideFilm.NONE;
+        int what = seen && paged ? moving(now, g) : GuideFilm.NONE;
         if (what == GuideFilm.NONE && film.on() && g.ready && g.load == now.load) { take(g); return false; }                            // (nothing that moves: what is on goes on)
         finish();
         if (seen && !paged && moves.begin(now, g)) {
@@ -161,6 +161,16 @@ final class GuideView {
             listener.redraw();
         });
         return true;
+    }
+    /** What moves between these two. If that cannot be told, nothing of the page moves from here on; what the guide says is there all the same. */
+    private int moving(Guide.Screen a, Guide.Screen b) {
+        try { return film(a, b); } catch (RuntimeException e) { off(e); return GuideFilm.NONE; }
+    }
+    private void off(RuntimeException e) {
+        Log.w(Deck.TAG, "the movements of the guide's page are off, they cannot be drawn: " + e);
+        film.off();
+        was = null;
+        changed++;
     }
     /** The warnings that went because all of them was had. */
     private static List<Guide.Line> done(Guide.Screen a, Guide.Screen b) {
@@ -236,9 +246,11 @@ final class GuideView {
     private int alive() { return !paged || !now.ready ? 0 : page == STUCK && asked == NOTHING ? GuideFilm.BREATH : page == BEFORE && now.last ? GuideFilm.FLAME : 0; }
     /** In how many thousandths of a second it is to be drawn again although nothing happens; 0: not at all. */
     int wakes() { return alive() == 0 || film.on() || !film.may() ? 0 : alive() - (int) ((Motion.now() - still) % alive()); }
-    /** Whether the place was told, and whether the owl is awake. */
-    boolean told() { return asked == ANSWER; }
-    boolean nudges() { return asked != NOTHING; }
+    /** Whether an answer was told, and whether the owl is awake. */
+    boolean told() { return page == HOW ? how : asked == ANSWER; }
+    boolean nudges() { return page == HOW || asked != NOTHING; }
+    /** The tile whose page is open. */
+    int tile() { return TILE[page]; }
 
     /** What moves is where it belongs. */
     void finish() {
@@ -256,10 +268,7 @@ final class GuideView {
     /** What moves cannot be drawn: it is where it belongs from here on. false: nothing moves, and the fault is not of a movement. */
     boolean still(RuntimeException e) {
         if (film.on()) {
-            Log.w(Deck.TAG, "the movements of the guide's page are off, they cannot be drawn: " + e);
-            film.off();
-            was = null;
-            changed++;
+            off(e);
             return true;
         }
         if (!moves.moving()) return false;
@@ -285,7 +294,7 @@ final class GuideView {
         boolean place = g.area != area || g.load != now.load;
         if (g.left + g.hiddenLeft == 0 || place) marked = unmarked = where = false;
         if (place) { finished.clear(); order.clear(); }
-        if (paged && page == BEFORE && g.load == now.load) finished.addAll(done(now, g));
+        if (paged && page == BEFORE && g.load == now.load) try { finished.addAll(done(now, g)); } catch (RuntimeException e) { if (film.may()) off(e); }
         if (g.load != now.load) known.clear();
         if (g.hint == null || now.hint == null || !g.hint.answer.equals(now.hint.answer)) {
             if (asked != NOTHING && film.on() && was == null) film.end();
@@ -310,10 +319,6 @@ final class GuideView {
     /** How each place is drawn (GuideArt.place), by its area. */
     void looks(Map<Integer, Integer> byArea) { looks = byArea; changed++; }
     boolean ready() { return now.ready; }
-    /** Whether the hint has been opened. */
-    boolean told() { return told; }
-    /** Whether the page of the hint is open. */
-    boolean nudges() { return page == NUDGE; }
     boolean last() { return now.ready && now.last; }
     /** Whether the page about it is open: its window stands out. */
     boolean loud() { return page == BEFORE && (last() && film.at(GuideFilm.DOWN) >= 0 || film.at(GuideFilm.UP) < 2); }
