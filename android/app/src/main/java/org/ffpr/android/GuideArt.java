@@ -11,11 +11,15 @@ import java.util.Map;
 
 /** The little drawings of the second screen, one letter for each square. All of them are our own. */
 final class GuideArt {
-    private static final String INKS = "nkmdAusSgWRGLqBbwtM";
-    /** The one blue that is not the window's: that of water and of the enemies of the sea. */
-    private static final int BLUE = INKS.indexOf('u');
+    private static final String INKS = "nkmdAusSgWRGLqBbwtMrvlecCDiIhHpPyYfzaZoOTUEF";
+    /** The blues that are not the window's: those of a crystal, those of painted wood, and that of water and of the enemies of the sea. */
+    static final String CRYSTAL = "cCD";
+    private static final String BLUES = "uaZ" + CRYSTAL;
     private static final int[] COLORS = { 0x0a0e44, 0x060930, 0x26357e, 0x4a5fbc, 0x6fdc7e, 0x70acff, 0x7489d8, 0xaebbec, 0xb9812c,
-            0xdce3fa, 0xff6860, 0xffd66e, 0xfff0be, 0xc9862f, 0xa5622e, 0x6e3b1c, 0xffffff, 0x8296d6, 0x2e3f9a };
+            0xdce3fa, 0xff6860, 0xffd66e, 0xfff0be, 0xc9862f, 0xa5622e, 0x6e3b1c, 0xffffff, 0x8296d6, 0x2e3f9a,
+            0xd8486c, 0x8e2a4c, 0x5cb06a, 0x2c6a4c, 0xb8f4fc, 0x48c0e0, 0x2478ac, 0x9a9cac, 0x5e6074, 0x86443a,
+            0x5a2c34, 0xf0e2d6, 0xcbb3ae, 0xa8688a, 0x74466a, 0xf6bccd, 0xffe08a, 0x3f8fe0, 0x2a62ac, 0x5c8038,
+            0x3e5a28, 0x568f86, 0x34625c, 0xc6d8cc, 0x86a096 };
 
     static final String CHEST = """
             ..nnnnnnnnnnnn..
@@ -1079,7 +1083,7 @@ final class GuideArt {
     /** How a place is drawn on the way back, by the number in the data. */
     private static final String[] PLACES = { PLAIN, TOWN, CASTLE, CAVE, TOWER, FALLS, SHRINE, SHIP, FOREST, ELVEN, KEEP };
 
-    private static final String DISC = """
+    static final String DISC = """
             .....GGGGGGG.....
             ...GGLLLLLGGGG...
             ..GLLGGGGGGGGGq..
@@ -1097,7 +1101,7 @@ final class GuideArt {
             ..GGGGGGGGGGGqq..
             ...qGGGGGGGqqq...
             .....qqqqqqq.....""";
-    private static final String SMALL_DISC = """
+    static final String SMALL_DISC = """
             ....GGGGG....
             ..GGLLLLGGG..
             .GLLGGGGGGGq.
@@ -1111,7 +1115,6 @@ final class GuideArt {
             .GGGGGGGGGqq.
             ..qGGGGGqqq..
             ....qqqqq....""";
-    private static final String BLANK = swap(DISC, "GLq", "dsM"), SMALL_BLANK = swap(SMALL_DISC, "GLq", "dsM");
     /** What stands on a medal. */
     private static final String[][] MEDALS = {
             { "coin", "..XXXX./.X....X/X....../X....../X..XXXX/X.....X/.X....X/..XXXX." },
@@ -1144,7 +1147,7 @@ final class GuideArt {
     static String pair(String a, String b) {
         return pairs.computeIfAbsent(a + '|' + b, k -> over(a, b, 11, 8));
     }
-    private static String over(String a, String b, int right, int down) {
+    static String over(String a, String b, int right, int down) {
         int w = Math.max(width(a), right + width(b)), h = Math.max(height(a), down + height(b));
         StringBuilder to = new StringBuilder();
         for (int y = 0; y < h; y++) {
@@ -1159,15 +1162,15 @@ final class GuideArt {
     static char ink(String art, int x, int y) { return x < 0 || y < 0 || x >= width(art) || y >= height(art) ? '.' : art.charAt(y * (width(art) + 1) + x); }
 
     /** A medal with a sign, or with the number of a part of the story ("7"), or "?" for what must not be told; not earned: without its gold. */
-    static String medal(String sign, boolean earned) { return medal(sign, earned, false); }
-    /** small: one of many side by side. */
-    static String medal(String sign, boolean earned, boolean small) {
-        return pairs.computeIfAbsent((small ? "s" : "") + (earned ? "M" : "H") + sign, k -> {
+    static String medal(String sign, boolean earned) { return medal(DISC, sign, earned); }
+    /** disc: the coin itself. */
+    static String medal(String disc, String sign, boolean earned) {
+        return pairs.computeIfAbsent((earned ? "M" : "H") + sign + disc, k -> {
             String on = null;
             if (sign.equals("?")) on = NOBODY_KNOWS.replace('/', '\n');
             for (String[] s : MEDALS) if (s[0].equals(sign)) on = s[1].replace('/', '\n');
             if (on == null) for (char c : sign.toCharArray()) { String d = DIGITS[c - '0'].replace('/', '\n'); on = on == null ? d : beside(on, d); }
-            return outline(stamp(earned ? small ? SMALL_DISC : DISC : small ? SMALL_BLANK : BLANK, on, earned ? 'b' : 'S'));
+            return outline(stamp(earned ? disc : swap(disc, "GLq", "dsM"), on, earned ? 'b' : 'S'));
         });
     }
     /** What stands on the medal of a goal, by the name that the games give it. */
@@ -1248,8 +1251,9 @@ final class GuideArt {
         int w = width(art), h = height(art);
         int[] px = new int[w * h];
         for (int i = 0; i < px.length; i++) {
-            int ink = INKS.indexOf(art.charAt(i / w * (w + 1) + i % w));
-            px[i] = ink < 0 ? Color.TRANSPARENT : 0xff000000 | (ink == BLUE ? COLORS[ink] : DeckView.own(COLORS[ink]));
+            char of = art.charAt(i / w * (w + 1) + i % w);
+            int ink = INKS.indexOf(of);
+            px[i] = ink < 0 ? Color.TRANSPARENT : 0xff000000 | (BLUES.indexOf(of) >= 0 ? COLORS[ink] : DeckView.own(COLORS[ink]));
         }
         return Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888);
     }
