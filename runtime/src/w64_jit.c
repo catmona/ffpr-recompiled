@@ -8,6 +8,7 @@
 #define _GNU_SOURCE
 #include "w64.h"
 #include "eh64.h"
+#include "walk.h"
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
@@ -238,6 +239,13 @@ static void on_sigbus(int sig, siginfo_t *si, void *ucv)
  * translated while it starts, so that it seldom has to wait for one. W64_AHEAD=0 turns it off. */
 __attribute__((weak)) void *w64_read_asset(const char *name, size_t *size) { (void)name; (void)size; return NULL; }
 static void ahead_done(uint32_t count, uint32_t ms) { w64_log("[jit] %u functions translated ahead in %u ms", count, ms); }
+/* The lists are named after the game as it comes: with walk.c on, its own bytes are put back while the name is asked for. */
+static void list_id(char id[17])
+{
+    if (!w64_walk_swap()) return;
+    w64_jit_open_cache(NULL, id);
+    w64_walk_swap();
+}
 static void translate_ahead(const char *id)
 {
     const char *e = getenv("W64_AHEAD");
@@ -273,13 +281,14 @@ int w64_jit_setup(const char *userdir)
             return -1;
         }
     }
-    char id[17];
+    char id[17], list[17] = "";
+    list_id(list);
     w64_jit_open_cache(cdir, id);
     uint64_t comp = 0, cached = 0;
     w64_jit_stats(&comp, &cached);
     w64_log("[jit] ready: %d images, build %s, %llu functions from %s", g_nmods, id, (unsigned long long)cached, cdir);
     g_jit_ready = 1;
-    translate_ahead(id);
+    translate_ahead(*list ? list : id);
     return 0;
 }
 

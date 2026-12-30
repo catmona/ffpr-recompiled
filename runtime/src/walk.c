@@ -295,6 +295,27 @@ int w64_walk_option(void)
 
 static int valid_option(int option) { return option == 60 || option == 80 || option == 120; }
 
+/* What was changed, and the bytes that are not in the image now: the game's own, or after w64_walk_swap the new ones. */
+static struct { uint8_t *at; uint8_t len, held[W64_WALK_SITE_MAX]; } g_changed[32];
+static int g_nchanged;
+static void change(uint8_t *at, const uint8_t *put, int len)
+{
+    if (g_nchanged < 32) { g_changed[g_nchanged].at = at; g_changed[g_nchanged].len = (uint8_t)len; memcpy(g_changed[g_nchanged].held, at, (size_t)len); }
+    g_nchanged++;
+    memcpy(at, put, (size_t)len);
+}
+
+int w64_walk_swap(void)
+{
+    if (g_nchanged > 32) return 0;
+    for (int i = 0; i < g_nchanged; i++) for (int k = 0; k < g_changed[i].len; k++) {
+        uint8_t b = g_changed[i].at[k];
+        g_changed[i].at[k] = g_changed[i].held[k];
+        g_changed[i].held[k] = b;
+    }
+    return g_nchanged;
+}
+
 /* State of one startup, so that w64_walk_apply logs one line at most even though it is called per module. */
 static struct {
     int started;
@@ -320,7 +341,8 @@ static int table_matches(const w64_walk_table_t *tab, uint32_t time_date_stamp, 
  * it, the people, boats, floors. The stop at half a tile (II and IV have it; III, V and VI do not) stays as it is: with whole
  * frames it costs nothing, and the code that waits for it still finds it. That is why fast-forward has nothing to heed here.
  * The drawn position is not rounded to whole points, and the image of the field is three times as fine.
- * V and VI make that image a second time when a scene has changed how much of the map is seen (SCALE).
+ * V and VI make that image again when a scene changes how much of the map is seen: x3 at any scale, or a touch, a narrow screen
+ * and the picture of a saved game would not fit; the image of the bird's view, made there too, stays as it is (SCALE).
  * 60 and 120 change how fast the party goes on foot, runs and sails. V and VI go half as fast again with the ability or the item
  * for it: a third here, or a tile would not come out in whole frames.
  */
@@ -333,6 +355,7 @@ typedef struct {
 } w64_walk_change_t;
 enum { ALL, OTHER };
 #define NOP3 0x0F, 0x1F, 0x00
+#define NOP6 0x66, 0x0F, 0x1F, 0x44, 0x00, 0x00
 #define NOP9 0x66, 0x0F, 0x1F, 0x84, 0x00, 0x00, 0x00, 0x00, 0x00
 #define TO 0, 0, 0, 0
 static const uint8_t NOTHING[] = { 0x0F, 0x1F, 0x44, 0x00, 0x00 }, SKIP_NOT[] = { 0x66, 0x90 }, REL[] = { TO, TO };
@@ -355,12 +378,12 @@ static const uint8_t PICTURE_6[] = { 0x89, 0xC1, 0xB8, 6, 0, 0, 0, 0x83, 0xF9, 0
 static const uint8_t IMAGE[] = { 0xF3, 0x44, 0x0F, 0x2C, 0xC6, 0xF3, 0x0F, 0x2C, 0xD7, 0x41, 0x81, 0xF8, 180, 0, 0, 0, 0x75, 0x07, 0x47, 0x8D, 0x04, 0x40,
     0x8D, 0x14, 0x52, 0x48, 0x8D, 0x4C, 0x24, 0x30, 0x48, 0xC7, 0x44, 0x24, 0x28, 0, 0, 0, 0, 0x48, 0xC7, 0x44, 0x24, 0x20, 0x18, 0, 0, 0,
     0x41, 0xB9, 0x08, 0, 0, 0, 0x90 };
-/* V and VI: the kind of image comes from a field. Behind the size, x3 if the height is 180: */
-#define FINER 0x41, 0x81, 0xF8, 180, 0, 0, 0, 0x75, 0x07, 0x47, 0x8D, 0x04, 0x40, 0x8D, 0x14, 0x52, 0x8B, 0x48, 0x04, 0x44, 0x8B, 0x08, 0x33, 0xC0, \
+/* V and VI: the depth and the format come from fields. Behind the size and a comparison, x3 if that was equal: */
+#define FINER 0x75, 0x07, 0x47, 0x8D, 0x04, 0x40, 0x8D, 0x14, 0x52, 0x8B, 0x48, 0x04, 0x44, 0x8B, 0x08, 0x33, 0xC0, \
     0x48, 0x89, 0x44, 0x24, 0x28, 0x89, 0x4C, 0x24, 0x20, 0x48, 0x8D, 0x4C, 0x24, 0x30, 0x89, 0x44, 0x24, 0x60
-static const uint8_t IMAGE_5[] = { 0xF3, 0x44, 0x0F, 0x2C, 0xC6, 0xF3, 0x0F, 0x2C, 0xD7, FINER, 0x66, 0x90 };
-static const uint8_t SCALE_5[] = { 0x44, 0x8B, 0xC6, 0x41, 0x8B, 0xD7, FINER, 0x66, 0x90 };
-static const uint8_t SCALE_6[] = { 0x45, 0x8B, 0xC6, 0x8B, 0xD5, FINER, 0x66, 0x90 };
+static const uint8_t IMAGE_5[] = { 0xF3, 0x44, 0x0F, 0x2C, 0xC6, 0xF3, 0x0F, 0x2C, 0xD7, 0x41, 0x81, 0xF8, 180, 0, 0, 0, FINER, 0x66, 0x90 };
+static const uint8_t SCALE_5[] = { 0x44, 0x8B, 0xC6, 0x41, 0x8B, 0xD7, 0x83, 0xFF, 0x01, FINER, NOP6 };   /* cmp edi, 1: the field */
+static const uint8_t SCALE_6[] = { 0x45, 0x8B, 0xC6, 0x8B, 0xD5, 0x83, 0xFB, 0x01, FINER, NOP6 };          /* cmp ebx, 1 */
 #define BLURRED 0x0F, 0x28, 0xC6, 0xF3, 0x0F, 0x58, 0xF0, 0xF3, 0x0F, 0x58, 0xF0, 0x48, 0x89, 0x5C, 0x24, 0x50, 0x0F, 0x57, 0xFF, 0x48, 0x89, 0x6C, 0x24, 0x58
 static const uint8_t BLUR[] = { BLURRED, NOP9, NOP9, 0x0F, 0x1F, 0x40, 0x00 };
 static const uint8_t BLUR_6[] = { BLURRED, 0xEB, 20, ROUND, 0xE9, TO, NOP3 };
@@ -478,8 +501,10 @@ static int apply_later(uint8_t *img, size_t size, uint32_t time_date_stamp, uint
         for (int i = 0; i < g_later[g].n; i++) {
             const w64_walk_change_t *c = &all[i];
             if (c->other && option == 80) continue;
-            memcpy(img + c->rva, c->put + (c->other && option == 120 ? c->len : 0), c->len);
-            for (int k = 0; k < 2; k++) if (c->link[k].to) { uint32_t way = c->link[k].to - (c->rva + c->link[k].at + 4); memcpy(img + c->rva + c->link[k].at, &way, 4); }
+            uint8_t put[W64_WALK_SITE_MAX];
+            memcpy(put, c->put + (c->other && option == 120 ? c->len : 0), c->len);
+            for (int k = 0; k < 2; k++) if (c->link[k].to) { uint32_t way = c->link[k].to - (c->rva + c->link[k].at + 4); memcpy(put + c->link[k].at, &way, 4); }
+            change(img + c->rva, put, c->len);
             changed++;
         }
         w64_log("[walk] option %d: %d sites changed in game %d", option, changed, (int)g + 2);
@@ -575,7 +600,7 @@ int w64_walk_apply_table(const w64_walk_table_t *tab, uint8_t *img, size_t size,
         const w64_walk_site_t *s = &m->sites[i];
         const uint8_t *want = option == 60 ? s->opt60 : option == 80 ? s->opt80 : s->opt120;
         if (memcmp(img + s->rva, want, s->len) != 0) changed++;
-        memcpy(img + s->rva, want, s->len);
+        change(img + s->rva, want, s->len);
     }
     w64_log("[walk] option %d: %d sites changed in %s", option, changed, name);
     return 0;
