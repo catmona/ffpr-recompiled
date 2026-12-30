@@ -369,13 +369,13 @@ final class GuideScene {
         if (dream != null) put(dream, 20, up + 29, "W", new int[] { 0xaebbec });
         return done();
     }
-    static Bitmap shelves(int wide, int high) { return once("shelves " + wide + ' ' + high, () -> new GuideScene(wide, high).shelves()); }
-    /** The wall behind them, in the light of a lantern at the right. */
-    private Bitmap shelves() {
+    static Bitmap shelves(int wide, int high, boolean lantern) { return once("shelves " + wide + ' ' + high + lantern, () -> new GuideScene(wide, high).shelves(lantern)); }
+    /** The wall behind them, in the light of a lantern at the right when there is room for one. */
+    private Bitmap shelves(boolean lantern) {
         for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
             if (y < 5 && (5 - y) / 5.0 > dith(x, y)) continue;
             boolean joint = y % 7 == 6 || (x + (y / 7 & 1) * 8) % 16 == 0;
-            double l = 1 - Math.hypot((x - w + 18) * 0.62, y - 29) / 25;
+            double l = lantern ? 1 - Math.hypot((x - w + 18) * 0.62, y - 29) / 25 : -1;
             dot(x, y, l > dith(x, y) ? joint ? 0x3d3560 : l > 0.55 ? 0x6a4a5c : 0x3a3a78 : joint ? 0x0f1654 : y % 7 == 0 ? 0x18236e : 0x141d5f);
         }
         return done();

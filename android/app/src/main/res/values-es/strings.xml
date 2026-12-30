@@ -292,6 +292,7 @@
     <string name="guide_stuck">¿Y ahora?</string>
     <string name="guide_nudge">Ver una pista</string>
     <string name="guide_nudge_close">Cerrar la pista</string>
+    <string name="guide_answer_close">Cerrar la respuesta</string>
     <string name="guide_unseen">Lugares aún sin visitar</string>
     <string name="guide_anywhere">En cualquier parte</string>
     <string name="guide_tell">Ver la respuesta</string>
@@ -379,6 +380,9 @@
     <string name="guide_split">%1$s atrás y %2$s aquí mismo.</string>
     <string name="guide_so_far_done">Todo lo que ya se abre está abierto.</string>
     <string name="guide_way">Cómo llegar, lo decides tú.</string>
+    <string name="guide_in_all">Quedan %s en total.</string>
+    <string name="guide_in_all_here">Quedan %1$s en total, %2$s aquí mismo.</string>
+    <string name="guide_red">En rojo, la última oportunidad.</string>
     <string name="guide_they_stay">Seguirán en su sitio.</string>
     <string name="guide_stairs">Busca las escaleras.</string>
     <string name="guide_stairs_town">Busca también por allí.</string>
@@ -503,8 +507,8 @@
         <item quantity="one">Está aquí mismo.</item>
         <item quantity="other">Están aquí mismo.</item>
     </plurals>
-    <plurals name="guide_here_more">
-        <item quantity="one">Y %d más aquí mismo.</item>
-        <item quantity="other">Y %d más aquí mismo.</item>
+    <plurals name="guide_places_below">
+        <item quantity="one">%d lugar más abajo</item>
+        <item quantity="other">%d lugares más abajo</item>
     </plurals>
 </resources>
