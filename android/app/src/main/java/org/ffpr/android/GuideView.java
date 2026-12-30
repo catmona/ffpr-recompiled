@@ -411,6 +411,7 @@ final class GuideView {
     void drag(float dy) { scroll = Math.max(0, Math.min(most, scroll + dy / s)); changed++; }
     boolean rolls() { return !scroller.isFinished(); }
     void fling(float v) {
+        if (!ValueAnimator.areAnimatorsEnabled()) return;
         scroller.fling(0, (int) scroll, 0, (int) (-v / s), 0, 0, 0, (int) most);
         if (rests()) rest(scroller.getFinalY(), 450);
     }

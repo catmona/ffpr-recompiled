@@ -1,5 +1,6 @@
 package org.ffpr.android;
 
+import android.animation.ValueAnimator;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.res.Configuration;
@@ -205,7 +206,7 @@ final class DeckView extends View {
             @Override public boolean onScroll(MotionEvent a, MotionEvent b, float dx, float dy) { drag(dx, dy); return true; }
             @Override public boolean onFling(MotionEvent a, MotionEvent b, float vx, float vy) {
                 if (tab == GUIDE) guide.fling(vy);
-                else if (listed()) scroller.fling(0, (int) panY, 0, (int) -vy, 0, 0, 0, (int) bottom());
+                else if (listed() && ValueAnimator.areAnimatorsEnabled()) scroller.fling(0, (int) panY, 0, (int) -vy, 0, 0, 0, (int) bottom());
                 invalidate();
                 return true;
             }
