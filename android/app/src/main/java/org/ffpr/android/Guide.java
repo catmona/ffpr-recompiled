@@ -73,6 +73,8 @@ final class Guide {
         int hiddenFound, hiddenAll, hiddenLeft, hiddenLater, hiddenSoon, hiddenHere, hiddenElsewhere;
         /** At most three, the most urgent first; empty: nothing to miss. extra: only on request. */
         final List<Line> lines = new ArrayList<>(), extra = new ArrayList<>();
+        /** The warnings (Line.id) of which all is had: they have no line any more, and went because they are done. */
+        final Set<String> done = new HashSet<>();
         /** Drawn only when the player asks, or at EVERYTHING; empty at COUNTS. */
         final List<Spot> spots = new ArrayList<>();
         /** Of the hidden things; fewer than hiddenLeft when a person has one of them. */
@@ -83,6 +85,9 @@ final class Guide {
         /** Places visited, in the order of the story. */
         final List<Place> back = new ArrayList<>();
         final List<Goal> goals = new ArrayList<>();
+        /** Those that the player has just reached by playing, in words; reaches: another number each time that there are some. */
+        List<String> reached = Collections.emptyList();
+        int reaches;
         /** The line under the map; null: nothing to say. */
         String strip;
         /** What the last chances are about, only counts; null: none. */
@@ -143,6 +148,10 @@ final class Guide {
     private final JSONObject say;
     private final Locale locale;
     private List<Goal> goals = Collections.emptyList();
+    private List<String> reached = Collections.emptyList();
+    private int reaches;
+    /** The goals that were reached when they were read last; null: not read yet. */
+    private Set<String> had;
     private String areas = "";
     /** From here on the number of a find is that of a flag of the story: the game keeps a few of them there. */
     private static final int STORY = 2048;
@@ -379,6 +388,18 @@ final class Guide {
         return on(w.from) && !over(w) && !past(w.hide) && !past(w.done) && met(w.needs) && (w.within == null || open.contains(w.within)) && (w.areas.length == 0 || in(w.areas, area)) && !in(w.unless, area);
     }
 
+    /** All that it asks for is had: it has not only ended because the story went on, a last chance is gone, a way is shut or the party is in another place. */
+    private boolean done(Warning w) {
+        if (past(w.done)) return true;
+        int all = 0;
+        for (Part p : w.parts) {
+            if (!on(p.when)) continue;
+            for (int id : p.ids) if (!has(p.store, id)) return false;
+            all += p.ids.length;
+        }
+        return all > 0;
+    }
+
     /**
      * What it needs named, for the game: "area:number of its text", only places where the player has been, and
      * "c&lt;flag&gt;:text" for what was in a chest there, only once it is lost ("a&lt;area&gt;:text" for a place whose name is not one of the
@@ -400,14 +421,22 @@ final class Guide {
         Map<String, List<long[]>> all = new java.util.LinkedHashMap<>();
         List<Goal> to = new ArrayList<>();
         JSONObject texts = say.getJSONObject("goals");
+        List<String> fresh = new ArrayList<>();
+        Set<String> have = new HashSet<>();
         int part = 0;
         boolean hidden = false;
         for (String l : kept.split("\n")) {                   // goal <name> <type> <goal> <now> <when>
             String[] w = l.trim().split(" ");
             if (w.length != 6 || !w[0].equals("goal")) continue;
             long[] n = { Long.parseLong(w[3]), Long.parseLong(w[4]), Long.parseLong(w[5]), Long.parseLong(w[2]) };
+            boolean own = n[2] > 1 && had != null && !had.contains(w[1] + ' ' + w[3]);       // (1: only the account has it, and nobody has just played for it)
+            if (n[2] > 0) have.add(w[1] + ' ' + w[3]);
+            if (own && !w[1].startsWith("scenario_")) { String t = words(texts, words, w[1], n); if (t != null) fresh.add(t); }
             if (!w[1].startsWith("scenario_")) { all.computeIfAbsent(w[1], k -> new ArrayList<>()).add(n); continue; }
-            if (n[2] == 0) hidden = true; else to.add(goal(count(say.getString("story"), ++part), 0, 0, true, true));      // (a gap would tell what is missing)
+            if (n[2] == 0) { hidden = true; continue; }
+            String text = count(say.getString("story"), ++part);
+            to.add(goal(text, 0, 0, true, true));           // (a gap would tell what is missing)
+            if (own) fresh.add(text);
         }
         if (hidden) to.add(goal(say.getString("hidden"), 0, 0, true, false));      // only one: how many are left would tell how long the story is
         List<Goal> counted = new ArrayList<>();
@@ -417,8 +446,7 @@ final class Guide {
             boolean total = e.getKey().equals("treasure_box") || e.getKey().equals("picture_book");
             long[] top = l.get(l.size() - 1), next = top;
             if (!total) for (int i = l.size() - 1; i >= 0; i--) if (l.get(i)[2] == 0) next = l.get(i);
-            JSONArray oneMany = texts.optJSONArray(e.getKey());
-            String text = oneMany != null ? count(oneMany, (int) next[0]) : texts.has(e.getKey()) ? count(texts.getString(e.getKey()), (int) next[0]) : words == null ? null : words.of(e.getKey(), (int) next[3], (int) next[0], next[2] != 0);
+            String text = words(texts, words, e.getKey(), next);
             if (text == null) continue;
             Goal g = goal(text, (int) Math.max(0, next[1]), next[0] > 1 ? (int) next[0] : 0, false, next[2] != 0);
             if (g.goal == 0) g.now = 0;
@@ -428,6 +456,14 @@ final class Guide {
         }
         counted.addAll(to);
         goals = counted;
+        had = have;
+        if (fresh.isEmpty()) return;
+        reached = fresh;
+        reaches++;
+    }
+    private String words(JSONObject texts, Words words, String name, long[] n) throws JSONException {
+        JSONArray oneMany = texts.optJSONArray(name);
+        return oneMany != null ? count(oneMany, (int) n[0]) : texts.has(name) ? count(texts.getString(name), (int) n[0]) : words == null ? null : words.of(name, (int) n[3], (int) n[0], n[2] != 0);
     }
     private static Goal goal(String text, int now, int goal, boolean story, boolean earned) {
         Goal g = new Goal();
@@ -463,6 +499,7 @@ final class Guide {
         Map<Line, Missing> all = new HashMap<>();
         Map<Integer, Line> soon = new HashMap<>();
         for (Warning w : warnings) {
+            if (done(w)) s.done.add(w.id);
             if (!near(w)) continue;
             Missing m = missing(w);
             if (m == null || m.all > 0 && m.left == 0) continue;
@@ -491,6 +528,8 @@ final class Guide {
             shown.kind = g.kind;
             s.goals.add(shown);
         }
+        s.reached = reached;
+        s.reaches = reaches;
         if (s.last) s.lastOf = lastOf(last);
         if (s.last) s.strip = say.getString("last").replace("{list}", s.lastOf);
         else if (s.left > 0 && s.hiddenLeft > 0) s.strip = kind(CHEST, s.left) + ", " + count(say.getJSONArray("hidden_too"), s.hiddenLeft);

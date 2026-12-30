@@ -43,8 +43,8 @@ final class GuideView {
     private static final int XL = 0, M = 1, S = 2, LEAST = 3;
     private static final int[][] SIZE = { { 72, 48, 38, 38 }, { 84, 58, 48, 38 } }, HIGH = { { 84, 58, 48, 48 }, { 98, 70, 58, 48 } };
     private static final float SIDE = 46, BORDER = 3.78f, TITLE = 124, WELL = 170, LOW = 140, FOOT = 130, EDGE = 24;
-    private static final int INK = DeckView.INK, DIM = DeckView.DIM, GOLD = DeckView.GOLD, DARK = DeckView.BOTTOM,
-            SOFT = Color.argb(33, 255, 255, 255), DEEP = Color.argb(128, 5, 8, 44), RIM = Color.argb(153, 160, 176, 224), ROAD = Color.rgb(214, 176, 92), NIGHT = Color.rgb(6, 9, 48);
+    private static final int INK = DeckView.INK, GOLD = DeckView.GOLD, SOFT = Color.argb(33, 255, 255, 255), ROAD = Color.rgb(214, 176, 92);
+    private final int DIM = DeckView.DIM, DARK = DeckView.BOTTOM, DEEP = DeckView.own(Color.argb(128, 5, 8, 44)), RIM = DeckView.own(Color.argb(153, 160, 176, 224)), NIGHT = DeckView.own(Color.rgb(6, 9, 48));
 
     int level = HINTS;
     boolean notice = true, large;
@@ -61,6 +61,9 @@ final class GuideView {
     private final List<Runnable> acts = new ArrayList<>();
 
     private Guide.Screen now = new Guide.Screen();
+    /** What is said as soon as the drawings have shown what was found; null: nothing waits. */
+    private Guide.Screen next;
+    private final GuideMoves moves = new GuideMoves(plain, strong);
     private Map<Integer, Integer> looks = new HashMap<>();
     private int page = HOME, before = HOME, opened, area = -1;
     /** Another number as soon as it can look another way. */
@@ -83,7 +86,47 @@ final class GuideView {
 
     // ---- what the player and the game say ----
 
-    void show(Guide.Screen g) {
+    /** seen: it is before the player's eyes at this moment. Only then what was found there moves; anywhere else it is simply so. */
+    void show(Guide.Screen g, boolean seen) {
+        if (next != null && moves.marking() && g.ready && g.load == next.load && g.area == next.area) { next = g; return; }      // (one more thing while the first ones move)
+        finish();
+        if (seen && moves.begin(now, g)) {
+            next = g;
+            changed++;
+        } else take(g);
+    }
+    /** Before each drawing. Returns whether something moves. */
+    boolean moves() {
+        if (!moves.moving()) return false;
+        if (moves.marking() && moves.marked()) {
+            moves.turn();
+            Guide.Screen g = next;
+            next = null;
+            take(g);
+        }
+        if (!moves.marking() && moves.over()) {
+            moves.stop();
+            changed++;
+        }
+        return moves.moving();
+    }
+    /** What moves is where it belongs. */
+    void finish() {
+        if (!moves.moving()) return;
+        moves.stop();
+        changed++;
+        Guide.Screen g = next;
+        next = null;
+        if (g != null) take(g);
+    }
+    /** What moves on the page, over it. */
+    void move(Canvas canvas) { moves.draw(canvas); }
+    void moved(Canvas canvas) { moves.drawBefore(canvas); }
+    /** How far the page has come over the one before. */
+    float come() { return moves.come(); }
+    float edge(RectF in) { return moves.edge(in.top, in.bottom); }
+
+    private void take(Guide.Screen g) {
         changed++;
         boolean none = g.left + g.hiddenLeft == 0;
         if (g.area != area || none) marked = unmarked = false;
@@ -125,6 +168,7 @@ final class GuideView {
     boolean sure() { return now.lines.isEmpty() && now.left + now.hiddenLeft == 0; }
 
     private void go(int to) {
+        finish();
         changed++;
         if (!there(to)) to = HOME;
         if (to == NUDGE) before = page;
@@ -141,9 +185,10 @@ final class GuideView {
     void clear() {
         targets.clear();
         acts.clear();
+        moves.clear();
     }
     boolean tap(float x, float y) {
-        for (int i = targets.size() - 1; i >= 0; i--) if (targets.get(i).contains(x, y)) { changed++; acts.get(i).run(); return true; }
+        for (int i = targets.size() - 1; i >= 0; i--) if (targets.get(i).contains(x, y)) { Runnable act = acts.get(i); finish(); changed++; act.run(); return true; }
         return false;
     }
     void hold() { scroller.forceFinished(true); }
@@ -173,6 +218,7 @@ final class GuideView {
         h = high / s;
         foot = h - FOOT;
         clip = 0;
+        if (width > 0) moves.page(ox, oy, s);           // (the marks have no page of their own: they move by themselves)
         c.save();
         c.translate(ox, oy);
         c.scale(s, s);
@@ -222,7 +268,11 @@ final class GuideView {
             is = pen.measureText(t);
         }
         pen.setColor(color);
-        c.drawText(t, align < 0 ? x : align > 0 ? x - is : x - is / 2, y + high(size) / 2 + 0.342f * size(i), pen);
+        float l = align < 0 ? x : align > 0 ? x - is : x - is / 2, base = y + high(size) / 2 + 0.342f * size(i);
+        if (moves.writes(t, x, y, align, l, base, high(size), size(i), color, bold, pen)) {
+            c.drawText(moves.first(), l, base, pen);
+            c.drawText(moves.rest, moves.restAt(), base, pen);
+        } else c.drawText(t, l, base, pen);
         return is;
     }
     private List<String> wrap(String t, int size, boolean bold, float max) {
@@ -417,10 +467,22 @@ final class GuideView {
     /** With so much air on each side. */
     private void things(int kind, int found, int left, int lost, float x, float y, int[] g, float air) {
         boolean hides = kind == Guide.HIDDEN;
+        int opens = page == PLACE && !hereNow() ? 0 : Math.min(left, moves.taken[hides ? GuideMoves.HIDDEN : GuideMoves.CHEST]);
         for (int i = 0; i < found + left + lost; i++)
-            art(i < found ? hides ? GuideArt.TAKEN : GuideArt.OPENED : i < found + left ? art(kind) : hides ? GuideArt.GONE : GuideArt.MISSED, g[0], x + i % g[1] * (16 * g[0] + air), y + i / g[1] * (13 * g[0] + air));
+            if (i >= found && i < found + opens) moves.opens(hides, i - found, g[0], x + i % g[1] * (16 * g[0] + air), y + i / g[1] * (13 * g[0] + air), false);
+            else art(i < found ? hides ? GuideArt.TAKEN : GuideArt.OPENED : i < found + left ? art(kind) : hides ? GuideArt.GONE : GuideArt.MISSED, g[0], x + i % g[1] * (16 * g[0] + air), y + i / g[1] * (13 * g[0] + air));
     }
 
+    private boolean hereNow() {
+        for (Guide.Place i : now.back) if (i.area == opened) return i.here;
+        return false;
+    }
+    /** The drawing of a kind of things before their number: one of them opens there when some were found. */
+    private void one(String art, float k, float x, float y) {
+        boolean hides = art.equals(GuideArt.GLINT);
+        if ((hides || art.equals(GuideArt.CHEST)) && moves.taken[hides ? GuideMoves.HIDDEN : GuideMoves.CHEST] > 0) moves.opens(hides, 0, k, Math.round(x), Math.round(y), true);
+        else art(art, k, x, y);
+    }
     private static String art(int kind) {
         return kind == Guide.CHEST ? GuideArt.CHEST : kind == Guide.ENEMY ? GuideArt.FOE : kind == Guide.SEA ? GuideArt.SEA_FOE : kind == Guide.WORD ? GuideArt.BOOK
                 : kind == Guide.HIDDEN ? GuideArt.GLINT : kind == Guide.PLACE ? GuideArt.PIN : GuideArt.FLAG;
@@ -437,7 +499,7 @@ final class GuideView {
         return to == null ? GuideArt.FLAG : to;
     }
     private static final class Row {
-        String art, text, more;
+        String art, text, more, id;
         int times = 1;
         /** It says once more what a count says, for the sake of its reason. */
         boolean counted;
@@ -463,6 +525,7 @@ final class GuideView {
             Guide.Line foe = new Guide.Line();              // (of finds and enemies in one sentence, the enemies)
             foe.kind = foes > 0 ? Guide.ENEMY : Guide.SEA;
             foe.of[foe.kind] = foe.left = others;
+            foe.id = l.id;
             foe.text = many(foes > 0 ? R.plurals.guide_enemies : R.plurals.guide_sea_enemies, others) + " " + say(R.string.guide_not_met);
             foe.more = l.more;
             foe.last = l.last;
@@ -475,6 +538,7 @@ final class GuideView {
         List<Row> to = new ArrayList<>();
         for (Guide.Line l : rest()) {
             Row r = row(art(l), l.text, l.more != null && l.more.equals(said) ? null : l.more);
+            r.id = l.id;
             if ((l.kind == Guide.ENEMY || l.kind == Guide.SEA) && l.left == 2) r.times = 2;
             if (l.more != null) said = l.more;
             to.add(r);
@@ -486,6 +550,7 @@ final class GuideView {
             for (Row r : why) told |= l.more != null && r.more.contains(l.more);
             if (told) continue;
             Row r = row(art(l), l.text, l.more);
+            r.id = l.id;
             r.counted = true;
             why.add(r);
         }
@@ -520,12 +585,12 @@ final class GuideView {
     private void all() {
         List<Row> l = counts(true);
         for (Guide.Line i : now.lines) if (i.whole && !i.keep && i.more != null) l.get(0).more = i.more;       // (the count stands for that line, and gives its reason)
-        for (Guide.Line i : rest()) l.add(row(art(i), i.text, i.more));
+        for (Guide.Line i : rest()) { Row r = row(art(i), i.text, i.more); r.id = i.id; l.add(r); }
         float room = h - TITLE - 40, high = rows(l, SIDE, 0, w - 2 * SIDE, room, 0, false);
         most = high - room > 16 ? high - room : 0;          // (too much for the page: it rolls; a hair too much goes into its margins)
         scroll = Math.max(0, Math.min(most, scroll));
         c.save();
-        if (most > 0) c.clipRect(0, TITLE, w, h);
+        if (most > 0) { c.clipRect(0, TITLE, w, h); moves.clip(TITLE); }
         rows(l, SIDE, TITLE + 20 - scroll, w - 2 * SIDE, most > 0 ? high : room, 0, true);
         c.restore();
         if (most - scroll >= 1) fade();
@@ -548,13 +613,23 @@ final class GuideView {
             }
             if (all > high && step < 3) continue;
             if (!draw) return all;
+            moves.list(y, y + high);
             float at = y + (high - all) / 2;
+            int ticked = 0;
             for (int i = 0; i < tall.length; i++) {
                 Row r = l.get(i);
                 int n = r.side(k);
                 float is = GuideArt.width(r.art) * n, own = Math.max(tall[i], GuideArt.height(r.art) * n), t = at + (own - tall[i]) / 2;
-                if (l.size() == 1) for (int j = 0; j < r.times; j++) art(r.art, n, x + j * (is + 3 * n), at + (own - GuideArt.height(r.art) * n) / 2);
+                if (l.size() == 1 && r.times == 1 && moves.isDone(r.id)) moves.ticks(r.art, ticked, n, x, at + (own - GuideArt.height(r.art) * n) / 2);
+                else if (l.size() == 1) for (int j = 0; j < r.times; j++) art(r.art, n, x + j * (is + 3 * n), at + (own - GuideArt.height(r.art) * n) / 2);
+                else if (moves.isDone(r.id)) moves.ticks(r.art, ticked, n, x + (side - is) / 2, at + (own - GuideArt.height(r.art) * n) / 2);
+                else if (r.id == null) one(r.art, n, x + (side - is) / 2, at + (own - GuideArt.height(r.art) * n) / 2);
                 else art(r.art, n, x + (side - is) / 2, at + (own - GuideArt.height(r.art) * n) / 2);
+                if (moves.isDone(r.id)) {
+                    List<String> words = wrap(r.text, size, false, in);
+                    for (int j = 0; j < words.size(); j++) moves.strikes(ticked + j, x + side + 30, t + (j + 0.55f) * high(size), wide(words.get(j), size, false));
+                    ticked++;
+                }
                 t += block(r.text, x + side + 30, t, size, INK, false, -1, in);
                 if (r.more != null) block(r.more, x + side + 30, t, quiet, DIM, false, -1, in);
                 at += own + gap;
@@ -954,7 +1029,13 @@ final class GuideView {
             float at = y + lines + 24;
             int all = Math.max(1, of[0] + of[1]);
             int[] g = grid(all, own, 999, k, 1);
-            for (int j = 0; j < all; j++) art(of[0] + of[1] == 0 ? hides ? GuideArt.TAKEN : GuideArt.OPENED : art(j < of[0] ? one.kind : Guide.HIDDEN), k, x + j % g[1] * 17 * k, at + j / g[1] * 14 * k);
+            for (int j = 0; j < all; j++) {
+                boolean glints = j >= of[0] || one.kind == Guide.HIDDEN;
+                int behind = (j < of[0] ? of[0] : all) - 1 - j;       // (what is taken goes from the end of its row)
+                float ax = x + j % g[1] * 17 * k, ay = at + j / g[1] * 14 * k;
+                if (i == 0 && here > 0 && of[0] + of[1] > 0 && behind < moves.taken[glints ? GuideMoves.HIDDEN : GuideMoves.CHEST]) moves.opens(glints, behind, k, ax, ay, false);
+                else art(of[0] + of[1] == 0 ? hides ? GuideArt.TAKEN : GuideArt.OPENED : art(j < of[0] ? one.kind : Guide.HIDDEN), k, ax, ay);
+            }
         }
 
         List<String> beside = new ArrayList<>();
@@ -1297,9 +1378,9 @@ final class GuideView {
         for (float x = 440; x < w; x += 8) {
             float t = Math.round(Math.max(y - 80, y - 6 + 22 * Math.sin(x / 90) + 12 * Math.sin(x / 31) - (x - 440) / 14 + Math.max(0, (560 - x) * 2.2)) / 4) * 4;
             if (t >= end) continue;
-            fill.setColor(Color.argb(87, 70, 112, 214));
+            fill.setColor(DeckView.own(Color.argb(87, 70, 112, 214)));
             c.drawRect(x, t, x + 8, end, fill);
-            fill.setColor(Color.argb(140, 174, 187, 236));
+            fill.setColor(DeckView.own(Color.argb(140, 174, 187, 236)));
             c.drawRect(x, t, x + 8, t + 4, fill);
         }
         c.restore();
@@ -1485,7 +1566,7 @@ final class GuideView {
         int n = (int) ((w - 2 * SIDE + 10) / 22), on = Math.min(n - 1, Math.round(n * Math.min(1, part)));
         for (int i = 0; i < n; i++) {
             float x = SIDE + i * 22, is = i < on ? 11 : 9;
-            fill.setColor(i < on ? ROAD : Color.argb(107, 160, 176, 224));
+            fill.setColor(i < on ? ROAD : DeckView.own(Color.argb(107, 160, 176, 224)));
             if (i != on) c.drawRect(x, y, x + is, y + is, fill);
         }
         art(GuideArt.FLAG, 2, SIDE + on * 22 - 4, y - 16);
@@ -1550,9 +1631,9 @@ final class GuideView {
         path.moveTo(x + p[0], y + p[1]);
         for (int i = 2; i < p.length; i += 2) path.lineTo(x + p[i], y + p[i + 1]);
         path.close();
-        fill.setColor(Color.rgb(56, 72, 156));
+        fill.setColor(DeckView.own(Color.rgb(56, 72, 156)));
         c.drawPath(path, fill);
-        line.setColor(Color.rgb(130, 150, 214));
+        line.setColor(DeckView.own(Color.rgb(130, 150, 214)));
         line.setStrokeWidth(7);
         c.drawPath(path, line);
         artAt(GuideArt.CHEST, 3, x + 154, y + 58, 1);
@@ -1592,7 +1673,7 @@ final class GuideView {
             shown.clear();
             near = 1000;
             for (Heap i : heaps()) for (Guide.Spot p : i.spots) if (p.map == map) {
-                float[] a = { p.x, p.y, i.kind };
+                float[] a = { p.x, p.y, i.kind, moves.isGone(p) };
                 for (float[] b : shown) near = Math.min(near, Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1])));
                 shown.add(a);
             }
@@ -1602,8 +1683,11 @@ final class GuideView {
         for (int i = 0; i < shown.size(); i++) {
             float[] a = shown.get(i);
             float x = (a[0] - left) * zoom, y = (a[1] - top) * zoom;
-            artAt(art((int) a[2]), r > 36 ? 3 : r > 16.5f ? 2 : 1, x, y, 1);
-            ring(x, y, r);
+            int k = r > 36 ? 3 : r > 16.5f ? 2 : 1;
+            float open = r;
+            if (a[3] >= 0 && moves.marking()) open = moves.mark(c, a[2] == Guide.HIDDEN, (int) a[3], x, y, r, Math.max(2, k));
+            else artAt(art((int) a[2]), k, x, y, 1);
+            if (open > 0) ring(x, y, open);
         }
         c.restore();
     }
@@ -1633,7 +1717,7 @@ final class GuideView {
         boolean both = heaps.size() > 1;
         if (marks && both && now.here > 0 && now.hiddenHere > 0) {     // each number behind its own drawing
             for (Heap p : heaps) {
-                artAt(art(p.kind), 2, x + 16, 49, 1);
+                one(art(p.kind), 2, x, 36);
                 x += 40 + text(thousands.format(p.here), x + 40, 49 - high(S) / 2, S, INK, true, -1, 100) + 18;
             }
             t = say(now.elsewhere + now.hiddenElsewhere > 0 ? R.string.guide_marks_more : R.string.guide_marks_here);
@@ -1646,7 +1730,7 @@ final class GuideView {
             }
             String art = hot ? GuideArt.GLASS : one == null ? now.lines.isEmpty() ? GuideArt.CHEST : art(now.lines.get(0)) : both && (!marks || one.here == 0) ? GuideArt.pair(GuideArt.CHEST, GuideArt.GLINT) : art(one.kind);
             float k = marks || GuideArt.width(art) > 22 ? 2 : 3;
-            artAt(art, k, x + GuideArt.width(art) * k / 2, 49, 1);
+            one(art, k, x, Math.round(49 - GuideArt.height(art) * k / 2));
             x += GuideArt.width(art) * k + (marks ? 12 : 20);
         }
         if (marks) r -= text(no, r, 49 - high(LEAST) / 2, LEAST, GOLD, true, 1, r - l) + 16;

@@ -22,6 +22,8 @@ final class Looks {
     private static final int BLOCK = 3;
 
     static int index(String id) { return Math.max(0, Arrays.asList(IDS).indexOf(id)); }
+    /** 0: the game's blue. */
+    static int tint(String id) { return TINTS[index(id)]; }
     /** For looks.c: the colour as six digits, or null to leave the windows alone. */
     static String colour(String id) { int i = index(id); return i == 0 ? null : String.format(Locale.ROOT, "%06x", TINTS[i]); }
 

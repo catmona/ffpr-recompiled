@@ -13,10 +13,17 @@ import java.util.List;
 final class GuideScene {
     static final int TOWN = 1;
     private static final int Q = 8;                         // a square
-    private static final int NIGHT = 0x060930, PALE = 0xaebbec, GLOW = 0x4670d6;
+    private static int NIGHT, PALE, GLOW;
     private static final Paint fill = new Paint(), still = new Paint();
     private static Bitmap made;
     private static String of = "";
+    /** The colours are others from now on. */
+    static void forget() {
+        of = "";
+        NIGHT = DeckView.own(0x060930);
+        PALE = DeckView.own(0xaebbec);
+        GLOW = DeckView.own(0x4670d6);
+    }
 
     private final Canvas c;
     /** In squares: the picture, where the room begins below the headline, and its floor. */
