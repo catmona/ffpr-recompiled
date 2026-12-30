@@ -144,7 +144,7 @@
     <string name="ach_coliseum">Gana 10 combates en el coliseo</string>
     <string name="ach_coliseum_unmet">Gana 10 combates en una arena</string>
     <string name="ach_tools">Consigue todas las herramientas del mecánico</string>
-    <string name="ach_tools_unmet">Consigue todas las herramientas que usa alguien del grupo</string>
+    <string name="ach_tools_unmet">Consigue todas las herramientas de un compañero</string>
     <string name="ach_magicite">Consigue %1$s magicitas</string>
     <string name="ach_magicite_unmet">Reúne %1$s piezas de un tesoro raro</string>
     <string name="ach_blitz">Aprende todas las técnicas de Blitz</string>
