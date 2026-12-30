@@ -1172,7 +1172,7 @@ final class GuideView {
             float at = 0;
             stops.clear();
             for (Row r : l) { stops.add(at); at += r.high; }
-            for (float i : stops) if (i >= most) { if (i - most < TALL) most = i; break; }      // (so that the last rows can stand whole as well)
+            for (int i = 1; i < stops.size(); i++) if (stops.get(i) >= most) { if (!l.get(i - 1).open) most = stops.get(i); break; }      // (so that the last rows can stand whole as well)
         }
         scroll = Math.max(0, Math.min(most, scroll));
         if (opens) {
@@ -1308,10 +1308,7 @@ final class GuideView {
         return new int[] { look(p), n };
     }
     /** Whether some of what is left there is lost by going on. */
-    private boolean lasts(Guide.Place p) {
-        if (left(p) > 0) for (Guide.Line l : now.lines) if (l.last) for (Guide.Where i : l.where) if (i.place == p.area && i.of[Guide.CHEST] + i.of[Guide.HIDDEN] > 0) return true;
-        return false;
-    }
+    private static boolean lasts(Guide.Place p) { return p.last && left(p) > 0; }
     /** What can be had first, what is lost by going on at the top, then what has just opened up, most of it first; then where the party is, what waits for the story, what is lost. */
     private int rank(Guide.Place p) { return left(p) > 0 && !p.here ? lasts(p) ? -1 : fresh(p) > 0 ? 0 : 1 : p.here ? 2 : p.later + p.hidden.later > 0 ? 3 : lost(p) > 0 ? 4 : 5; }
     private void behind() {
