@@ -116,6 +116,7 @@ final class GuideView {
     /** What opened up and the player knows of by now, by the flags of it; and the warnings that were just done, as they were. */
     private final Set<Integer> known = new HashSet<>();
     private final List<Guide.Line> finished = new ArrayList<>();
+    private final Set<String> asks = new HashSet<>();  // the lines of now, by their ids
     private float scroll, most, passed;               // passed: where the list was when a place of it was opened
     /** Where the rows of a page begin when it rolls: it comes to rest there. */
     private final List<Float> stops = new ArrayList<>();
@@ -310,6 +311,8 @@ final class GuideView {
         boolean hot = g.last && !now.last;                  // (the only thing that turns the page by itself)
         area = g.area;
         now = g;
+        asks.clear();
+        for (Guide.Line l : g.lines) asks.add(l.id);
         if (place) passed = 0;
         if (other || place && page == BEHIND || page == BEFORE && (place || !listed().equals(had))) top();
         if (hot || !there(page)) go(hot ? BEFORE : TILE[page]);
@@ -321,9 +324,8 @@ final class GuideView {
     }
     /** What the page of now is about, with what was ticked off on it and still stands there. */
     private Set<String> listed() {
-        Set<String> to = new HashSet<>();
-        for (Guide.Line l : now.lines) to.add(l.id != null ? l.id : l.text);
-        for (Guide.Line l : finished) to.add(l.id != null ? l.id : l.text);
+        Set<String> to = new HashSet<>(asks);
+        for (Guide.Line l : finished) to.add(l.id);
         return to;
     }
     private static boolean has(List<Guide.Line> l, String id) {
