@@ -224,7 +224,7 @@ final class Deck implements DisplayManager.DisplayListener {
                         String all = Achievements.lines(Achievements.of(app, played));
                         guide.account = account != null && account.onSteam >= 0;
                         guide.goals(all, Achievements.words(view.getContext(), all));
-                    } catch (NumberFormatException e) {
+                    } catch (JSONException | RuntimeException e) {
                         Log.w(TAG, "goals not read", e);
                     }
                 }
