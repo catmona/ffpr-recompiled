@@ -369,6 +369,7 @@
     <string name="guide_is_last">Es la última oportunidad.</string>
     <string name="guide_none_behind">Sin cofres pendientes</string>
     <string name="guide_nothing_behind">Nada pendiente</string>
+    <string name="guide_only_here">Lo que queda está aquí mismo.</string>
     <string name="guide_so_far_done">Todo lo que ya se abre está abierto.</string>
     <string name="guide_way">Cómo llegar, lo decides tú.</string>
     <string name="guide_they_stay">Seguirán en su sitio.</string>

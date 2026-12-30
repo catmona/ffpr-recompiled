@@ -1027,10 +1027,10 @@ final class GuideView {
         float y = top - scroll;
         int below = 0;
         for (Row r : l.subList(0, Math.min(shown, l.size()))) {
-            float high = r.high + spare, mid = y + high / 2, small = big(SMALL), text = r.big.size() * step(r.size) + r.small.size() * step(small), t = mid - text / 2;
+            float high = r.high + spare, mid = y + high / 2, leads = r.open ? y + spare / 2 + 56 : mid, small = big(SMALL), text = r.big.size() * step(r.size) + r.small.size() * step(small), t = mid - text / 2;
             if (y + high > end + 12) below++;
             if (y > top - scroll) rule(L, y - 1, w - 2 * L, RULE);
-            float tall = GuideArt.height(r.art) * sharp(r.k), ax = 72 - GuideArt.width(r.art) * sharp(r.k) / 2, ay = mid - tall / 2;
+            float tall = GuideArt.height(r.art) * sharp(r.k), ax = 72 - GuideArt.width(r.art) * sharp(r.k) / 2, ay = leads - tall / 2;
             if (more) ay = Math.max(y + 8, Math.min(Math.max(ay, Math.min(top + 6, y + high - tall - 8)), end - tall - 6));      // (of a row that is cut, the drawing stays beside what is there of its words)
             boolean chest = r.art.equals(GuideArt.CHEST), hidden = r.art.equals(GuideArt.GLINT);
             if (r.id == null && (chest || hidden) && opens(hidden)) opening(film.at(GuideFilm.CHEST, GuideFilm.LAST), r.k, ax, ay);
@@ -1040,7 +1040,7 @@ final class GuideView {
             lines(r.small, TEXT, t + r.big.size() * step(r.size), small, step(small), DIM, false, in);
             if (r.done) art(GuideArt.CHECK, 4, w - L - GuideArt.width(GuideArt.CHECK) * sharp(4), mid - GuideArt.height(GuideArt.CHECK) * sharp(4) / 2 - (r.now && film.at(GuideFilm.UP, GuideFilm.DONE) == 0 ? 2 * sharp(4) : 0));
             else if (r.act != null) {
-                if (r.open) head(w - L - 12, mid, 90, 13, 6, PALE); else arrow(mid);
+                if (r.open) head(w - L - 12, leads, 90, 13, 6, PALE); else arrow(mid);
                 if (y < end) touch(0, y, w, Math.min(y + high, end), r.act);
             }
             y += high;
@@ -1120,9 +1120,11 @@ final class GuideView {
     private int rank(Guide.Place p) { return left(p) > 0 && !p.here ? fresh(p) > 0 ? 0 : 1 : p.here ? 2 : p.later + p.hidden.later > 0 ? 3 : lost(p) > 0 ? 4 : 5; }
     private void behind() {
         int fresh = fresh(), left = behind(false), hidden = behind(true), gone = 0, done = 0;
+        boolean here = false;
         List<Guide.Place> l = new ArrayList<>();
         for (Guide.Place p : now.back) {
             gone += lost(p);
+            here |= p.here && left(p) > 0;
             if (rank(p) == 5 || !finds(p)) done++;
             if (whole || finds(p) && rank(p) < 5) l.add(p);
         }
@@ -1156,7 +1158,7 @@ final class GuideView {
             lines(two, x, y + 10, big(SMALL), step(big(SMALL)), DIM, false, w - L - x);
         }
         rolled(bottom + 2, h);
-        band(12, t, left > 0 || fresh > 0 ? say(R.string.guide_way) : say(R.string.guide_so_far_done), 108, null);
+        band(12, t, say(left > 0 || fresh > 0 ? R.string.guide_way : here ? R.string.guide_only_here : R.string.guide_so_far_done), 108, null);
     }
     /** One place in the list: its name, and below it what was found there and what is not, one by one. */
     private void place(Guide.Place p, float y) {

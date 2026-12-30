@@ -370,6 +370,7 @@
     <string name="guide_is_last">This is the last chance.</string>
     <string name="guide_none_behind">No chests left behind you</string>
     <string name="guide_nothing_behind">Nothing left behind you</string>
+    <string name="guide_only_here">What is left is right here.</string>
     <string name="guide_so_far_done">All that opens by now is open.</string>
     <string name="guide_way">The way there is up to you.</string>
     <string name="guide_they_stay">They stay where they are.</string>
