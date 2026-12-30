@@ -389,6 +389,7 @@ static void PeekMessageW_(CPU *c)
 #endif
     void w64_deck_poll(CPU *c); w64_deck_poll(c);
     void w64_guide_poll(CPU *c); w64_guide_poll(c);
+    void w64_sound_poll(CPU *c); w64_sound_poll(c);
     void w64_achievements_poll(CPU *c); w64_achievements_poll(c);
     void w64_looks_poll(CPU *c); w64_looks_poll(c);
     void w64_portraits_poll(CPU *c); w64_portraits_poll(c);

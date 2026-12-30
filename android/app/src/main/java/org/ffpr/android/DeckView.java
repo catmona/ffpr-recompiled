@@ -43,6 +43,8 @@ final class DeckView extends View {
     interface Listener {
         /** An order for the game: "encounters 0", "exp 2", "gil 0.5". */
         void onOrder(String order);
+        /** Whether the game listens to the player now. */
+        default boolean listens() { return true; }
         /** Whether the items are on view; also when the player has chosen what is told of the enemies. */
         void onWant(boolean items);
         /** Whether the map is what it shows. */
@@ -52,8 +54,27 @@ final class DeckView extends View {
 
     private static final int MAP = 0, ITEMS = 1, KEYS = 2, HELPS = 3, HIDE = 4, GUIDE = 5, FOES = -1;
     private static final int[] TABS = { MAP, ITEMS, KEYS, HELPS, HIDE }, GUIDED = { MAP, GUIDE, ITEMS, KEYS, HELPS, HIDE };
-    static final int TOP = Color.rgb(34, 48, 150), BOTTOM = Color.rgb(8, 12, 64), EDGE = Color.rgb(214, 220, 240), INK = Color.WHITE, DIM = Color.rgb(160, 176, 224),
-            GOLD = Color.rgb(255, 214, 110), GREEN = Color.rgb(112, 222, 126), BLUE = Color.rgb(112, 172, 255), RED = Color.rgb(255, 104, 96), SHADE = Color.argb(70, 255, 255, 255);
+    static final int INK = Color.WHITE, GOLD = Color.rgb(255, 214, 110), GREEN = Color.rgb(112, 222, 126), BLUE = Color.rgb(112, 172, 255), SHADE = Color.argb(70, 255, 255, 255);
+    /** What is blue as the windows of the games, and takes the colour that the player chose for them. */
+    static int TOP, BOTTOM, EDGE, DIM, RED;
+    private static int tint;
+    static { dress(""); }
+    /** Before a view is made: look is one of Looks.IDS. */
+    static void dress(String look) {
+        tint = Looks.tint(look);
+        TOP = own(Color.rgb(34, 48, 150));
+        BOTTOM = own(Color.rgb(8, 12, 64));
+        EDGE = own(Color.rgb(214, 220, 240));
+        DIM = own(Color.rgb(160, 176, 224));
+        int light = 0;
+        do RED = Color.rgb(255, 104 + light, 96 + light); while (tint != 0 && contrast(RED, TOP) < 4.5f && ++light < 100);
+        GuideArt.forget();
+        GuideScene.forget();
+        Ground.dress();
+    }
+    static float contrast(int light, int dark) { return (Color.luminance(light) + 0.05f) / (Color.luminance(dark) + 0.05f); }
+    /** A blue of the panel in the colour of the windows, as light on it and as dark as it was. */
+    static int own(int blue) { return Looks.tinted(blue, tint, (blue & 255) >= 200); }
     private static final int[] NAMES = { R.string.deck_map, R.string.deck_items, R.string.deck_keys, R.string.deck_helps, R.string.deck_hide, R.string.deck_guide };
     private static final float[] RATES = { 0, 0.5f, 1, 2, 4 };
     private static final String[] RATE = { "0", "0.5", "1", "2", "4" }, RATE_WORD = { "x0", "x0.5", "x1", "x2", "x4" }, YES_NO = { "1", "0" }, TOLD = { "0", "1", "2" };
@@ -82,6 +103,8 @@ final class DeckView extends View {
     private Ground map;
     private Bitmap nextMap;                         // the next one waits for what the game says with it
     private Rect used = new Rect(), nextUsed;       // the part of the picture with something on it
+    private final Feel feel;
+    private Guide.Screen heard;
     private int mapId, nextId, tab = MAP, chosen = -1;
     private boolean near, foesLife, tells, telling, tellFailed;       // telling: the sheet of the enemies is at work
     private DeckState.Town town;                    // the one that the player has touched
@@ -91,11 +114,15 @@ final class DeckView extends View {
     private float x, y, panX, panY;                 // where the party is drawn, on its way to where it is; the player's finger
     private long mapless;
 
-    private final Picture spoken = new Picture();    // what the guide has drawn, as long as it says the same
+    private Picture spoken = new Picture(), before = new Picture();     // what the guide has drawn, as long as it says the same; and what it said before that
     private final RectF spokenIn = new RectF();
-    private int spokenOf = -1, notedOf = -1;
-    private float noteFrom;                          // where the note begins
-    private boolean moved, spoke;
+    private int spokenOf = -1;
+    private boolean moved, spoke, was;               // was: there is something in before
+    /** The goal that was just reached, on the line at the top; more: what is said behind it when there are others. */
+    private String reached, more;
+    private long reachedAt;                         // 0: it has not been drawn yet
+    private boolean saying, reachedOff;             // saying: it is being drawn
+    private int reaches = -1;
     private Picture old;                            // the map of the place that the party has left, while the new one comes
     private long came, late;                        // since when it comes, and since when a new place waits for its picture
     private boolean brief, busy;                    // the party was there a moment ago; something moves
@@ -108,13 +135,13 @@ final class DeckView extends View {
     /** Whether there is a map to be seen here, or a battle in its place. */
     private boolean mapped = true;
     private int sheet;                              // what the window shows: a tab, or in battle FOES
-    private boolean on, noted, asleep;              // the game has something to show; the note of the guide is there; and the owl on it
+    private boolean on;                             // the game has something to show
     private String title = "", lastTitle = "";
-    private long lit, sheetAt, noteAt, wordsAt, owlAt, titleAt, townAt, chosenAt;       // since when each of them appears: everything, the window, the name of the place…
+    private long lit, sheetAt, wordsAt, titleAt, townAt, chosenAt;       // since when each of them appears: everything, the window, the name of the place…
     private final Paint mist = new Paint(Paint.FILTER_BITMAP_FLAG);
 
     private float u;                                // 1 % of the short side
-    private final RectF head = new RectF(), body = new RectF(), party = new RectF(), bar = new RectF(), page = new RectF(), note = new RectF(), list = new RectF(), tmp = new RectF();
+    private final RectF head = new RectF(), body = new RectF(), party = new RectF(), bar = new RectF(), page = new RectF(), tiles = new RectF(), beside = new RectF(), list = new RectF(), tmp = new RectF();
     private final LinearGradient[] paints = new LinearGradient[6];
     /** What can be touched: where, and the order that it gives, in two parts. Made once and used again in every frame. */
     private static final class Button { final RectF at = new RectF(); String what, choice; final Motion.Glide lit = new Motion.Glide(); }
@@ -138,6 +165,10 @@ final class DeckView extends View {
         listener = l;
         thousands = NumberFormat.getIntegerInstance(c.getResources().getConfiguration().getLocales().get(0));
         prefs = c.getSharedPreferences(Launcher.PREFS, Context.MODE_PRIVATE);
+        feel = new Feel(this, prefs, new Feel.Game() {
+            @Override public void order(String o) { listener.onOrder(o); }
+            @Override public boolean listens() { return listener.listens(); }
+        });
         foesLife = prefs.getBoolean(PREF_FOES, true);
         tells = foesLife && prefs.getBoolean(PREF_BESTIARY, false);
         bestiary = new FoeSheet(this);
@@ -149,6 +180,16 @@ final class DeckView extends View {
             @Override public void onOpen() { order("tab " + GUIDE); }
             @Override public void onChoice() { prefs.edit().putInt(PREF_LEVEL, guide.level).putBoolean(PREF_NOTICE, guide.notice).putBoolean(PREF_LARGE, guide.large).apply(); }
             @Override public void redraw() { postInvalidateOnAnimation(); }
+            @Override public void onWait(Runnable go) {
+                Feel.Event by = happened;
+                if (by == null) { go.run(); return; }
+                feel.when(by, listens -> { due = listens ? by : null; go.run(); });
+            }
+            @Override public void onFelt() {
+                Feel.Event by = due;
+                due = null;
+                feel.on(by);
+            }
         });
         guide.level = prefs.getInt(PREF_LEVEL, GuideView.HINTS);
         guide.notice = prefs.getBoolean(PREF_NOTICE, true);
@@ -190,7 +231,7 @@ final class DeckView extends View {
             if (leaving) shade.to(1, Motion.LEAVE);
             return;
         }
-        if (!s.playing()) forget();
+        if (!s.playing()) { forget(); reached = null; }
         long before = came;
         if (s.picture != 0 && (nextMap != null && s.picture == nextId || here.picture == 0 && s.picture == mapId)) arrive(s);
         if (s.picture != 0 || s.state != DeckState.PLAYER) mapless = 0; else if (mapless == 0) mapless = Motion.now();
@@ -212,7 +253,7 @@ final class DeckView extends View {
         if (s.state != DeckState.BATTLE) bestiary.forget();
         if (!leaving && words != null) {
             if (came != before) wordsAt = came;
-            hear(words);
+            hear(words, false);
         }
         if (s.gil != now.gil || gil.isEmpty()) gil = thousands.format(s.gil);
         if (s.fast != now.fast) fast = s.fast > 0 ? Speed.say(s.fast) : null;
@@ -230,7 +271,7 @@ final class DeckView extends View {
         came = late = 0;
         leaving = false;
         shade.set(0);
-        if (words != null) hear(words);
+        if (words != null) hear(words, false);
     }
     private static float looks(DeckState s) { return (float) Math.toDegrees(Math.atan2(s.dx, -s.dy)); }
     void showMap(int id, Bitmap b, Rect part) {
@@ -290,11 +331,19 @@ final class DeckView extends View {
     /** Nothing of the guide from here on: its data are not what they should be. */
     void guideOff() {
         guideFailed = true;
-        hear(new Guide.Screen());
+        hear(new Guide.Screen(), false);
     }
-    /** The guide or the sheet of the enemies goes if it cannot be drawn; any other fault is not theirs. */
+    /** What says a goal, what moves in the guide, the sheet of the enemies or the guide goes if it cannot be drawn; any other fault is not theirs. */
     private void broken(RuntimeException e) {
+        if (saying) {
+            Log.w(Deck.TAG, "the goals that are reached are not said any more, that cannot be drawn: " + e);
+            saying = false;
+            reachedOff = true;
+            reached = null;
+            return;
+        }
         if (telling && !tellFailed) { sheetOff(e); return; }
+        if (guide.still(e)) return;
         if (!guide.ready()) throw e;
         Log.w(Deck.TAG, "the guide is off, it cannot be drawn: " + e);
         guideOff();
@@ -302,13 +351,32 @@ final class DeckView extends View {
     boolean guideFailed() { return guideFailed; }
     void showGuide(Guide.Screen s) {
         if (guideFailed) return;
-        if (leaving) words = s; else hear(s);
+        if (heard == null || heard.load != s.load || !s.ready) feel.forget();
+        Feel.Event by = now.playing() ? Feel.between(heard, s) : null;
+        heard = s;
+        happened = by;
+        if (s.reaches != reaches) {
+            if (reaches >= 0 && now.playing() && !s.reached.isEmpty() && !reachedOff) {
+                reached = s.reached.get(0);
+                more = s.reached.size() > 1 ? getContext().getString(R.string.guide_reached_more, "", s.reached.size() - 1) : "";
+                reachedAt = 0;
+            }
+            reaches = s.reaches;
+        }
+        boolean moves = false;
+        if (leaving) words = s; else moves = hear(s, spoke && now.playing());
+        happened = null;
+        if (by != null && !moves) feel.when(by, listens -> { if (listens) feel.on(by); });
     }
-    private void hear(Guide.Screen s) {
+    /** What happened by itself while the guide is told of it, and what is to be heard and felt with the movement that is on. */
+    private Feel.Event happened, due;
+    /** Whether its page moves, and calls onFelt. */
+    private boolean hear(Guide.Screen s, boolean seen) {
         words = null;
-        guide.show(s);
+        boolean moves = guide.show(s, seen);
         if (tab == GUIDE && !s.ready) tab = MAP;
         invalidate();
+        return moves;
     }
     /** How the guide draws each place, by the number of its area. */
     void guideLooks(Map<Integer, Integer> byArea) { guide.looks(byArea); }
@@ -332,8 +400,7 @@ final class DeckView extends View {
         else party.set(gap, bar.top - gap - 40 * u, w - gap, bar.top - gap);
         body.set(wide ? party.right + gap : gap, head.bottom + gap, w - gap, wide ? bar.top - gap : party.top - gap);
         page.set(gap, head.bottom + gap, w - gap, bar.top - gap);
-        note.set(body);
-        RectF[] all = { head, party, body, bar, page, note };
+        RectF[] all = { head, party, body, bar, page };
         for (int i = 0; i < all.length; i++) paints[i] = new LinearGradient(0, all[i].top, 0, all[i].bottom, TOP, BOTTOM, Shader.TileMode.CLAMP);
         arrow.reset();
         arrow.moveTo(0, -2.1f * u);
@@ -342,9 +409,8 @@ final class DeckView extends View {
         arrow.lineTo(-1.6f * u, 1.7f * u);
         arrow.close();
         laid.clear();
-        notedOf = -1;
     }
-    @Override protected void onConfigurationChanged(Configuration c) { laid.clear(); notedOf = -1; }
+    @Override protected void onConfigurationChanged(Configuration c) { laid.clear(); }
 
     private float guideScale() { return u / 10.8f; }
 
@@ -365,6 +431,8 @@ final class DeckView extends View {
         c.drawRoundRect(tmp, 1.2f * u, 1.2f * u, line);
     }
 
+    /** The smallest that a text gets before it loses letters. */
+    private static final float LEAST = 0.66f;
     /** One line of text: align < 0 starts at x, 0 is centred on it, > 0 ends there. Returns its width. */
     float write(Canvas c, String s, float x, float base, float size, int color, boolean bold, int align, float max) {
         pen.setTypeface(bold ? strong : plain);
@@ -373,7 +441,7 @@ final class DeckView extends View {
         pen.setFontFeatureSettings("tnum");
         float w = pen.measureText(s);
         for (int i = 0; i < 2 && w > max; i++) {        // a little smaller before losing letters
-            pen.setTextSize(Math.max(0.66f * size, pen.getTextSize() * 0.98f * max / w));
+            pen.setTextSize(Math.max(LEAST * size, pen.getTextSize() * 0.98f * max / w));
             w = pen.measureText(s);
         }
         if (w > max) {
@@ -440,7 +508,7 @@ final class DeckView extends View {
             if (left > 0) postInvalidateDelayed(left); else forget();
         }
         int saved = c.getSaveCount();
-        for (boolean done = false; !done; ) try {           // (at most twice more: what fails is off then, and another fault goes on)
+        for (boolean done = false; !done; ) try {           // (at most four times more: what fails is off then, and another fault goes on)
             changes();
             drawAll(c);
             done = true;
@@ -451,27 +519,21 @@ final class DeckView extends View {
         if (!spoke) guide.clear();
         float k = appear(lit);
         if (k < 1) c.drawColor(Motion.faded(Color.BLACK, 1 - k));
+        removeCallbacks(wake);
         if (busy) postInvalidateOnAnimation();
+        else if (spoke && sheet == GUIDE && guide.wakes() > 0) postDelayed(wake, guide.wakes());
     }
-    /** Whether the guide has the whole page: when it needs that, or when the note with its warning would leave the map no room. */
-    private boolean guideFills() {
-        if (tab != GUIDE || guide.whole()) return tab == GUIDE;
-        if (notedOf != guide.changed) {
-            notedOf = guide.changed;
-            noteFrom = note.bottom - guide.noteHigh(note.width() / guideScale()) * guideScale();
-        }
-        return guide.warns() && noteFrom - body.top < 100 * guideScale();
-    }
+    private final Runnable wake = this::invalidate;
     /** What is not the same as in the frame before begins to appear. */
     private void changes() {
         long t = Motion.now();
+        busy |= guide.moves();
         String name = leaving ? here.place : now.place;
-        boolean noting = tab == GUIDE && !guideFills(), all = lit == 0 || on != now.playing();
-        int p = tab != MAP && !noting ? tab : now.state == DeckState.BATTLE ? FOES : MAP;
+        boolean all = lit == 0 || on != now.playing();
+        int p = tab != MAP ? tab : now.state == DeckState.BATTLE ? FOES : MAP;
         if (all) lit = t;
         if (all || p != sheet && (p == GUIDE || sheet == GUIDE)) for (Motion.Glide i : life) i.forget();
         if (all || p != sheet) { sheetAt = all ? 0 : t; for (Motion.Glide i : foeLife) i.forget(); }
-        if (all || noting != noted) noteAt = all ? 0 : t;
         if (all || !name.equals(title)) { titleAt = all ? 0 : t; lastTitle = title; }
         on = now.playing();
         sheet = p;
@@ -481,7 +543,6 @@ final class DeckView extends View {
             listener.onMap(shows);
             listener.onWant(listed());
         }
-        noted = noting;
         title = name;
     }
     /** How far it has come, what appears since then. As long as something is on its way, there is another frame. */
@@ -509,20 +570,17 @@ final class DeckView extends View {
             return;
         }
         box(c, head, 0);
-        float base = head.centerY() + 1.5f * u, pad = 2.5f * u;
-        float w = write(c, word("gil"), head.right - pad, base, 3.4f * u, DIM, true, 1, head.width());
-        w += write(c, gil, head.right - pad - w - 0.8f * u, base, 4.2f * u, INK, false, 1, head.width());
-        w += write(c, clock, head.right - pad - w - 4 * u, base, 4.2f * u, INK, false, 1, head.width());
-        if (fast != null) w += 2.5f * u + write(c, fast, head.right - pad - w - 6.5f * u, base, 3.4f * u, DIM, true, 1, head.width());
-        boolean told = turns.shown(c, now, head.left + pad, base, head.width() - w - 12 * u, u);
-        busy |= turns.moving;
-        if (turning && !told) { titleAt = Motion.now(); lastTitle = ""; }
-        turning = told;
-        float k = appear(titleAt);
-        if (!told) write(c, k < 0.5f ? lastTitle : title, head.left + pad, base, 4.4f * u, Motion.faded(GOLD, Math.abs(2 * k - 1)), true, -1, head.width() - w - 12 * u);
-        k = appear(sheetAt);
+        drawHead(c);
+        if (reached != null) {
+            saying = true;
+            drawReached(c);
+            saying = false;
+        }
+        float k = appear(sheetAt);
         if (sheet == GUIDE) {
-            box(c, page, 4, 0, guide.last() ? 1 : 0);
+            GuideView.split(page, guideScale(), tiles, beside, guide.large);
+            box(c, tiles, 4);
+            box(c, beside, 4, 0, guide.loud() ? 1 : 0);
             layer(c, page, k);
             speak(c, GUIDE, page);
             c.restore();
@@ -531,11 +589,6 @@ final class DeckView extends View {
         }
         drawBar(c);
         drawParty(c);
-        if (tab == GUIDE && note.top != noteFrom) {         // (it is as high as what it says)
-            note.top = noteFrom;
-            paints[5] = new LinearGradient(0, noteFrom, 0, note.bottom, TOP, BOTTOM, Shader.TileMode.CLAMP);
-        }
-        body.bottom = tab == GUIDE ? note.top - u : note.bottom;
         box(c, body, 2);
         layer(c, body, k);
         if (sheet != MAP) c.translate(0, 2 * u * (1 - k));
@@ -544,43 +597,89 @@ final class DeckView extends View {
         else if (sheet == HELPS) drawHelps(c);
         else drawItems(c, sheet == ITEMS ? items : keys);
         c.restore();
-        if (tab == GUIDE) drawNote(c);
     }
-    /** What the guide says: on its page, in the note or under the map. While something moves it stands still, and is not laid out in every frame. */
+    /** The line at the top: the place, the time, the money. */
+    private void drawHead(Canvas c) {
+        float base = head.centerY() + 1.5f * u, pad = 2.5f * u;
+        float big = guide.ready() ? 4.44f : 4.4f, mid = guide.ready() ? 4.07f : 4.2f, small = guide.ready() ? 3.52f : 3.4f;    // (the sizes of the guide)
+        float w = write(c, word("gil"), head.right - pad, base, small * u, DIM, true, 1, head.width());
+        w += write(c, gil, head.right - pad - w - 0.8f * u, base, mid * u, INK, false, 1, head.width());
+        w += write(c, clock, head.right - pad - w - 4 * u, base, mid * u, INK, false, 1, head.width());
+        if (fast != null) w += 2.5f * u + write(c, fast, head.right - pad - w - 6.5f * u, base, small * u, DIM, true, 1, head.width());
+        boolean told = turns.shown(c, now, head.left + pad, base, head.width() - w - 12 * u, u);
+        busy |= turns.moving;
+        if (turning && !told) { titleAt = Motion.now(); lastTitle = ""; }
+        turning = told;
+        float k = appear(titleAt);
+        if (!told) write(c, k < 0.5f ? lastTitle : title, head.left + pad, base, big * u, Motion.faded(GOLD, Math.abs(2 * k - 1)), true, -1, head.width() - w - 12 * u);
+    }
+    /** For a moment that line says the goal that was just reached: it runs over it in steps, a medal turns up, and it runs off again. */
+    private void drawReached(Canvas c) {
+        boolean first = reachedAt == 0;
+        if (first) reachedAt = Motion.now();
+        long t = Motion.now() - reachedAt;
+        boolean still = !android.animation.ValueAnimator.areAnimatorsEnabled();
+        if (t >= Motion.REACHED) { reached = null; return; }
+        int in = still ? 6 : (int) Math.min(6, t / 40 + 1), out = still ? 0 : (int) Math.max(0, 6 - (Motion.REACHED - t) / 40), beat = still ? 99 : (int) (t / 60);
+        if (in < 6 || out > 0 || beat < 16) busy = true; else postInvalidateDelayed(Math.max(1, Motion.REACHED - (still ? 0 : 240) - t));
+        float k = Math.max(1, Math.round(0.42f * u)), x = head.left + 2.5f * u, mid = head.centerY();
+        c.save();
+        float from = head.left + head.width() * out / 6, to = head.left + head.width() * in / 6, edge = 1.2f * u;
+        c.clipRect(from, head.top, to, head.bottom);
+        box(c, head, 0, 0, 1);
+        float turn = beat < 5 ? 0 : beat == 5 ? 0.7f : beat == 6 ? 0.25f : beat == 7 ? 0.25f : beat == 8 ? 0.7f : 1, w = GuideArt.width(GuideArt.MEDAL) * k;
+        c.save();
+        c.scale(turn == 0 ? 1 : turn, 1, x + w / 2, mid);
+        GuideArt.draw(c, beat < 7 ? GuideArt.HIDDEN : GuideArt.MEDAL, k, x, mid - 8.5f * k, 1);
+        c.restore();
+        x += w + 2 * u;
+        w = 1.4f * u + write(c, getContext().getString(R.string.guide_reached), x, mid + 1.5f * u, 4.2f * u, GOLD, true, -1, head.width() / 2);
+        float room = head.right - x - w - 2.5f * u;
+        if (first) {                                    // (what does not fit is cut off the goal, and never how many more there are)
+            pen.setTypeface(plain);
+            pen.setTextSize(LEAST * 4.2f * u);
+            reached = TextUtils.ellipsize(reached, pen, room - pen.measureText(more) - 0.2f * u, TextUtils.TruncateAt.END) + more;
+        }
+        write(c, reached, x + w, mid + 1.5f * u, 4.2f * u, INK, false, -1, room);
+        fill.setColor(GOLD);                            // (the edge that runs over it)
+        if (in < 6) c.drawRect(to - edge, head.top, to, head.bottom, fill);
+        if (out > 0) c.drawRect(from, head.top, from + edge, head.bottom, fill);
+        c.restore();
+        x = head.left + 2.5f * u;
+        w = GuideArt.width(GuideArt.MEDAL) * k;
+        for (int i = 0; i < 3; i++) if (beat >= 9 + i && beat < 12 + i) GuideArt.draw(c, GuideMoves.GLEAM, k * 0.6f, x + w * SPARK[2 * i], mid + 7 * k * SPARK[2 * i + 1], 1);
+    }
+    private static final float[] SPARK = { 0.75f, -1.1f, -0.15f, -0.2f, 0.8f, 0.35f };
+    /** What the guide says: on its page or under the map. While something moves it stands still, and is not laid out in every frame. */
     private void speak(Canvas c, int what, RectF in) {
         spoke = true;
-        if (!moved && !busy || guide.rolls()) { spokenOf = -1; speaks(c, what, in); return; }
+        if (!moved && !busy || guide.rolls()) { spokenOf = -1; speaks(c, what, in); guide.move(c); return; }
+        float come = guide.come();
         if (spokenOf != guide.changed || !in.equals(spokenIn)) {
+            was = come < 1 && spokenOf >= 0 && in.equals(spokenIn);
+            if (was) { Picture p = before; before = spoken; spoken = p; }
             try { speaks(spoken.beginRecording(getWidth(), getHeight()), what, in); } finally { spoken.endRecording(); }
             spokenOf = guide.changed;
             spokenIn.set(in);
         }
+        if (come >= 1 || !was) { c.drawPicture(spoken); guide.move(c); return; }
+        float edge = guide.edge(in);                    // (from above, in steps)
+        c.save();
+        c.clipRect(in.left, edge, in.right, in.bottom);
+        c.drawPicture(before);
+        guide.moved(c);
+        c.restore();
+        c.save();
+        c.clipRect(in.left, in.top, in.right, edge);
         c.drawPicture(spoken);
+        guide.move(c);
+        c.restore();
     }
     private void speaks(Canvas c, int what, RectF in) {
         guide.clear();
-        if (what == GUIDE) guide.draw(c, in, guideScale());
-        else if (what == MAP) guide.strip(c, in.left, in.top, in.width(), guideScale());
-        else guide.note(c, in, guideScale());
+        if (what == GUIDE) guide.draw(c, tiles, beside, guideScale());
+        else guide.strip(c, in.left, in.top, in.width(), guideScale());
     }
-    private void drawNote(Canvas c) {
-        float dark = at(shade);
-        box(c, note, 5);
-        layer(c, note, appear(noteAt));
-        layer(c, note, appear(wordsAt));
-        speak(c, FOES, note);
-        c.restore();
-        shade(c, note.left + 1.2f * u, note.top + 1.2f * u, note.right - 1.2f * u, note.bottom - 1.2f * u, dark);
-        c.restore();
-        boolean owl = guide.sure() && now.state != DeckState.BATTLE && !leaving && came == 0;
-        if (owl && !asleep) owlAt = Motion.now();       // (it sits on the edge of the map: it comes when the map is there, and has gone when that goes)
-        asleep = owl;
-        if (!owl) return;
-        float k = Math.round(5 * guideScale()), x = note.right - 22 * k, come = appear(owlAt);
-        GuideArt.draw(c, GuideArt.ASLEEP, k, x, note.top - 17 * k, come);
-        GuideArt.draw(c, GuideArt.DREAM, Math.round(3 * guideScale()), x + 12 * k, note.top - 24 * k, 0.8f * come);
-    }
-
     private void drawBar(Canvas c) {
         int[] tabs = guide.ready() ? GUIDED : TABS;
         float gap = u, w = (bar.width() - (tabs.length - 1) * gap) / tabs.length, size = (guide.ready() ? 3.52f : 3.8f) * u, most = w - (guide.ready() ? 1.2f : 2) * u;
@@ -803,7 +902,7 @@ final class DeckView extends View {
         for (int n = 0; n < here.icons.size(); n++) {
             DeckState.Icon i = here.icons.get(n);
             float sx = (i.x - left) * zoom, sy = (i.y - top) * zoom;
-            fill.setColor(Color.argb(216, 10, 14, 60));
+            fill.setColor(own(Color.argb(216, 10, 14, 60)));
             c.drawCircle(sx, sy, 2.5f * u, fill);
             line.setColor(EDGE);
             line.setStrokeWidth(0.2f * u);
@@ -850,7 +949,7 @@ final class DeckView extends View {
     private void drawTown(Canvas c, float fw, float fh) {
         tmp.set(2 * u, fh - 10 * u, fw - 2 * u, fh - 2 * u);
         float k = appear(townAt);
-        fill.setColor(Motion.faded(Color.argb(225, 8, 12, 64), k));
+        fill.setColor(Motion.faded(own(Color.argb(225, 8, 12, 64)), k));
         c.drawRoundRect(tmp, u, u, fill);
         write(c, town.visited ? town.name : "???", fw / 2, fh - 4.6f * u, 4 * u, Motion.faded(GOLD, k), true, 0, fw - 8 * u);
     }
@@ -951,7 +1050,9 @@ final class DeckView extends View {
             Button b = buttons.get(i);
             if (b.at.contains(tx, ty)) { order(b.what + " " + b.choice); return; }
         }
-        if (guide.tap(tx, ty)) { invalidate(); return; }
+        boolean sealed = !guide.told(), nudge = guide.nudges();
+        int tile = guide.tile();
+        if (guide.tap(tx, ty)) { feel.on(sealed && guide.told() ? Feel.Event.HINT : tile != guide.tile() ? Feel.Event.TILE : nudge && !guide.nudges() ? Feel.Event.CLOSE : Feel.Event.KEY); invalidate(); return; }
         if (tab == GUIDE || !now.playing() || !body.contains(tx, ty)) return;
         if (tab == MAP && !here.towns.isEmpty()) {       // a place of the world: its name; anywhere else, closer or farther
             DeckState.Town best = null;
@@ -961,11 +1062,15 @@ final class DeckView extends View {
                 if (d < most && !i.name.isEmpty()) { most = d; best = i; }
             }
             if (best == null && town == null) near = !near;
+            feel.on(best != null && best != town ? Feel.Event.TILE : Feel.Event.KEY);
             if (best != town) townAt = Motion.now();
             town = best;
-        } else if (tab == MAP) near = !near;
-        else if (listed() && list.contains(tx, ty)) {
+        } else if (tab == MAP) {
+            near = !near;
+            feel.on(Feel.Event.KEY);
+        } else if (listed() && list.contains(tx, ty)) {
             int i = (int) ((ty - list.top + panY) / (7.4f * u)) * 2 + (tx > body.centerX() ? 1 : 0);
+            if (i < shown().size()) feel.on(Feel.Event.TILE);
             chosen = i < shown().size() && i != chosen ? i : -1;
             chosenAt = Motion.now();
         }
@@ -974,10 +1079,13 @@ final class DeckView extends View {
         invalidate();
     }
     private void order(String o) {
+        boolean not = o.equals("tab " + GUIDE) && !guide.ready();
+        feel.on(not ? Feel.Event.NOT : o.startsWith("tab ") ? Feel.Event.TAB : o.startsWith("foe ") ? Feel.Event.TILE : Feel.Event.KEY);
         if (o.equals("tab " + HIDE)) { listener.onHide(); return; }
-        if (o.equals("tab " + GUIDE) && !guide.ready()) return;
+        if (not) return;
         if (o.startsWith("tab ")) {
             tab = o.charAt(4) - '0';
+            guide.finish();
             if (tab == GUIDE) guide.home();
             chosen = -1;
             chosenAt = 0;
@@ -996,7 +1104,7 @@ final class DeckView extends View {
         invalidate();
     }
     private void drag(float dx, float dy) {
-        if (tells && now.state == DeckState.BATTLE && (tab == MAP || tab == GUIDE && noted)) {
+        if (tells && now.state == DeckState.BATTLE && tab == MAP) {
             try { bestiary.drag(dy); } catch (RuntimeException e) { sheetOff(e); }
         } else if (tab == GUIDE) guide.drag(dy);
         else if (listed()) panY = Math.max(0, Math.min(bottom(), panY + dy));

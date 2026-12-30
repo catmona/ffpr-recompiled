@@ -50,6 +50,7 @@ Each one loads five modules: the `.exe` (0x140000000), `UnityPlayer.dll` (0x1800
 | `runtime/src/one_map.c` | The game's small map is not seen while the second screen shows its own, if the player asks for it |
 | `runtime/src/autosave.c`, `may_save.h` | The save on leaving: the texts of a `SaveSlotData`, made into a file of the autosave slot by `SaveSlotManager.CloudConvertEncryptData`, in `left.sav`. No slot of the game is written. `GameActivity` asks for it in `onPause`, waits in `onStop`, and offers it before the game starts. `left.no` says why there was no save on leaving. `may_save.h` is the one rule for where the party may save, also for `quick.c` |
 | `runtime/src/wait.c` | *IV* to *VI*: the time of a battle stands still for as long as the player chooses (`W64_WAIT=1`); what the games' own Wait mode leaves out |
+| `runtime/src/sound.c`, `Feel.java` | What a touch of the second screen sounds and feels like, if the player asks for it: `Feel.Event` is the table, the running game plays its own sound (`sound <name> [late]`), Android does the vibration. The app has no sound of its own |
 | `runtime/src/failure.c`, `gfx/dxvk/hp_why.h`, `Failure.java` | Why a game did not get to its first image, and the notice of the start screen |
 | `runtime/src/modules_lazy.c`, `w64_jit.c` | Loads the modules, asks for the translation of what is called |
 | `runtime/src/tour.c` | Only in the test build: goes to any map, battle or scene |
@@ -89,7 +90,8 @@ The `answer` of a hint names places, people and items of the game, because that 
 The other names on the screen come from the running game, and only those that the player has met.
 An achievement that names somebody or something of the story has a second text without the name until it is earned (`ach_…_unmet`).
 
-`assets/guide/ff<n>.json`: numbers and our sentences in both languages. A key is only there when the game has some of it.
+`assets/guide/ff<n>.json`: numbers and our sentences in both languages. A key is only there when the game has some of it. `cost`: what it means to miss a thing (2 = an achievement is lost in
+this save, 1 = another save makes up for it); `ways`: how to get a goal that no warning and no hint leads to, for who asks.
 
 | Key | What |
 |---|---|
@@ -123,6 +125,7 @@ The program and the app read settings from the environment. On Android they come
 | `W64_INPUT`, `W64_CTL=<file>` | Orders for the keyboard, mouse and gamepad: at the start, or added to a file while it runs |
 | `W64_RENDER_SIZE`, `W64_LANG`, `W64_CPUS` | Resolution, language, processors that the game sees |
 | `W64_SPEED="5 3 1.5 3 20000 20000"`, `W64_SPEED_LOG=1` | Fast-forward, as the app asks for it; every five seconds, how fast the game's clock really goes |
+| `W64_FILTER=tv\|lcd` | A filter for the finished picture: `gfx/dxvk/hp_filter_<name>.frag` in the place of the shader with which DXVK copies the picture to the screen. A new file is a new filter |
 | `W64_AHEAD=0` | Does not translate ahead |
 | `HP_DXVK_LACKS=<feature or extension>,…` | DXVK sees a graphics chip without them (`tools/test_failure.sh`) |
 | `W64_JIT_ORDER`, `NINAH_JIT_VERBOSE` | Memory order, messages of the translator |

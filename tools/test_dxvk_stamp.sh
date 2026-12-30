@@ -21,16 +21,16 @@ for t in python3 cmake ninja git; do
   printf '#!/bin/sh\necho "%s $*" >> "$STAMP_LOG"\n' "$t" > "$W/bin/$t"
   chmod +x "$W/bin/$t"
 done
-# What prepare.py leaves behind for the three checks: its own line that writes PREPARE_SHA256, and the header.
+# What prepare.py leaves behind for the three checks: its own lines that write PREPARE_SHA256 and FILTERS, and the header.
 cat > "$W/prepared.py" << 'EOF'
 import hashlib, pathlib, shutil, sys, types
 script, out = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
-lines = [l for l in script.read_text(encoding="utf-8").splitlines() if '"PREPARE_SHA256"' in l]
-if len(lines) != 1:
-    raise SystemExit("prepare.py: expected one line that writes PREPARE_SHA256")
+lines = [l for l in script.read_text(encoding="utf-8").splitlines() if l.startswith("FILTERS = ") or '"PREPARE_SHA256"' in l or 'output / "FILTERS"' in l]
+if len(lines) != 3:
+    raise SystemExit("prepare.py: expected one line that writes PREPARE_SHA256, and two for FILTERS")
 (out / "src/dxvk").mkdir(parents=True)
 shutil.copy2(script.parent / "hp_pipecache_header.h", out / "src/dxvk/hp_pipecache_header.h")
-exec(lines[0], {"args": types.SimpleNamespace(output=out), "here": script.parent, "__file__": str(script),
+exec("\n".join(lines), {"args": types.SimpleNamespace(output=out), "here": script.parent, "__file__": str(script),
                 "hashlib": hashlib, "pathlib": pathlib})
 EOF
 
@@ -43,7 +43,7 @@ fresh() {
   rm -rf "$W/a tree" "$W/bd"
   mkdir -p "$P/tools" "$P/gfx/dxvk" "$P/build" "$W/bd"
   cp "$ROOT/tools/build_android_win.sh" "$ROOT/tools/build_dxvk.sh" "$P/tools/"
-  cp "$ROOT/gfx/dxvk/prepare.py" "$ROOT/gfx/dxvk/hp_pipecache_header.h" "$ROOT/gfx/dxvk/check_source.cmake" "$P/gfx/dxvk/"
+  cp "$ROOT/gfx/dxvk/prepare.py" "$ROOT/gfx/dxvk/hp_pipecache_header.h" "$ROOT/gfx/dxvk/check_source.cmake" "$ROOT"/gfx/dxvk/hp_filter_*.frag "$P/gfx/dxvk/"
   "$PY" "$W/prepared.py" "$P/gfx/dxvk/prepare.py" "$P/build/dxvk-src" || exit 2
 }
 
@@ -94,6 +94,16 @@ expect stale
 echo "== header missing in the prepared copy"
 fresh
 rm "$P/build/dxvk-src/src/dxvk/hp_pipecache_header.h"
+expect stale
+
+echo "== filter changed"
+fresh
+echo "// changed" >> "$P/gfx/dxvk/hp_filter_tv.frag"
+expect stale
+
+echo "== one more filter"
+fresh
+echo "// new" > "$P/gfx/dxvk/hp_filter_new.frag"
 expect stale
 
 echo "== CMakeLists.txt uses that check"

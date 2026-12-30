@@ -64,22 +64,6 @@ final class AchievementsPage extends Page {
     private boolean secret(Library.Entry e, Achievements.Goal g) { return !g.earned() && !e.finished && !Library.plain(g.name); }
     /** Under a "?" not even what kind of goal it is. */
     private String name(Library.Entry e, Achievements.Goal g) { return g.name.startsWith(STORY) && !g.earned() ? say(R.string.page_story_next) : secret(e, g) ? say(R.string.page_hidden) : Achievements.text(getContext(), e.goals, g); }
-    private static String sign(String name) {
-        switch (name) {
-            case "total_gil": return "coin";
-            case "monster_hunt": return "foe";
-            case "treasure_box": case "get_hidden_item": return "chest";
-            case "picture_book": return "book";
-            case "area_visit": return "place";
-            case "level_all": case "job_master": return "level";
-            case "pazzle_play": return "puzzle";
-            case "word_master": return "words";
-            case "magic_skill_master": case "all_summon": case "all_hidden_summon": case "magic_learning": case "blue_magic_master": case "magicite_collect": return "spell";
-            case "piano_master": return "note";
-            case ALL: return "star";
-            default: return "sword";
-        }
-    }
 
     @Override void build() {
         Library lib = app.home.library();
@@ -261,7 +245,7 @@ final class AchievementsPage extends Page {
             Achievements.Goal g = r.goals.get(i);
             float tap = Math.min(180, seg - 8);
             Words goal = word(number(reach[i]), S, !g.earned(), tap - 16);
-            String art = PageArt.medal(sign(name), g.earned());
+            String art = GuideArt.medal(GuideArt.stands(name), g.earned());
             medal("road" + line + "-" + i, e, g, x + x0 + seg * (i + 1) - tap / 2, y + high / 2 - 63, tap, 124, (c, s) -> {
                 PageArt.middle(c, art, 4, s.w / 2, 38);
                 goal.draw(c, s.w / 2, 72, INK, MIDDLE);
@@ -281,7 +265,7 @@ final class AchievementsPage extends Page {
         for (int i = 0; i < on.size(); i++) {
             Achievements.Goal g = on.get(i);
             boolean part = g.name.startsWith(STORY);
-            String art = PageArt.medal(part ? g.earned() ? String.valueOf(story.indexOf(g) + 1) : "?" : secret(e, g) ? "?" : sign(g.name), g.earned());
+            String art = GuideArt.medal(part ? g.earned() ? String.valueOf(story.indexOf(g) + 1) : "?" : secret(e, g) ? "?" : GuideArt.stands(g.name), g.earned());
             medal(key + "-" + i, e, g, x + 176 + i * step, y - 7, Math.min(100, step - 1), 97, (c, s) -> PageArt.middle(c, art, 4, s.w / 2, 51));
             keys.add(key + "-" + i);
         }

@@ -12,7 +12,8 @@ BD=${BUILD:-$ROOT/build/android-lazy}
 mkdir -p "$BD"
 DXVK_SRC=${DXVK_SRC:-$ROOT/build/dxvk-src}
 if [ "$(cat "$DXVK_SRC/PREPARE_SHA256" 2>/dev/null)" != "$(sha256sum "$ROOT/gfx/dxvk/prepare.py" | cut -d' ' -f1)" ] ||
-   ! cmp -s "$ROOT/gfx/dxvk/hp_pipecache_header.h" "$DXVK_SRC/src/dxvk/hp_pipecache_header.h"; then
+   ! cmp -s "$ROOT/gfx/dxvk/hp_pipecache_header.h" "$DXVK_SRC/src/dxvk/hp_pipecache_header.h" ||
+   ! cat "$ROOT"/gfx/dxvk/hp_filter_*.frag | cmp -s - "$DXVK_SRC/FILTERS"; then
   "${PYTHON:-python}" "$ROOT/gfx/dxvk/prepare.py" "$ROOT/third_party/dxvk-native" "$DXVK_SRC"
   SHADER_TOOLS="$NDK/shader-tools/windows-x86_64" "${PYTHON:-python}" "$ROOT/gfx/dxvk/shaders.py" "$DXVK_SRC"
 fi

@@ -52,11 +52,16 @@ nombre, tu contraseña y Steam Guard.
 En una consola con dos pantallas, activa **Dos pantallas** y después **Guía**, debajo. Vale para *Final Fantasy I* a *VI*, sigue el
 juego por sí sola y no usa la red.
 
-- **Lo que queda aquí**: los cofres y las cosas ocultas del lugar donde estás, y en el mapa dónde están, si lo pides.
-- **Últimas oportunidades**: un aviso antes de que algo se pierda para siempre, también si está en otro lugar.
-- **Pistas**: primero una pista, y la respuesta solo si vuelves a preguntar. También para los desvíos, donde se pueden hacer.
-- **Ya visitado**: los lugares donde has estado, con lo que encontraste y lo que dejaste.
-- **Metas**: cuánto te falta para los logros.
+A la izquierda hay siempre cuatro cuadros, y el que tocas se abre al lado:
+
+- **Antes de seguir**: lo que perderías para siempre si siguieras ahora, y dónde está, también si está en otro lugar. Si no perderías nada, lo
+  dice. Al tocar una línea cuenta más, y qué pasa si te lo saltas.
+- **Ya visitado**: los lugares donde has estado y lo que queda en ellos, primero los que se acaban de abrir, y los menos lugares donde viven los
+  enemigos que nunca has vencido. Los cofres y las cosas ocultas de un lugar se pueden ver en el mapa.
+- **Logros**: cuánto llevas, cuál tienes más cerca y, si el juego no explica uno, cómo conseguirlo, si lo pides.
+- **¿Y ahora?**: primero una pista, y la respuesta solo si vuelves a preguntar. También para los desvíos, donde se pueden hacer.
+- **Se mueve contigo**: un cofre que abres pasa a ser un punto, la reja baja cuando se acerca una última oportunidad, y una meta que alcanzas tiene
+  su momento. Si las animaciones de Android están quitadas, no se mueve nada.
 - **Sin destripes**: no nombra nada que no hayas conocido, salvo que se lo pidas. Tres niveles deciden cuánto enseña:
   **Solo números**, **Pistas** y **Todo**.
 
@@ -82,6 +87,11 @@ fin con ella. Si dice algo que no es, [avísame](https://github.com/catmona/ffpr
   guarda cuando pasas a otra app o el aparato se duerme, a pie y donde se abre el menú del juego. Si Android cierra el juego, la app te
   pregunta la próxima vez si quieres seguir desde ahí. Solo entonces ocupa el lugar del autoguardado, tras copiar tus partidas. Si al salir
   no se pudo guardar, te lo dice.
+- **Al tocar**: lo que tocas en la segunda pantalla responde con vibración, o con sonido y vibración, y también un logro, un lugar donde no
+  queda nada y una última oportunidad. El propio juego toca sus sonidos: la app no añade ninguno, y cuentan su volumen y los paquetes que
+  cambian sonidos. Calla mientras el juego carga, cuenta una escena o está en pausa.
+- **Filtro**: la imagen del juego como en una tele antigua (líneas finas, bordes más suaves) o una portátil (una rejilla fina), con el mismo brillo. La página de los
+  extras enseña un ejemplo. Está solo sobre el juego, no sobre la segunda pantalla ni los avisos. Apagado, no se añade nada.
 - **Paquetes** hechos para [Magicite](https://github.com/Silvris/Magicite), un cargador de mods de las versiones de PC: otros colores, dibujos y
   textos. Vienen con el juego cuando lo copias, y tú eliges cuáles valen. Lo que no encaja con tu versión del juego se queda fuera, y la
   página dice por qué.
@@ -95,7 +105,7 @@ fin con ella. Si dice algo que no es, [avísame](https://github.com/catmona/ffpr
   vuelta hasta que cierres la segunda pantalla o, dentro de un lugar, lo pulses otra vez. En el mapa del mundo cambia el tamaño, como siempre.
 - **Quién actúa después**: en un combate, la parte de arriba de la segunda pantalla dice quién actúa ahora y quién va después. En *I* a *III* se sabe
   en cuanto todos han elegido; en *IV* a *VI* enseña a quién le toca ya y lo llenas que están las barras de los demás, también las de los enemigos.
-- **Aspecto**: otro color para las ventanas de los juegos, dibujos propios para los botones del mando y retratos en los diálogos: quien
+- **Aspecto**: otro color para las ventanas de los juegos y la segunda pantalla, dibujos propios para los botones del mando y retratos en los diálogos: quien
   habla de tu grupo sale junto al cuadro, con la imagen del menú del propio juego (*II*, *IV*, *V* y *VI*).
 - **Correr en el mapa**: B también corre en el mapa del mundo.
 - **Saltar los logotipos**: el juego se abre en su título.
@@ -180,9 +190,10 @@ salvo que inicies sesión en Steam. Desinstalar la app los borra, y **Copiar par
 **Controles.** Los mandos funcionan, y los juegos dibujan los botones del que uses. Sin mando aparece uno en la pantalla, y los
 menús se pueden tocar: el primer toque elige y el segundo acepta.
 
-**Velocidad al andar (*Final Fantasy I*).** El juego anda a una velocidad que no encaja en 60 imágenes por segundo, y por eso el fondo avanza
-a tironcitos. **Opciones**, **Velocidad al andar** ofrece **Suave, a la misma velocidad**, **Suave, más lento (75 %)** y **Suave, más rápido
-(150 %)** cuando ese juego está; se queda **Como en el juego** hasta que la cambies, y se nota la próxima vez que abras el juego.
+**Velocidad al andar.** Los juegos andan a una velocidad que no encaja en 60 imágenes por segundo, y por eso el fondo avanza a
+tironcitos. **Opciones**, **Velocidad al andar** ofrece **Suave, un poco más rápido**, **Suave, más lento (75 %)** y **Suave, más rápido
+(150 %)**, en los seis juegos; se queda **Como en el juego** hasta que la cambies, y se nota la próxima vez que abras un juego. Suave,
+el grupo va un poco más rápido que en el juego (visto en una AYN Thor en *I*: andando un 11 %, corriendo un 4 %).
 
 **Dos pantallas.** En un aparato con dos pantallas propias, como la AYN Thor, se activa con el interruptor de la pantalla
 de inicio. La otra pantalla enseña entonces el mapa del sitio con sus puertas y
@@ -190,11 +201,11 @@ tiendas, tu grupo, los objetos con lo que hacen, los enemigos con su vida durant
 con un toque. **Ocultar** la cierra hasta que vuelvas al juego. Viene apagado. Una tele o un monitor siguen copiando el
 juego.
 En **Ayudas**, **Qué mostrar de los enemigos** se puede poner en **Bestiario**: en un combate se ven entonces también sus debilidades, sus
-resistencias y lo que se les puede robar o sueltan, pero solo de las clases de enemigos que ya has vencido antes. Está apagado hasta que lo eliges.
+resistencias y lo que se les puede robar o sueltan, pero solo de las clases de enemigos que ya has vencido antes. Lo que ya has robado en este combate sale marcado, en los juegos que lo guardan. Está apagado hasta que lo eliges.
 
 **Guía.** Con el modo de dos pantallas activado, el interruptor **Guía** que sale debajo añade una guía a la otra pantalla, para los seis
-juegos. Cuenta los cofres y las cosas ocultas que quedan donde estás, y los enseña en el mapa si se lo pides. Avisa antes de que algo se
-pierda para siempre. Si te atascas da primero una pista, y la respuesta solo si vuelves a preguntar. También recuerda lo que
+juegos. Dice lo que perderías para siempre antes de seguir. Cuenta los cofres y las cosas ocultas que quedan, y los enseña en el mapa si se
+lo pides. Si te atascas da primero una pista, y la respuesta solo si vuelves a preguntar. También recuerda lo que
 encontraste en los lugares que dejaste atrás y cómo van tus metas. Sigue el juego por su cuenta, no nombra nada que no hayas visto si no
 se lo pides, y en sus ajustes eliges cuánto enseña. No usa la red. Viene apagada.
 

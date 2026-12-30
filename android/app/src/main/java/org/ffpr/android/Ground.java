@@ -11,7 +11,12 @@ import android.graphics.Shader;
 final class Ground {
     private static final int EDGE = 48;
     private static final Paint dusk = new Paint();
-    static { dusk.setShader(new LinearGradient(0, 0, 1, 0, new int[] { 0x0004061A, 0x6604061A, 0xA604061A, 0xCC04061A }, new float[] { 0, 0.3f, 0.65f, 1 }, Shader.TileMode.CLAMP)); }
+    static { dress(); }
+    /** The shade around a map, in the colour that the windows have now. */
+    static void dress() {
+        int dark = DeckView.own(0xFF04061A) & 0xFFFFFF;
+        dusk.setShader(new LinearGradient(0, 0, 1, 0, new int[] { dark, 0x66 << 24 | dark, 0xA6 << 24 | dark, 0xCC << 24 | dark }, new float[] { 0, 0.3f, 0.65f, 1 }, Shader.TileMode.CLAMP));
+    }
 
     private final Bitmap map;
     private final int w, h;

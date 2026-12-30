@@ -49,11 +49,16 @@ password and Steam Guard.
 On a console with two screens, turn on **Second screen** and then **Guide**, under it. It covers *Final Fantasy I* to *VI*, follows the
 game by itself, and uses no network.
 
-- **What is left here**: the chests and the hidden things of the place where you are, and on the map where they are, if you ask.
-- **Last chances**: a warning before something is lost for good, also when it is in another place.
-- **Hints**: a nudge first, and the answer only if you ask again. Side trips have theirs too, where they can be done.
-- **Look back**: the places where you have been, with what you found and what you left there.
-- **Goals**: how far you are with the achievements.
+Four tiles stay at the left, and the one that you touch opens beside them:
+
+- **Before you go on**: what would be lost for good if you went on now, with where it is, also when it is in another place. If nothing would be lost,
+  it says that. A touch on a line tells more, and what it would cost to miss it.
+- **Behind you**: the places where you have been and what is left there, those that have just opened up first, and the fewest places where the enemies
+  live that you have never beaten. The chests and hidden things of a place can be shown on the map.
+- **Achievements**: how far you are, which one is closest, and for those that the game does not explain, how to get them, if you ask.
+- **Stuck?**: a nudge first, and the answer only if you ask again. Side trips have theirs too, where they can be done.
+- **It moves with you**: a chest that you open becomes a dot, the gate comes down when a last chance is near, and a goal that you reach gets its
+  moment. If Android's animations are off, nothing moves.
 - **No spoilers**: it names nothing that you have not met, unless you ask for it. Three levels say how much it shows: **Counts only**,
   **Hints** and **Everything**.
 
@@ -79,6 +84,11 @@ with it yet. If it says something wrong, please [tell me](https://github.com/cat
   when you go to another app or the device goes to sleep, on foot and where the game's menu opens. If Android closes the game, the app asks
   the next time whether you want to go on from there. Only then does it take the place of the game's autosave, once your saves are copied.
   If there was no save when you left, it says so.
+- **Touch**: what you touch on the second screen answers with a vibration, or with a sound and a vibration, and so do a goal you reach, a
+  place where nothing is left and a last chance. The running game plays its own sounds, so nothing is added to the app, and its volume and
+  packs that change sounds count here too. It keeps quiet while the game loads, tells a scene or is paused.
+- **Filter**: the picture of the game as on an old television (fine lines, softer edges) or an old handheld (a fine grid), as bright as before. The page of the
+  extras shows an example. It is over the game only, not over the second screen or the notices. Off, nothing is added.
 - **Packs** made for [Magicite](https://github.com/Silvris/Magicite), a mod loader for the PC versions: other colours, pictures and texts.
   They come along when you copy a game that has them, and you choose which ones count. What does not fit your version of the game is left out,
   and the page says why.
@@ -92,7 +102,7 @@ with it yet. If it says something wrong, please [tell me](https://github.com/cat
   you close the second screen or, in a place, press it again. On the world map it changes the size, as always.
 - **Who acts next**: in a battle the top of the second screen says who acts now and who comes next. In *I* to *III* that is known as soon as everybody
   has chosen; in *IV* to *VI* it shows whose turn is ready and how full the gauges of the others are, those of the enemies too.
-- **Looks**: another colour for the games' windows, our own pictures for the gamepad's buttons, and portraits in the dialogue: whoever of
+- **Looks**: another colour for the games' windows and the second screen, our own pictures for the gamepad's buttons, and portraits in the dialogue: whoever of
   your party speaks stands beside the box, with the picture of the game's own menu (*II*, *IV*, *V* and *VI*).
 - **Run on the map**: B runs on the world map too.
 - **Skip the logos**: a game opens at its title.
@@ -177,10 +187,10 @@ zero, unless you sign in to Steam. Uninstalling the app deletes them, and **Copy
 **Controls.** Gamepads work, and the games draw the buttons of the one you use. Without a gamepad there is one on the screen, and
 the menus can be tapped: the first tap selects and the second one confirms.
 
-**Walking speed (*Final Fantasy I*).** The game walks at a speed that does not fit 60 images per second, so the background moves
-in small jerks. **Options**, **Walking speed** offers **Smooth, same speed**, **Smooth, slower (75%)** and **Smooth, faster (150%)**
-when that game is there; it stays **As in the game** until you change it, and takes effect the next time you open the game. The
-slower and the faster one change running and the ship too. **Extras**, **Run on the map** is something else: it lets the party run on
+**Walking speed.** The games walk at a speed that does not fit 60 images per second, so the background moves in small jerks.
+**Options**, **Walking speed** offers **Smooth, a little faster**, **Smooth, slower (75%)** and **Smooth, faster (150%)**, in all six
+games; it stays **As in the game** until you change it, and takes effect the next time you open a game. Smooth, the party is a
+little faster than in the game (seen on an AYN Thor in *I*: walking 11%, running 4%). The slower and the faster one change running and the ship too. **Extras**, **Run on the map** is something else: it lets the party run on
 the world map, as fast as **Walking speed** says.
 
 **Second screen.** On a device with two screens of its own, such as the AYN Thor, the switch on the start screen turns it on.
@@ -188,11 +198,10 @@ The other screen then shows the map of the place with its
 doors and shops, your party, the items with what they do, the enemies and their HP in a battle, and the boosts of the game, to
 change with a tap. **Hide** closes it until you come back to the game. It is off until you turn it on. A TV or a monitor keeps mirroring the game.
 Under **Boosts**, **What to show of the enemies** can be set to **Bestiary**: a battle then also shows weaknesses, resistances, and what can be
-stolen or dropped, but only of the kinds of enemies that you have beaten before. It is off until you choose it.
+stolen or dropped, but only of the kinds of enemies that you have beaten before. What you have already stolen in this battle is marked, in the games that keep it. It is off until you choose it.
 
-**Guide.** With **Second screen** on, the **Guide** switch under it adds a guide to the other screen, for the six games. It counts the
-chests and the hidden things that are left where you are, and shows them on the map if you ask. It says so before something is lost
-for good. When you are stuck it gives a nudge first, and the answer only if you ask again. It also remembers what you found in the
+**Guide.** With **Second screen** on, the **Guide** switch under it adds a guide to the other screen, for the six games. It says what
+you would lose for good before you go on. It counts the chests and the hidden things that are left, and shows them on the map if you ask. When you are stuck it gives a nudge first, and the answer only if you ask again. It also remembers what you found in the
 places behind you, and how far your goals are. It follows the game by itself, names nothing that you have not met unless you ask for
 it, and its settings say how much it shows. It uses no network. It is off until you turn it on.
 

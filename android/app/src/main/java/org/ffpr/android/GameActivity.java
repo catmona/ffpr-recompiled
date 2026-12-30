@@ -44,6 +44,8 @@ public class GameActivity extends SDLActivity {
     static final String EXTRA_DIR = "dir", EXTRA_NAME = "name";
     /** Longest side of the render surface when the player asks for a reduced resolution. */
     static final int RENDER_MAX = 1280;
+    /** The height of a picture that is RENDER_MAX wide, for a display of w x h. Both sides are a multiple of 16: with an odd height the compositor can corrupt scaled swap chains. */
+    static int lowHeight(int w, int h) { return Math.round((float) h * RENDER_MAX / w / 16f) * 16; }
 
     /** The game that this process runs, null until one starts. */
     static volatile String running;
@@ -432,6 +434,7 @@ public class GameActivity extends SDLActivity {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        DeckView.dress(getSharedPreferences(Launcher.PREFS, MODE_PRIVATE).getString(Looks.PREF_LOOK, ""));
         if (mSurface == null) return;
         running = getIntent().getStringExtra(EXTRA_NAME);
         autosave = getSharedPreferences(Launcher.PREFS, MODE_PRIVATE).getBoolean(Launcher.PREF_AUTOSAVE, false);
@@ -469,11 +472,13 @@ public class GameActivity extends SDLActivity {
         SharedPreferences looks = getSharedPreferences(Launcher.PREFS, MODE_PRIVATE);
         String look = looks.getString(Looks.PREF_LOOK, ""), colour = Looks.colour(look);
         if (colour != null) nativeSetenv("W64_LOOK", colour);
+        String filter = Filters.env(looks.getString(Filters.PREF_FILTER, ""));
+        if (filter != null) nativeSetenv("W64_FILTER", filter);
         File buttons = new File(getFilesDir(), "buttons.bin");
         if (looks.getBoolean(Looks.PREF_BUTTONS, false) && Looks.write(buttons, look)) nativeSetenv("W64_BUTTONS", buttons.getAbsolutePath());
         if (looks.getBoolean(Launcher.PREF_PORTRAITS, false)) nativeSetenv("W64_PORTRAITS", "1");
         nativeSetenv("W64_LANG", Locale.getDefault().stripExtensions().toLanguageTag());
-        if (Games.KNOWN[0].equalsIgnoreCase(running)) {
+        if (Games.order(running) < Games.KNOWN.length) {
             String walk = getSharedPreferences(Launcher.PREFS, MODE_PRIVATE).getString(Launcher.PREF_WALK, "");
             if (walk.equals("60") || walk.equals("80") || walk.equals("120")) nativeSetenv("W64_WALK", walk);
         }
@@ -484,8 +489,7 @@ public class GameActivity extends SDLActivity {
         getWindowManager().getDefaultDisplay().getRealMetrics(dm);
         int w = Math.max(dm.widthPixels, dm.heightPixels), h = Math.min(dm.widthPixels, dm.heightPixels);
         if (w > RENDER_MAX && getSharedPreferences(Launcher.PREFS, MODE_PRIVATE).getBoolean(Launcher.PREF_LOW_RES, false)) {
-            // Both sides a multiple of 16: with an odd height the compositor can corrupt scaled swap chains.
-            h = Math.round((float) h * RENDER_MAX / w / 16f) * 16;
+            h = lowHeight(w, h);
             w = RENDER_MAX;
             mSurface.setLayoutParams(new RelativeLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
             mSurface.getHolder().setFixedSize(w, h);

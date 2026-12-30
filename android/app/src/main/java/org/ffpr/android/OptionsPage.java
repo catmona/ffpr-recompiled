@@ -31,7 +31,9 @@ final class OptionsPage extends Page {
         super(app);
         this.app = app;
         paint.setFilterBitmap(false);
-        walks = Games.find(app, Games.KNOWN[0]) != null;
+        boolean any = false;
+        for (String game : Games.KNOWN) any |= Games.find(app, game) != null;
+        walks = any;
         first = at != null ? at : app.is(Launcher.PREF_NOTICE_TOP) ? "notice1" : "notice0";
     }
     @Override boolean back() {
@@ -62,7 +64,7 @@ final class OptionsPage extends Page {
         if (walks) {
             key.add(1, "walk");
             art.add(1, GuideArt.PERSON);
-            say.add(1, say(R.string.page_walk, pace == 0 ? say(R.string.page_off) : say(R.string.page_percent, PERCENT[pace])));
+            say.add(1, say(R.string.page_walk, pace == 0 ? say(R.string.page_off) : PERCENT[pace] == 100 ? say(R.string.page_walk_smooth) : say(R.string.page_percent, PERCENT[pace])));
             does.add(1, () -> { walking = true; redo(); aim("pace" + pace); });
         }
         Words[] t = alike(S, false, 600, say.toArray(new String[0]));

@@ -28,6 +28,8 @@ nfs = here / ".." / ".." / "third_party" / "dxvk_android_include"
 for h in ("vulkan_android.h", "vulkan_xlib.h"):
     shutil.copy2(nfs / h, args.output / "include/vulkan" / h)
 
+FILTERS = {p.stem[len("hp_filter_"):]: p for p in sorted(here.glob("hp_filter_*.frag"))}
+
 
 def replace(path, old, new, count=1):
     f = args.output / path
@@ -1047,6 +1049,130 @@ replace(SCC,
 replace(SCC,
         '    env::setThreadName("dxvk-shader");\n',
         '    env::setThreadName("dxvk-shader");\n    setpriority(PRIO_PROCESS, 0, 10);\n')
+
+# ---- W64_FILTER=<name>: a filter for the finished picture ------------------------------------------
+# The blitter copies the game's picture into the image of the swap chain with a fragment shader; a filter is another shader in
+# that place, not one more pass. Without W64_FILTER the blitter makes and binds what it always did.
+# The filter's pipeline can be late (the async compiler above) or never come: then the picture is copied as always in the same
+# frame. It is asked for again after 1, 2, 4 ... frames, and after 512 no more.
+BH = "src/dxvk/dxvk_swapchain_blitter.h"
+BC = "src/dxvk/dxvk_swapchain_blitter.cpp"
+for p in FILTERS.values():
+    shutil.copy2(p, args.output / "src/dxvk/shaders" / p.name)
+(args.output / "FILTERS").write_bytes(b"".join(p.read_bytes() for p in FILTERS.values()))
+replace("src/dxvk/dxvk_context.h",
+        "    /**\n     * \\brief Draws primitive without using an index buffer\n",
+        "    /** \\brief Whether the last draw had a pipeline; without one it draws nothing */\n"
+        "    bool hasPipeline() const { return m_gpActivePipeline != VK_NULL_HANDLE; }\n\n"
+        "    /**\n     * \\brief Draws primitive without using an index buffer\n")
+replace(PMC, "      job.pipe->compilePipelineAsync(job.state, job.renderPass);\n",
+        "      try {\n"
+        "        job.pipe->compilePipelineAsync(job.state, job.renderPass);\n"
+        "      } catch (const DxvkError& e) {\n"
+        "        if (job.pipe->shaders().fs == nullptr || !job.pipe->shaders().fs->mayFail())\n"
+        "          throw;\n"
+        "        Logger::err(e.message());\n"
+        "      }\n")
+replace("src/dxvk/dxvk_shader.h",
+        "    /**\n     * \\brief Sets the shader key\n",
+        "    /** \\brief The app goes on without the pipelines of this one */\n"
+        "    void setMayFail() { m_mayFail = true; }\n"
+        "    bool mayFail() const { return m_mayFail; }\n\n"
+        "    /**\n     * \\brief Sets the shader key\n")
+replace("src/dxvk/dxvk_shader.h", "    DxvkShaderKey                 m_key;\n", "    DxvkShaderKey                 m_key;\n    bool                          m_mayFail = false;\n")
+replace(BH, "    Rc<DxvkShader>      m_vs;\n",
+        "    Rc<DxvkShader>      m_vs;\n\n"
+        "    Rc<DxvkShader>      m_fsFilter;\n"
+        "    uint32_t            m_filterWait = 0;\n"
+        "    uint32_t            m_filterNext = 1;\n")
+replace(BH, "    void resolve(\n",
+        "    bool drawFilter(\n"
+        "            DxvkContext*        ctx,\n"
+        "      const Rc<DxvkImageView>&  dstView,\n"
+        "            VkRect2D            dstRect,\n"
+        "      const Rc<DxvkImageView>&  srcView,\n"
+        "            VkRect2D            srcRect);\n\n"
+        "    void createFilter();\n\n"
+        "    void resolve(\n")
+replace(BC, "#include <dxvk_present_vert.h>\n",
+        "#include <dxvk_present_vert.h>\n"
+        + "".join(f"#include <hp_filter_{name}.h>\n" for name in FILTERS)
+        + "\n#include <cstdlib>\n#include <string>\n")
+replace(BC, "    if (srcView->imageInfo().sampleCount == VK_SAMPLE_COUNT_1_BIT) {\n",
+        "    if (m_fsFilter != nullptr && this->drawFilter(ctx, dstView, dstRect, srcView, srcRect)) {\n"
+        "      // drawn\n"
+        "    } else if (srcView->imageInfo().sampleCount == VK_SAMPLE_COUNT_1_BIT) {\n")
+replace(BC, "    this->createShaders();\n", "    this->createShaders();\n    this->createFilter();\n")
+replace(BC, "  void DxvkSwapchainBlitter::resolve(\n",
+        """  bool DxvkSwapchainBlitter::drawFilter(
+          DxvkContext*        ctx,
+    const Rc<DxvkImageView>&  dstView,
+          VkRect2D            dstRect,
+    const Rc<DxvkImageView>&  srcView,
+          VkRect2D            srcRect) {
+    if (m_filterWait) {
+      m_filterWait -= 1;
+      return false;
+    }
+
+    try {
+      if (srcView->imageInfo().sampleCount == VK_SAMPLE_COUNT_1_BIT) {
+        this->draw(ctx, m_fsFilter, dstView, dstRect, srcView, srcRect);
+
+        if (ctx->hasPipeline()) {
+          m_filterNext = 1;
+          return true;
+        }
+      }
+    } catch (const DxvkError& e) {
+      Logger::err(e.message());
+    }
+
+    if (m_filterNext > 512) {
+      Logger::err("hp: the filter could not be made: the picture stays as it is");
+      m_fsFilter = nullptr;
+      return false;
+    }
+
+    m_filterWait = m_filterNext;
+    m_filterNext *= 2;
+    return false;
+  }
+
+
+  void DxvkSwapchainBlitter::createFilter() {
+    const char* env = std::getenv("W64_FILTER");
+    const std::string name = env ? env : "";
+
+    if (name.empty())
+      return;
+
+    const std::array<DxvkResourceSlot, 2> slots = {{
+      { BindingIds::Image, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, VK_IMAGE_VIEW_TYPE_2D },
+      { BindingIds::Gamma, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, VK_IMAGE_VIEW_TYPE_1D },
+    }};
+
+    auto make = [&] (const SpirvCodeBuffer& code) {
+      m_fsFilter = m_device->createShader(
+        VK_SHADER_STAGE_FRAGMENT_BIT,
+        slots.size(), slots.data(),
+        { 1u, 1u, 0u, sizeof(PresenterArgs) },
+        code);
+      m_fsFilter->setMayFail();
+    };
+
+    try {
+"""
+        + "".join(f'      if (name == "{name}") make(SpirvCodeBuffer(hp_filter_{name}));\n' for name in FILTERS)
+        + """    } catch (const DxvkError& e) {
+      Logger::err(e.message());
+    }
+
+    Logger::warn("hp: filter " + name + (m_fsFilter != nullptr ? "" : ": none, the picture stays as it is"));
+  }
+
+  void DxvkSwapchainBlitter::resolve(
+""")
 
 # ---- 2D art on half pixels: settle the ties between texels -------------------------------------
 # At 1080p the Final Fantasy Pixel Remaster art is scaled by 3 and many sprites sit on half

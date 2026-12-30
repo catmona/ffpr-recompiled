@@ -111,6 +111,7 @@ final class Deck implements DisplayManager.DisplayListener {
         w.setAttributes(at);
         DeckView v = new DeckView(DeckView.speaking(p.getContext(), activity), new DeckView.Listener() {
             @Override public void onOrder(String order) { nativeDo(order); }
+            @Override public boolean listens() { return nativeListens(); }
             @Override public void onMap(boolean shown) { mapped = shown; }
             @Override public void onWant(boolean items) { if (window != null) want(items); }
             @Override public void onHide() { hide(); }
@@ -285,6 +286,8 @@ final class Deck implements DisplayManager.DisplayListener {
     /** 0 = no panel; 1 = the panel, with 2 for the items, 4 for the guide, 8 while the game's small map is to be away and 16 for what the bestiary knows of the enemies and 32 for who acts next. */
     private static native void nativeWant(int want);
     private static native void nativeDo(String order);
+    /** Whether the player plays at this moment: no scene, no pause, nothing loading, no battle that is over. */
+    private static native boolean nativeListens();
     /** The places that the guide wants named (Guide.areas); the game is asked nothing for the guide before the first call. */
     private static native void nativeAreas(String areas);
     /** The last answer (0 = the moment, 1 = the items, 2 = for the guide) in UTF-8, null if it was already given. */

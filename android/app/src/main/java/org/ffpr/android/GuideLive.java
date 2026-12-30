@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.BitSet;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.function.IntPredicate;
@@ -61,6 +62,29 @@ final class GuideLive {
         return to;
     }
 
+    boolean knows() { return all.length > 0; }
+    /** The areas where the party has been, and what else must be so: the country or the sea of a world map, because somebody was beaten who can have been met nowhere else. */
+    Set<Integer> been(Set<Integer> beaten, Set<Integer> areas, IntPredicate story) {
+        Set<Integer> to = new HashSet<>(areas);
+        for (Enemy e : all) {
+            if (!beaten.contains(e.id)) continue;
+            int only = 0, n = 0;
+            for (Home h : e.homes) if (begun(h, story) && (h.place < 0 || areas.contains(h.place)) && (n == 0 || h.place != only)) { n++; only = h.place; }
+            if (n == 1 && only < 0) to.add(only);
+        }
+        return to;
+    }
+    /** Whether this one can be met there now. */
+    boolean meets(int enemy, int place, IntPredicate story) {
+        for (Enemy e : all) if (e.id == enemy) for (Home h : e.homes) if (h.place == place && begun(h, story) && !gone(h, story)) return true;
+        return false;
+    }
+    /** The same as ask, for these alone; elsewhere tells how many of them live only where the player has not been. */
+    Answer find(Set<Integer> who, Set<Integer> visited, IntPredicate story) {
+        Set<Integer> others = new HashSet<>();
+        for (Enemy e : all) if (!who.contains(e.id)) others.add(e.id);
+        return ask(others, visited, story, true);
+    }
     /** beaten: as the game counts them. visited: areas, and for a world map outdoors() and sea(). story: whether a flag of the story is on.
      *  everything: the player wants to be told what is still ahead too. */
     Answer ask(Set<Integer> beaten, Set<Integer> visited, IntPredicate story, boolean everything) {
