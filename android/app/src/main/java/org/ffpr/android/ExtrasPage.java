@@ -27,7 +27,7 @@ final class ExtrasPage extends Page {
     /** The button of this one is being chosen (Speed.HELD, TAPPED, SAVE, LOAD or SHOW), -1: none. */
     private int choosing = -1;
     /** What is at the right: what there is to choose for a row, or only what it is for. */
-    private static final int SPEEDS = 0, QUICK = 1, PACKS = 2, SHOW = 3, LOOKS = 4, SAVES = 5, TELL = 6, FILTER = 7;
+    private static final int SPEEDS = 0, QUICK = 1, PACKS = 2, SHOW = 3, LOOKS = 4, SAVES = 5, TELL = 6, FILTER = 7, FEEL = 8;
     private int side;
     /** What there is at the left, in parts; the button below goes to the next one, and from the last to the first. */
     private static final class Line {
@@ -36,7 +36,7 @@ final class ExtrasPage extends Page {
         /** pref: its switch, null for one that is only a way to the right. tell: what it is for, 0 with something to choose at the right. */
         Line(int part, String key, String pref, int side, String art, int name, int what, int tell) { this.part = part; this.key = key; this.pref = pref; this.side = side; this.art = art; this.name = name; this.what = what; this.tell = tell; }
     }
-    private static final int[] PARTS = { R.string.extras_part_play, R.string.extras_part_field, R.string.extras_part_look };
+    private static final int[] PARTS = { R.string.extras_part_play, R.string.extras_part_field, R.string.extras_part_look, R.string.extras_part_second };
     private static final Line[] LINES = {
         new Line(0, "speed", Speed.PREF_ON, SPEEDS, PageArt.FAST, R.string.extras_speed, R.string.extras_speed_what, 0),
         new Line(0, "quick", Speed.PREF_QUICK, QUICK, PageArt.MARK, R.string.extras_quick, R.string.extras_quick_what, 0),
@@ -45,12 +45,13 @@ final class ExtrasPage extends Page {
         new Line(1, "run", Launcher.PREF_RUN, TELL, GuideArt.WORLD, R.string.extras_run, R.string.extras_run_what, R.string.extras_run_tell),
         new Line(1, "show", Speed.PREF_SHOW, SHOW, GuideArt.CHEST, R.string.extras_show, R.string.extras_show_what, 0),
         new Line(1, "words", Launcher.PREF_WORDS, TELL, GuideArt.PERSON, R.string.extras_words, R.string.extras_words_what, R.string.extras_words_tell),
-        new Line(1, "map", Launcher.PREF_ONE_MAP, TELL, PageArt.DUO, R.string.extras_map, R.string.extras_map_what, R.string.extras_map_tell),
+        new Line(3, "map", Launcher.PREF_ONE_MAP, TELL, PageArt.DUO, R.string.extras_map, R.string.extras_map_what, R.string.extras_map_tell),
         new Line(1, "order", Launcher.PREF_ORDER, TELL, PageArt.ORDER, R.string.extras_order, R.string.extras_order_what, R.string.extras_order_tell),
         new Line(2, "logos", Launcher.PREF_LOGOS, TELL, PageArt.PAST, R.string.extras_logos, R.string.extras_logos_what, R.string.extras_logos_tell),
         new Line(2, "looks", null, LOOKS, PageArt.LOOKS, R.string.extras_looks, R.string.extras_looks_what, 0),
         new Line(2, "filter", null, FILTER, PageArt.SCREEN, R.string.extras_filter, R.string.extras_filter_what, 0),
         new Line(2, "packs", null, PACKS, PageArt.FOLDER, R.string.extras_packs, R.string.extras_packs_what, 0),
+        new Line(3, "feel", null, FEEL, PageArt.HAND, R.string.extras_feel, R.string.extras_feel_what, 0),
     };
     private static List<Line> part(int n) { List<Line> l = new ArrayList<>(); for (Line i : LINES) if (i.part == n) l.add(i); return l; }
     private int part;
@@ -66,6 +67,7 @@ final class ExtrasPage extends Page {
     private Map<String, Packs.Result> last = new HashMap<>();
 
     private static final int[] COLOURS = { R.string.look_as_game, R.string.look_graphite, R.string.look_wine, R.string.look_forest, R.string.look_violet, R.string.look_copper };
+    private static final int[] FEELS = { R.string.page_off, R.string.feel_vibration, R.string.feel_both };
     private static final int[] FILTERS = { R.string.page_off, R.string.filter_tv, R.string.filter_lcd };
     private final Paint paint = new Paint();
     private final RectF to = new RectF();
@@ -138,6 +140,9 @@ final class ExtrasPage extends Page {
             if (l.side == LOOKS) {
                 on = Looks.index(prefs.getString(Looks.PREF_LOOK, "")) > 0 || app.is(Looks.PREF_BUTTONS) || app.is(Launcher.PREF_PORTRAITS);
                 does = () -> { on(l); aim("look" + Looks.index(prefs.getString(Looks.PREF_LOOK, ""))); };
+            } else if (l.side == FEEL) {
+                on = Feel.level(prefs) > Feel.OFF;
+                does = () -> { on(l); aim("feel" + Feel.level(prefs)); };
             } else if (l.side == FILTER) {
                 on = Filters.index(prefs.getString(Filters.PREF_FILTER, "")) > 0;
                 does = () -> { on(l); aim("filter" + Filters.index(prefs.getString(Filters.PREF_FILTER, ""))); };
@@ -168,6 +173,7 @@ final class ExtrasPage extends Page {
         if (side == SHOW) { show(); return; }
         if (side == LOOKS) { looks(); return; }
         if (side == FILTER) { filter(); return; }
+        if (side == FEEL) { feel(); return; }
         if (side == SAVES) { kept(); return; }
         if (side == TELL) { tell(); return; }
         float step = 190 + (h - 1080) / 4;
@@ -337,6 +343,18 @@ final class ExtrasPage extends Page {
         draw(c -> where.draw(c, x, h - 48 - where.high(), DIM));
     }
 
+    private void feel() {
+        float x = 944, wide = w - 72 - x;
+        int now = Feel.level(prefs);
+        for (int i = 0; i < FEELS.length; i++) {
+            int level = i;
+            pick("feel" + i, say(R.string.extras_feel) + ": " + say(FEELS[i]), say(FEELS[i]), i == now, x, 188 + i * 108, wide, () -> { prefs.edit().putInt(Feel.PREF_FEEL, level).apply(); redo(); });
+            back("feel" + i);
+        }
+        way("feel", View.FOCUS_RIGHT, "feel" + now);
+        Words t = words(say(R.string.extras_feel_tell), S, false, wide, h - 48 - 544);
+        draw(c -> t.draw(c, x, 544, SOFTER));
+    }
     /** An example, pixel for pixel as on the screen, and which filter. */
     private void filter() {
         float x = 944, wide = w - 72 - x, high = 420, each = (wide - 16 * (FILTERS.length - 1)) / FILTERS.length;

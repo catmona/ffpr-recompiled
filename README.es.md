@@ -84,6 +84,9 @@ fin con ella. Si dice algo que no es, [avísame](https://github.com/catmona/ffpr
   guarda cuando pasas a otra app o el aparato se duerme, a pie y donde se abre el menú del juego. Si Android cierra el juego, la app te
   pregunta la próxima vez si quieres seguir desde ahí. Solo entonces ocupa el lugar del autoguardado, tras copiar tus partidas. Si al salir
   no se pudo guardar, te lo dice.
+- **Al tocar**: lo que tocas en la segunda pantalla responde con vibración, o con sonido y vibración, y también un logro, un lugar donde no
+  queda nada y una última oportunidad. El propio juego toca sus sonidos: la app no añade ninguno, y cuentan su volumen y los paquetes que
+  cambian sonidos. Calla mientras el juego carga, cuenta una escena o está en pausa.
 - **Filtro**: la imagen del juego como en una tele antigua (líneas finas, bordes más suaves) o una portátil (una rejilla fina), con el mismo brillo. La página de los
   extras enseña un ejemplo. Está solo sobre el juego, no sobre la segunda pantalla ni los avisos. Apagado, no se añade nada.
 - **Paquetes** hechos para [Magicite](https://github.com/Silvris/Magicite), un cargador de mods de las versiones de PC: otros colores, dibujos y

@@ -43,6 +43,8 @@ final class DeckView extends View {
     interface Listener {
         /** An order for the game: "encounters 0", "exp 2", "gil 0.5". */
         void onOrder(String order);
+        /** Whether the game listens to the player now. */
+        default boolean listens() { return true; }
         /** Whether the items are on view; also when the player has chosen what is told of the enemies. */
         void onWant(boolean items);
         /** Whether the map is what it shows. */
@@ -102,6 +104,8 @@ final class DeckView extends View {
     private Ground map;
     private Bitmap nextMap;                         // the next one waits for what the game says with it
     private Rect used = new Rect(), nextUsed;       // the part of the picture with something on it
+    private final Feel feel;
+    private Guide.Screen heard;
     private int mapId, nextId, tab = MAP, chosen = -1;
     private boolean near, foesLife, tells, telling, tellFailed;       // telling: the sheet of the enemies is at work
     private DeckState.Town town;                    // the one that the player has touched
@@ -163,6 +167,10 @@ final class DeckView extends View {
         listener = l;
         thousands = NumberFormat.getIntegerInstance(c.getResources().getConfiguration().getLocales().get(0));
         prefs = c.getSharedPreferences(Launcher.PREFS, Context.MODE_PRIVATE);
+        feel = new Feel(this, prefs, new Feel.Game() {
+            @Override public void order(String o) { listener.onOrder(o); }
+            @Override public boolean listens() { return listener.listens(); }
+        });
         foesLife = prefs.getBoolean(PREF_FOES, true);
         tells = foesLife && prefs.getBoolean(PREF_BESTIARY, false);
         bestiary = new FoeSheet(this);
@@ -335,6 +343,10 @@ final class DeckView extends View {
     boolean guideFailed() { return guideFailed; }
     void showGuide(Guide.Screen s) {
         if (guideFailed) return;
+        if (heard == null || heard.load != s.load || !s.ready) feel.forget();
+        Feel.Event by = now.playing() ? Feel.between(heard, s) : null;
+        if (by != null) feel.when(by, listens -> { if (listens) feel.on(by); });
+        heard = s;
         if (s.reaches != reaches) {
             if (reaches >= 0 && now.playing() && !s.reached.isEmpty() && !reachedOff) {
                 reached = s.reached.get(0);
@@ -1055,7 +1067,8 @@ final class DeckView extends View {
             Button b = buttons.get(i);
             if (b.at.contains(tx, ty)) { order(b.what + " " + b.choice); return; }
         }
-        if (guide.tap(tx, ty)) { invalidate(); return; }
+        boolean sealed = !guide.told(), nudge = guide.nudges();
+        if (guide.tap(tx, ty)) { feel.on(sealed && guide.told() ? Feel.Event.HINT : nudge && !guide.nudges() ? Feel.Event.CLOSE : Feel.Event.KEY); invalidate(); return; }
         if (tab == GUIDE || !now.playing() || !body.contains(tx, ty)) return;
         if (tab == MAP && !here.towns.isEmpty()) {       // a place of the world: its name; anywhere else, closer or farther
             DeckState.Town best = null;
@@ -1065,11 +1078,15 @@ final class DeckView extends View {
                 if (d < most && !i.name.isEmpty()) { most = d; best = i; }
             }
             if (best == null && town == null) near = !near;
+            feel.on(best != null && best != town ? Feel.Event.TILE : Feel.Event.KEY);
             if (best != town) townAt = Motion.now();
             town = best;
-        } else if (tab == MAP) near = !near;
-        else if (listed() && list.contains(tx, ty)) {
+        } else if (tab == MAP) {
+            near = !near;
+            feel.on(Feel.Event.KEY);
+        } else if (listed() && list.contains(tx, ty)) {
             int i = (int) ((ty - list.top + panY) / (7.4f * u)) * 2 + (tx > body.centerX() ? 1 : 0);
+            if (i < shown().size()) feel.on(Feel.Event.TILE);
             chosen = i < shown().size() && i != chosen ? i : -1;
             chosenAt = Motion.now();
         }
@@ -1078,8 +1095,10 @@ final class DeckView extends View {
         invalidate();
     }
     private void order(String o) {
+        boolean not = o.equals("tab " + GUIDE) && !guide.ready();
+        feel.on(not ? Feel.Event.NOT : o.startsWith("tab ") ? Feel.Event.TAB : o.startsWith("foe ") ? Feel.Event.TILE : Feel.Event.KEY);
         if (o.equals("tab " + HIDE)) { listener.onHide(); return; }
-        if (o.equals("tab " + GUIDE) && !guide.ready()) return;
+        if (not) return;
         if (o.startsWith("tab ")) {
             tab = o.charAt(4) - '0';
             guide.finish();
