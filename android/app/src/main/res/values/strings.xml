@@ -293,6 +293,7 @@
     <string name="guide_stuck">Stuck?</string>
     <string name="guide_nudge">Show a nudge</string>
     <string name="guide_nudge_close">Close the nudge</string>
+    <string name="guide_answer_close">Close the answer</string>
     <string name="guide_unseen">Places you have not been to</string>
     <string name="guide_anywhere">Anywhere</string>
     <string name="guide_tell">Show the answer</string>
@@ -325,7 +326,7 @@
     <string name="guide_settings">Guide settings</string>
     <string name="guide_how_much">How much to show</string>
     <string name="guide_counts">Counts only</string>
-    <string name="guide_counts_help">How many are left.\nNever where.</string>
+    <string name="guide_counts_help">How many are left at each place.\nNever exactly where.</string>
     <string name="guide_hints">Hints</string>
     <string name="guide_hints_help">Counts first.\nMore if you ask.</string>
     <string name="guide_everything">Everything</string>
@@ -380,6 +381,9 @@
     <string name="guide_split">%1$s behind you, %2$s right here.</string>
     <string name="guide_so_far_done">All that opens by now is open.</string>
     <string name="guide_way">The way there is up to you.</string>
+    <string name="guide_in_all">%s left in all.</string>
+    <string name="guide_in_all_here">%1$s left in all, %2$s right here.</string>
+    <string name="guide_red">Red is your last chance.</string>
     <string name="guide_they_stay">They stay where they are.</string>
     <string name="guide_stairs">Look for the stairs.</string>
     <string name="guide_stairs_town">Look around there too.</string>
@@ -504,8 +508,8 @@
         <item quantity="one">It is right here.</item>
         <item quantity="other">All of them right here.</item>
     </plurals>
-    <plurals name="guide_here_more">
-        <item quantity="one">And %d more right here.</item>
-        <item quantity="other">And %d more right here.</item>
+    <plurals name="guide_places_below">
+        <item quantity="one">%d more place below</item>
+        <item quantity="other">%d more places below</item>
     </plurals>
 </resources>

@@ -28,14 +28,14 @@ final class Guide {
 
     /** text: the short sentence; more: the quiet second line, may be null; all = 0 if unknown; of: how many are left of each kind; id: the same for as long as it is the same warning; keep: it says more than its number;
      *  here: everything that it misses is in the place where the party is; whole: and they are all that is left there, so that the count of the place says it already;
-     *  away: it is about another place, whose name stands before it. cost: what it means to miss what is left of it, and costs says it in a sentence. MENDED: another save can
+     *  away: it is about another place, whose name stands before it; unnamed: instead of the name it says that the player has not been there. cost: what it means to miss what is left of it, and costs says it in a sentence. MENDED: another save can
      *  still make up for it; LOST: an achievement is lost in this save; 0 and null: no achievement hangs on it, or the data does not say. head, sub: the same in two short lines,
      *  what it is about and where or by when; costShort: costs in one short line; null: the data has none. */
     /** count: how many things its first short line says there are, 1 when it has no number. */
-    static final class Line { String id; int kind; String text, more, costs, head, sub, costShort; int left, all, cost, count; final int[] of = new int[MIXED]; boolean last, keep, here, whole, away, ahead;
+    static final class Line { String id; int kind; String text, more, costs, head, sub, costShort; int left, all, cost, count; final int[] of = new int[MIXED]; boolean last, keep, here, whole, away, ahead, unnamed;
         /** Of which places the sentence speaks. */
         private int[] at;
-        private int priority;
+        private int priority, end;
         /** Where all that it misses is, each thing once; nothing for a line that is still ahead, or that is only about what has no place. */
         final List<Where> where = new ArrayList<>(); }
     /** One place of what a line is about, and how many of each kind are there. place: an area; below 0 the open country or the sea of a world map; UNSEEN: all that lies where the player has not been; ANYWHERE: what has
@@ -55,8 +55,8 @@ final class Guide {
         int found, all, lost, later, soon; boolean canOpen;
         final List<String> missed = new ArrayList<>(), missedElsewhere = new ArrayList<>();
     }
-    /** call: the warning that asks for what is soon, here or in hidden; null: none. */
-    static final class Place extends Finds { int area; String name; boolean here; Line call; final Finds hidden = new Finds();
+    /** last: some of what is left there is in a last chance. call: the warning that asks for what is soon, here or in hidden; null: none. */
+    static final class Place extends Finds { int area; String name; boolean here, last; Line call; final Finds hidden = new Finds();
         /** Those that can be had by now and could not when the party was there, by their flags: the way to them has opened since this save was loaded, and the party has not gone back for them yet. */
         final Set<Integer> fresh = new HashSet<>();
     }
@@ -155,6 +155,10 @@ final class Guide {
         String ahead; int soon;
         /** Instead of more while it is a last chance; null: more says it already. */
         String now;
+        /** By when, in a few words; timed: sub says it already. end: how far into the story its end lies. */
+        String when;
+        boolean timed;
+        int end;
         int priority;
         int[] from, late, hide, done, by, last, areas, unless, maps, at, place;
         /** The places in which its end lies: who stands there with it is at the last chance. */
@@ -332,6 +336,9 @@ final class Guide {
         w.one = t.has("one") ? t.getString("one") : null;
         w.more = t.has("more") ? t.getString("more") : null;
         w.now = t.has("now") ? t.getString("now") : null;
+        w.when = t.has("when") ? t.getString("when") : null;
+        w.timed = t.optBoolean("timed");
+        w.end = o.optInt("end", Integer.MAX_VALUE);
         w.ahead = t.has("soon") ? t.getString("soon") : null;
         w.head = t.has("head") ? t.getString("head") : null;
         w.headOne = t.has("head_one") ? t.getString("head_one") : null;
@@ -427,14 +434,19 @@ final class Guide {
     }
     /** Which achievement hangs on what is kept there, by the kinds of cost_of in the data. */
     private static int achievement(char store) { return store == 't' ? CHEST : store == 'm' ? ENEMY : store == 'w' ? WORD : store == 'v' ? PLACE : TODO; }
-    /** null: the game has not said yet whether a thing is in the bag. */
+    private boolean unsaid(Part p) {
+        for (int id : p.ids) if (!bag.contains(id) && !bag.contains(-id)) return true;
+        return false;
+    }
+    /** Without the things of which the game has not said yet whether they are in the bag; null: it asks for nothing else, or misses nothing else. */
     private Missing missing(Warning w) {
         Missing m = new Missing();
         m.single = true;
+        boolean waits = false;
         for (int i = 0; i < MIXED; i++) { m.of.add(new HashSet<>()); m.urgent.add(new HashSet<>()); }
         for (Part p : w.parts) {
             if (!on(p.when) || past(p.late)) continue;
-            if (p.store == 'i') for (int id : p.ids) if (!bag.contains(id) && !bag.contains(-id)) return null;
+            if (p.store == 'i' && unsaid(p)) { waits = true; continue; }
             m.single &= p.kind == TODO;
             m.all += p.ids.length;
             // (one thing to do, however many flags it has, is about opening the way: then it is no matter that the way is closed)
@@ -448,6 +460,7 @@ final class Guide {
                 if (!p.calm) m.urgent.get(p.kind).add(p.store + "" + id);
             }
         }
+        if (waits && m.left == 0) return null;
         if (m.single && m.left > 0) { one(m.of.get(TODO), w.id); one(m.urgent.get(TODO), w.id); }
         return m;
     }
@@ -609,6 +622,12 @@ final class Guide {
         Map<Line, Missing> all = new HashMap<>();
         Map<Integer, Line> soon = new HashMap<>();
         List<Line> quiet = new ArrayList<>();
+        due.clear();
+        for (Warning w : warnings) {
+            if (w.priority > 2 || !near(w)) continue;
+            Missing m = missing(w);
+            if (m != null && last(w, m)) for (int f : w.late) due.add(f);
+        }
         for (Warning w : warnings) {
             if (done(w)) s.done.add(w.id);
             if (!near(w)) continue;
@@ -618,10 +637,11 @@ final class Guide {
             all.put(l, m);
             for (int id : m.soon) soon.putIfAbsent(id, l);
             l.priority = w.priority;
+            l.end = l.last ? w.end : 0;
             (w.priority < 3 ? s.lines : w.late.length > 0 ? quiet : s.extra).add(l);
         }
         // (as urgent as each other: in the order of the story)
-        s.lines.sort((a, b) -> (a.last ? 0 : LINES) + a.priority - (b.last ? 0 : LINES) - b.priority);
+        s.lines.sort((a, b) -> a.last != b.last ? (a.last ? -1 : 1) : a.end != b.end ? Integer.compare(a.end, b.end) : a.priority - b.priority);
         int most = LINES;                                               // (of the others: a last chance is never left out)
         for (Line l : s.lines) if (l.last) most++;
         while (s.lines.size() > most) s.lines.remove(most);
@@ -633,6 +653,7 @@ final class Guide {
         places(s, o, gone, soon, level);
         fresh(s, gone);
         for (Line l : s.lines) if (level == COUNTS) count(l); else if (!l.ahead) where(l, all.get(l), s, o.getJSONObject("areas"));
+        for (Line l : s.lines) if (l.last) for (int k : new int[] { CHEST, HIDDEN }) for (String one : all.get(l).urgent.get(k)) for (Chest c : chests) if (one.equals("t" + c.flag)) for (Place p : s.back) p.last |= p.area == c.area;
         s.lastHere = s.last;
         for (Line l : s.lines) {
             l.whole = l.here && l.of[CHEST] + l.of[HIDDEN] > 0 && (l.of[CHEST] == 0 || l.of[CHEST] == s.left) && (l.of[HIDDEN] == 0 || l.of[HIDDEN] == s.hiddenLeft);
@@ -669,6 +690,7 @@ final class Guide {
         l.head = t;
         l.text = t + ".";
         l.more = null;
+        l.count = l.left;
         l.sub = say.getString(l.last ? "last_short" : l.ahead ? "ahead" : "wait_short");
     }
     private void where(Line l, Missing m, Screen s, JSONObject names) throws JSONException {
@@ -696,7 +718,7 @@ final class Guide {
             int left = who.size() - rest.elsewhere;
             for (GuideLive.Stop p : rest.stops) { add(to, p.place, kind, p.enemies); left -= p.enemies; }
             add(to, Where.UNSEEN, kind, rest.elsewhere);
-            add(to, Where.ANYWHERE, kind, left);
+            add(to, l.at.length != 1 ? Where.ANYWHERE : visited.contains(l.at[0]) ? l.at[0] : Where.UNSEEN, kind, left);      // (one that only comes when another calls it, or that a scene brings: the sentence has its place)
         }
         for (int a : new ArrayList<>(to.keySet())) {
             if (a == Where.UNSEEN || a == Where.ANYWHERE) continue;
@@ -794,8 +816,21 @@ final class Guide {
         for (int a : at) for (Site t : sites) if (place.isEmpty() && t.area == a && been(t)) place = names.optString(String.valueOf(a), "");
         return place;
     }
+    /** The name of the place in which all lies that a warning misses, once the player has been there; "": there are several, or no name yet. */
+    private String only(Warning w, Missing m, JSONObject names) {
+        if (w.place.length == 1) return known(w.place, names);
+        Set<Integer> with = new HashSet<>();
+        for (Chest c : chests) if ((m.of.get(CHEST).contains("t" + c.flag) || m.of.get(HIDDEN).contains("t" + c.flag)) && in(w.place, c.area)) with.add(c.area);
+        return with.size() == 1 && m.left == m.of.get(CHEST).size() + m.of.get(HIDDEN).size() ? known(new int[] { with.iterator().next() }, names) : "";
+    }
+    /** What stands before the sentence of a warning for a party that is elsewhere. */
+    private String front(Warning w, Missing m, JSONObject names) throws JSONException {
+        String place = only(w, m, names);
+        return !place.isEmpty() ? place : say.getString(in(w.at, WORLD) ? "outside" : w.at.length > 1 && !known(w.at, names).isEmpty() ? "listed" : "elsewhere");
+    }
     /** The two short lines of a warning. */
-    private void brief(Line l, Warning w, int left, JSONObject names) throws JSONException {
+    private void brief(Line l, Warning w, Missing m, JSONObject names) throws JSONException {
+        int left = m.left;
         if (w.head == null || w.sub == null) return;
         String t = left == 1 && w.headOne != null ? w.headOne : w.head;
         boolean finds = t.contains("{m}") || t.contains("{p}");
@@ -815,8 +850,18 @@ final class Guide {
         t = b.toString();
         for (int i = 0; i < marks.length; i++) t = t.replace(marks[i], String.format(locale, "%,d", n[i]));
         l.head = t.isEmpty() ? null : t.substring(0, 1).toUpperCase(locale) + t.substring(1);
-        String place = w.place.length > 0 && !in(w.place, area) ? known(w.place, names) : "";
-        l.sub = !place.isEmpty() && w.subAt != null ? w.subAt.replace("{place}", place) : l.ahead ? say.getString("ahead") : w.at.length == 0 || in(w.at, area) ? w.sub : say.getString(in(w.at, WORLD) ? "outside" : "elsewhere");
+        String place = w.place.length > 0 && !in(w.place, area) ? only(w, m, names) : "";
+        l.sub = !place.isEmpty() && w.subAt != null ? w.subAt.replace("{place}", place) : l.ahead ? say.getString("ahead") : w.at.length == 0 || in(w.at, area) ? w.sub : front(w, m, names);
+        if (w.when != null && !l.ahead && (l.last || w.now == null && w.priority < 3) && !(w.timed && l.sub.equals(w.sub))) l.sub += "; " + w.when;
+    }
+    private boolean ahead(Warning w) { return w.ahead != null && !bit(story, w.soon) && !in(w.place, area); }
+    /** The ends of the last chances of this moment. */
+    private final Set<Integer> due = new HashSet<>();
+    private boolean last(Warning w, Missing m) {
+        if (ahead(w) || !(w.priority == 1 && on(w.last) || in(w.closes, area))) return false;
+        if (m.all == 0) return true;
+        for (Set<String> u : m.urgent) if (!u.isEmpty()) return m.left > 0;
+        return false;
     }
     private Line line(Warning w, Missing m, JSONObject names) throws JSONException {
         Line l = new Line();
@@ -838,13 +883,15 @@ final class Guide {
         }
         if (l.left == 0) l.left = l.of[TODO] = 1;                       // (a warning about nothing that can be counted)
         l.all = m.single ? 0 : m.all;
-        l.ahead = w.ahead != null && !bit(story, w.soon) && !in(w.place, area);
-        l.last = !l.ahead && (w.priority == 1 && on(w.last) || in(w.closes, area)) && (m.all == 0 || urgent > 0);
-        l.text = l.ahead ? w.ahead : of(w.at, text(w, l, m.left), names);
+        l.ahead = ahead(w);
+        l.last = last(w, m);
+        for (int f : w.late) l.last |= w.priority < 3 && !l.ahead && due.contains(f) && (m.all == 0 || urgent > 0);      // (what ends with a last chance is one)
+        l.text = l.ahead ? w.ahead : w.at.length == 0 || in(w.at, area) ? text(w, l, m.left) : front(w, m, names) + ": " + text(w, l, m.left);
         l.away = w.at.length > 0 && !in(w.at, area);
+        l.unnamed = l.away && l.text.startsWith(say.getString("elsewhere") + ":");
         Set<String> finds = new HashSet<>(m.of.get(CHEST));
         finds.addAll(m.of.get(HIDDEN));
-        l.here = w.at.length > 0 && !l.away || !finds.isEmpty() && finds.size() == l.left;       // (where enemies and deeds are only the sentence says)
+        l.here = w.at.length == 1 && !l.away || !finds.isEmpty() && finds.size() == l.left;       // (where enemies and deeds are only the sentence says)
         for (Chest c : chests) if (c.area == area) finds.remove("t" + c.flag);
         l.here &= finds.isEmpty();
         l.more = l.ahead ? null : l.last && w.now != null ? w.now : w.more;
@@ -856,7 +903,7 @@ final class Guide {
         JSONArray brief = say.optJSONArray("cost_short");
         if (l.cost > 0 && brief != null) l.costShort = brief.getString(l.cost - 1);
         l.count = l.left;
-        brief(l, w, m.left, names);
+        brief(l, w, m, names);
         return l;
     }
     /** The sentence with its numbers: {n} all that is left or, beside {m} enemies and {p} places, only the finds. Behind a colon ("chests {n}, enemies {m}.") what is at 0 is left out. */

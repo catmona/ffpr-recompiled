@@ -1052,7 +1052,9 @@ final class DeckView extends View {
         }
         boolean sealed = !guide.told(), nudge = guide.nudges();
         int tile = guide.tile();
-        if (guide.tap(tx, ty)) { feel.on(sealed && guide.told() ? Feel.Event.HINT : tile != guide.tile() ? Feel.Event.TILE : nudge && !guide.nudges() ? Feel.Event.CLOSE : Feel.Event.KEY); invalidate(); return; }
+        boolean hit;
+        try { hit = guide.tap(tx, ty); } catch (RuntimeException e) { broken(e); invalidate(); return; }     // (a page can be drawn there: the same guard as for each frame)
+        if (hit) { feel.on(sealed && guide.told() ? Feel.Event.HINT : tile != guide.tile() ? Feel.Event.TILE : nudge && !guide.nudges() ? Feel.Event.CLOSE : Feel.Event.KEY); invalidate(); return; }
         if (tab == GUIDE || tab == MAP && now.state == DeckState.BATTLE || !now.playing() || !body.contains(tx, ty)) return;
         if (tab == MAP && !here.towns.isEmpty()) {       // a place of the world: its name; anywhere else, closer or farther
             DeckState.Town best = null;
@@ -1085,8 +1087,10 @@ final class DeckView extends View {
         if (not) return;
         if (o.startsWith("tab ")) {
             tab = o.charAt(4) - '0';
-            guide.finish();
-            if (tab == GUIDE) guide.home();
+            try {
+                guide.finish();
+                if (tab == GUIDE) guide.home();
+            } catch (RuntimeException e) { broken(e); }
             chosen = -1;
             chosenAt = 0;
             panX = panY = 0;
