@@ -13,12 +13,11 @@ import java.util.Map;
 final class GuideArt {
     private static final String INKS = "nkmdAusSgWRGLqBbwtMrvlecCDiIhHpPyYfzaZoOTUEF";
     /** The blues that are not the window's: those of a crystal, those of painted wood, and that of water and of the enemies of the sea. */
-    static final String CRYSTAL = "cCD";
-    private static final String BLUES = "uaZ" + CRYSTAL;
+    private static final String BLUES = "uaZcCD";
     private static final int[] COLORS = { 0x0a0e44, 0x060930, 0x26357e, 0x4a5fbc, 0x6fdc7e, 0x70acff, 0x7489d8, 0xaebbec, 0xb9812c,
             0xdce3fa, 0xff6860, 0xffd66e, 0xfff0be, 0xc9862f, 0xa5622e, 0x6e3b1c, 0xffffff, 0x8296d6, 0x2e3f9a,
-            0xd8486c, 0x8e2a4c, 0x5cb06a, 0x2c6a4c, 0xb8f4fc, 0x48c0e0, 0x2478ac, 0x9a9cac, 0x5e6074, 0x86443a,
-            0x5a2c34, 0xf0e2d6, 0xcbb3ae, 0xa8688a, 0x74466a, 0xf6bccd, 0xffe08a, 0x3f8fe0, 0x2a62ac, 0x5c8038,
+            0xd8486c, 0x8e2a4c, 0x5cb06a, 0x2c6a4c, 0xb8f4fc, 0x48c0e0, 0x2478ac, 0xb4aaa2, 0x746860, 0x9e5c30,
+            0x763e20, 0xf0e2d6, 0xcbb3ae, 0xa8688a, 0x74466a, 0xf6bccd, 0xffe08a, 0x3f8fe0, 0x2a62ac, 0x5c8038,
             0x3e5a28, 0x568f86, 0x34625c, 0xc6d8cc, 0x86a096 };
 
     static final String CHEST = """
@@ -1234,8 +1233,11 @@ final class GuideArt {
         }
         return s.toString();
     }
-    /** 0: nothing is drawn. */
-    static int color(char ink) { int i = INKS.indexOf(ink); return i < 0 ? 0 : COLORS[i]; }
+    /** An ink as it is on the screen, in the drawings and in the scenes; transparent: nothing is drawn. */
+    static int color(char ink) {
+        int i = INKS.indexOf(ink);
+        return i < 0 ? Color.TRANSPARENT : BLUES.indexOf(ink) >= 0 ? 0xff000000 | COLORS[i] : DeckView.own(0xff000000 | COLORS[i]);
+    }
     /** The colours are others from now on. */
     static void forget() { made.clear(); }
     /** With its top left corner at x, y; every square of it is k wide. */
@@ -1251,9 +1253,7 @@ final class GuideArt {
         int w = width(art), h = height(art);
         int[] px = new int[w * h];
         for (int i = 0; i < px.length; i++) {
-            char of = art.charAt(i / w * (w + 1) + i % w);
-            int ink = INKS.indexOf(of);
-            px[i] = ink < 0 ? Color.TRANSPARENT : 0xff000000 | (BLUES.indexOf(of) >= 0 ? COLORS[ink] : DeckView.own(COLORS[ink]));
+            px[i] = color(art.charAt(i / w * (w + 1) + i % w));
         }
         return Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888);
     }

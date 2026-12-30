@@ -63,11 +63,7 @@ final class GuideScene {
     private final int[] px;
     private GuideScene(GuideWorld own, int w, int h) { this.own = own; this.w = w; this.h = h; px = new int[w * h]; }
     private void dot(int x, int y, int rgb) { if (x >= 0 && y >= 0 && x < w && y < h) px[y * w + x] = DeckView.own(0xff000000 | rgb); }
-    /** A square in an ink; those of a crystal are not the window's. */
-    private void dot(int x, int y, char ink) {
-        dot(x, y, GuideArt.color(ink));
-        if (GuideArt.CRYSTAL.indexOf(ink) >= 0 && x >= 0 && y >= 0 && x < w && y < h) px[y * w + x] = 0xff000000 | GuideArt.color(ink);
-    }
+    private void dot(int x, int y, char ink) { if (x >= 0 && y >= 0 && x < w && y < h) px[y * w + x] = GuideArt.color(ink); }
     private Bitmap done() { return Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888); }
     private void put(String art, int x, int y) { put(art, x, y, "", null); }
     /** from and to: inks that this one drawing has in other colours; -1: not drawn. */
@@ -109,11 +105,9 @@ final class GuideScene {
         for (int[] i : which) key.append(i == null ? " -" : " " + i[0] + "/" + i[1]);
         return once(own, key.toString(), () -> new GuideScene(own, SEA, high).sea(which, row));
     }
-    /** How thick the mist is there: 0 thick, 1 thin; -1: the air is clear. */
-    private int bank(int x, int y) {
-        if (own.mist.length == 0) return -1;
-        double n = noise(x / 18.0, y / 5.0, 41) + (dith(x, y) - 0.5) * 0.24;
-        return n > 0.94 ? 0 : n > 0.76 ? 1 : -1;
+    /** Whether a band of mist lies there, so far from an island: long, and thinner the farther out it is. */
+    private boolean misty(int x, int y, double far) {
+        return own.mist.length > 0 && far > 4 && far < 40 && Math.min(0.45, (noise(x / 45.0, y / 6.0, 41) - 0.4) * 2.4) * (1 - far / 40) > dith(x, y);
     }
     private Bitmap sea(List<int[]> which, int row) {
         int[] land = new int[w * h];                        // (the number of its row and one more)
@@ -129,8 +123,7 @@ final class GuideScene {
             if (d < 6.5) c = own.shoals[1];
             if (d < 3.4) c = own.shoals[2];
             if (d >= 10.5 && d < 11.3 || d >= 6.5 && d < 7.2) c = own.ripple;
-            int bank = f > 4 ? bank(x, y) : -1;
-            if (bank >= 0) c = own.mist[bank];
+            if (misty(x, y, f)) c = own.mist[1];
             if (f < 1.5) c = own.foam;
             if (Math.max((x - 46) / 14.0, (4 - y) / 5.0) <= dith(x, y)) dot(x, y, c);
         }
@@ -352,19 +345,20 @@ final class GuideScene {
     /** Up the wall beside the arch, away from the torches, and over it: a stem that winds, leaves, and flowers. */
     private void climbs(int cx, int side, int ground, int spring, int rise, int top) {
         double x = cx + side * (HALF + 8), y = ground - 1;
-        for (int n = 0; n < 120 && y > top + 7; n++) {
+        for (int n = spring - ground + 1; n < 120 && y > top + 7; n++) {
             double a = y > spring ? 0 : Math.min(1, (spring - y) / (rise + 8.0));
-            x += side * (-a * 1.5 + Math.sin(n / 4.0 + side) * 0.5);
+            if (n <= 0) x = cx + side * (HALF + 8 - 2 * Math.cos(n / 4.0 + side));
+            else x += side * (-a * 1.5 + Math.sin(n / 4.0 + side) * 0.5);
             y -= y > spring ? 1 : 1 - a * 0.6;
-            if (side * (x - cx) < 4) break;
+            if (side * (x - cx) < 1) break;
             int i = (int) x, j = (int) y;
             dot(i, j, own.vine[1]);
             for (int k = 0; k < 6; k++) {
                 int u = i + (int) (hash(n, k, 51 + side) * 5) - 2, v = j + (int) (hash(n, k, 61 + side) * 4) - 1;
                 if (!arch(u, v, 1, cx, spring, rise)) dot(u, v, own.vine[hash(n, k, 71) < 0.45 ? 0 : 1]);
             }
-            if (n % 9 == 4) {
-                int u = i + (n / 9 % 2 == 0 ? 2 : -3), v = j;
+            if (Math.floorMod(n, 9) == 4) {
+                int u = i + (Math.floorDiv(n, 9) % 2 == 0 ? 2 : -3), v = j;
                 if (arch(u - 1, v, 1, cx, spring, rise) || arch(u + 3, v, 1, cx, spring, rise)) { u += side * 4; }
                 for (int q = 0; q < 12; q++) if (q != 0 && q != 3 && q != 8 && q != 11) dot(u + q % 4 - 1, v + q / 4 - 1, own.vine[q == 5 || q == 10 || q == 7 ? 3 : 2]);
             }
@@ -403,7 +397,7 @@ final class GuideScene {
                 if (i == 3 || i == 24) c = 'q';
                 if ((i == 1 || i == 4 || i == 22 || i == 25) && (c == '.' || c == 'n')) c = 'n';
             }
-            if (c != '.') dot(x + i, y + j, GuideArt.color(c));
+            if (c != '.') dot(x + i, y + j, c);
         }
     }
 
@@ -425,7 +419,7 @@ final class GuideScene {
             if (d < 9 && (Math.hypot(x - mx - 3, y - my + 2) < 2.2 || Math.hypot(x - mx + 3, y - my - 3) < 1.6)) c = own.moon[3];
             if (v >= ridge) {
                 c = v < ridge + 1 ? own.ridge[0] : (v - ridge) / 16 < dith(x, y) * 0.55 ? own.ridge[1] : own.ridge[2];
-                if (own.mist.length > 0 && v > ridge + 1 && (v - ridge) / 22 + (noise(x / 14.0, y / 3.0, 47) - 0.5) * 0.7 > 0.25 + dith(x, y) * 0.6) c = own.mist[1];
+                if (own.mist.length > 0 && v > ridge + 1 && (v - ridge) / 22 + (noise(x / 14.0, y / 3.0, 47) - 0.5) * 0.7 > 0.25 + dith(x, y) * 0.6) c = own.mist[0];
                 if (own.shore && moon && v > ridge && Math.abs(x - mx) < 5 + (v - ridge) * 0.5 && hash(x >> 1, y, 6) > 0.5) c = own.moon[2];
                 else if (own.shore && v > ridge + 1 && hash(x >> 2, y, 7) > 0.94) c = own.ridge[0];
             }
