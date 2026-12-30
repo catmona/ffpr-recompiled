@@ -54,6 +54,8 @@ game by itself, and uses no network.
 - **Hints**: a nudge first, and the answer only if you ask again. Side trips have theirs too, where they can be done.
 - **Look back**: the places where you have been, with what you found and what you left there.
 - **Goals**: how far you are with the achievements.
+- **It moves with you**: a chest that you open is ticked off, on the page and on the map, and a goal that you reach gets its moment. Each game has
+  a frame of its own. If Android's animations are off, nothing moves.
 - **No spoilers**: it names nothing that you have not met, unless you ask for it. Three levels say how much it shows: **Counts only**,
   **Hints** and **Everything**.
 
@@ -94,7 +96,7 @@ with it yet. If it says something wrong, please [tell me](https://github.com/cat
   you close the second screen or, in a place, press it again. On the world map it changes the size, as always.
 - **Who acts next**: in a battle the top of the second screen says who acts now and who comes next. In *I* to *III* that is known as soon as everybody
   has chosen; in *IV* to *VI* it shows whose turn is ready and how full the gauges of the others are, those of the enemies too.
-- **Looks**: another colour for the games' windows, our own pictures for the gamepad's buttons, and portraits in the dialogue: whoever of
+- **Looks**: another colour for the games' windows and the second screen, our own pictures for the gamepad's buttons, and portraits in the dialogue: whoever of
   your party speaks stands beside the box, with the picture of the game's own menu (*II*, *IV*, *V* and *VI*).
 - **Run on the map**: B runs on the world map too.
 - **Skip the logos**: a game opens at its title.
@@ -190,7 +192,7 @@ The other screen then shows the map of the place with its
 doors and shops, your party, the items with what they do, the enemies and their HP in a battle, and the boosts of the game, to
 change with a tap. **Hide** closes it until you come back to the game. It is off until you turn it on. A TV or a monitor keeps mirroring the game.
 Under **Boosts**, **What to show of the enemies** can be set to **Bestiary**: a battle then also shows weaknesses, resistances, and what can be
-stolen or dropped, but only of the kinds of enemies that you have beaten before. It is off until you choose it.
+stolen or dropped, but only of the kinds of enemies that you have beaten before. What you have already stolen in this battle is marked, in the games that keep it. It is off until you choose it.
 
 **Guide.** With **Second screen** on, the **Guide** switch under it adds a guide to the other screen, for the six games. It counts the
 chests and the hidden things that are left where you are, and shows them on the map if you ask. It says so before something is lost

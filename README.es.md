@@ -57,6 +57,8 @@ juego por sí sola y no usa la red.
 - **Pistas**: primero una pista, y la respuesta solo si vuelves a preguntar. También para los desvíos, donde se pueden hacer.
 - **Ya visitado**: los lugares donde has estado, con lo que encontraste y lo que dejaste.
 - **Metas**: cuánto te falta para los logros.
+- **Se mueve contigo**: un cofre que abres se tacha, en la página y en el mapa, y una meta que alcanzas tiene su momento. Cada juego tiene su
+  propio marco. Si las animaciones de Android están quitadas, no se mueve nada.
 - **Sin destripes**: no nombra nada que no hayas conocido, salvo que se lo pidas. Tres niveles deciden cuánto enseña:
   **Solo números**, **Pistas** y **Todo**.
 
@@ -97,7 +99,7 @@ fin con ella. Si dice algo que no es, [avísame](https://github.com/catmona/ffpr
   vuelta hasta que cierres la segunda pantalla o, dentro de un lugar, lo pulses otra vez. En el mapa del mundo cambia el tamaño, como siempre.
 - **Quién actúa después**: en un combate, la parte de arriba de la segunda pantalla dice quién actúa ahora y quién va después. En *I* a *III* se sabe
   en cuanto todos han elegido; en *IV* a *VI* enseña a quién le toca ya y lo llenas que están las barras de los demás, también las de los enemigos.
-- **Aspecto**: otro color para las ventanas de los juegos, dibujos propios para los botones del mando y retratos en los diálogos: quien
+- **Aspecto**: otro color para las ventanas de los juegos y la segunda pantalla, dibujos propios para los botones del mando y retratos en los diálogos: quien
   habla de tu grupo sale junto al cuadro, con la imagen del menú del propio juego (*II*, *IV*, *V* y *VI*).
 - **Correr en el mapa**: B también corre en el mapa del mundo.
 - **Saltar los logotipos**: el juego se abre en su título.
@@ -193,7 +195,7 @@ tiendas, tu grupo, los objetos con lo que hacen, los enemigos con su vida durant
 con un toque. **Ocultar** la cierra hasta que vuelvas al juego. Viene apagado. Una tele o un monitor siguen copiando el
 juego.
 En **Ayudas**, **Qué mostrar de los enemigos** se puede poner en **Bestiario**: en un combate se ven entonces también sus debilidades, sus
-resistencias y lo que se les puede robar o sueltan, pero solo de las clases de enemigos que ya has vencido antes. Está apagado hasta que lo eliges.
+resistencias y lo que se les puede robar o sueltan, pero solo de las clases de enemigos que ya has vencido antes. Lo que ya has robado en este combate sale marcado, en los juegos que lo guardan. Está apagado hasta que lo eliges.
 
 **Guía.** Con el modo de dos pantallas activado, el interruptor **Guía** que sale debajo añade una guía a la otra pantalla, para los seis
 juegos. Cuenta los cofres y las cosas ocultas que quedan donde estás, y los enseña en el mapa si se lo pides. Avisa antes de que algo se
