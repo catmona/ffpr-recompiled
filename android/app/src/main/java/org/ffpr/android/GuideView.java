@@ -1410,7 +1410,8 @@ final class GuideView {
     private void place(Guide.Place p, float y, boolean gone) {
         float add = (pitch - 136) / 2, x = GuideScene.SEA * sharp(4) + 2, mid = y + add + (large ? 100 : 92), top = y + add + (large ? 37 : 42);
         int left = left(p), later = p.later + p.hidden.later;
-        float side = gone || left == 0 ? w - L : w - L - arrowWide() - 27 - 76 - (wide(thousands.format(left), big(NUMBER), true) - 36);
+        boolean full = left + later + lost(p) == 0;
+        float side = !gone && full && finds(p) ? w - 84 - 50 : gone || left == 0 ? w - L : w - L - arrowWide() - 27 - 76 - (wide(thousands.format(left), big(NUMBER), true) - 36);
         float is = name(p.name, x, top, gone || rank(p) > 2 ? PALE : INK, side - x - (p.here ? 60 : 0), w - L - x - (p.here ? 60 : 0));
         if (p.here) artAt(GuideArt.HERE, 3, x + is + 34, top);
         if (!gone && !slices(top, 22) && lasts(p)) {        // (red as in the first tile, at the corner of its island)
@@ -1427,7 +1428,6 @@ final class GuideView {
         }
         if (left > 0 && cuts(mid, big(NUMBER))) { if (seen(y)) touch(0, y, w, y + pitch, () -> { opened = p.area; go(PLACE); }); return; }        // (only the name: its number has no room yet)
         if (!finds(p)) { if (p.here) text(say(R.string.guide_you), x, mid, big(SMALL), GOLD, false, -1, w - L - x); return; }
-        boolean full = left + later + lost(p) == 0;
         float r = w - L - arrowWide() - 27, end = r;
         int at = p.here ? film.at(GuideFilm.CHEST, GuideFilm.LAST) : GuideFilm.END;
         Guide.Place before = at < 3 || at > 5 || was == null ? null : placeOf(was, p.area);
