@@ -324,7 +324,7 @@
     <string name="guide_settings">Ajustes de la guía</string>
     <string name="guide_how_much">Cuánto mostrar</string>
     <string name="guide_counts">Solo números</string>
-    <string name="guide_counts_help">Cuántos quedan.\nNunca dónde.</string>
+    <string name="guide_counts_help">Cuántos quedan en cada lugar.\nNunca dónde exactamente.</string>
     <string name="guide_hints">Pistas</string>
     <string name="guide_hints_help">Primero números.\nMás si lo pides.</string>
     <string name="guide_everything">Todo</string>
