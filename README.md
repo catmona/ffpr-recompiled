@@ -81,6 +81,9 @@ with it yet. If it says something wrong, please [tell me](https://github.com/cat
   when you go to another app or the device goes to sleep, on foot and where the game's menu opens. If Android closes the game, the app asks
   the next time whether you want to go on from there. Only then does it take the place of the game's autosave, once your saves are copied.
   If there was no save when you left, it says so.
+- **Touch**: what you touch on the second screen answers with a vibration, or with a sound and a vibration, and so do a goal you reach, a
+  place where nothing is left and a last chance. The running game plays its own sounds, so nothing is added to the app, and its volume and
+  packs that change sounds count here too. It keeps quiet while the game loads, tells a scene or is paused.
 - **Filter**: the picture of the game as on an old television (fine lines, softer edges) or an old handheld (a fine grid), as bright as before. The page of the
   extras shows an example. It is over the game only, not over the second screen or the notices. Off, nothing is added.
 - **Packs** made for [Magicite](https://github.com/Silvris/Magicite), a mod loader for the PC versions: other colours, pictures and texts.

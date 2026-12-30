@@ -105,4 +105,10 @@
     <string name="filter_tv">Tele</string>
     <string name="filter_lcd">Portátil</string>
     <string name="extras_filter_tell">Tele: como una antigua, con líneas finas y bordes más suaves. Portátil: una rejilla fina. La imagen conserva su brillo. Es solo para el juego, no para la segunda pantalla.</string>
+    <string name="extras_part_second">Segunda pantalla</string>
+    <string name="extras_feel">Al tocar</string>
+    <string name="extras_feel_what">Sonido y vibración.</string>
+    <string name="feel_vibration">Vibración</string>
+    <string name="feel_both">Sonido y vibración</string>
+    <string name="extras_feel_tell">Lo que tocas en la segunda pantalla responde, y también un logro, un lugar donde no queda nada y una última oportunidad. Los sonidos son los del propio juego, con el volumen que tenga allí. La vibración necesita un dispositivo que la tenga y sigue el ajuste de Android para el tacto.</string>
 </resources>

@@ -162,6 +162,8 @@ final class GuideView {
     /** How each place is drawn on the way back (GuideArt.place), by its area. */
     void looks(Map<Integer, Integer> byArea) { looks = byArea; changed++; }
     boolean ready() { return now.ready; }
+    /** Whether the hint has been opened. */
+    boolean told() { return told; }
     boolean last() { return now.ready && now.last; }
     boolean strip() { return now.ready && (marks() || now.strip != null); }
     boolean marks() { return now.ready && (now.left > 0 && !now.spots.isEmpty() || now.hiddenLeft > 0 && !now.hiddenSpots.isEmpty()) && (marked || level == EVERYTHING && !unmarked); }
