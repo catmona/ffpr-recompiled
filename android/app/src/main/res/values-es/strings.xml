@@ -376,7 +376,6 @@
     <string name="guide_coming">Más adelante</string>
     <string name="guide_lost_all">Ya perdido: %s</string>
     <string name="guide_split">%1$s atrás y %2$s aquí mismo.</string>
-    <string name="guide_all_here">Todo aquí mismo.</string>
     <string name="guide_so_far_done">Todo lo que ya se abre está abierto.</string>
     <string name="guide_way">Cómo llegar, lo decides tú.</string>
     <string name="guide_they_stay">Seguirán en su sitio.</string>
@@ -498,6 +497,10 @@
     <plurals name="guide_foes_rare">
         <item quantity="one">%d de ellos es raro</item>
         <item quantity="other">%d de ellos son raros</item>
+    </plurals>
+    <plurals name="guide_all_here">
+        <item quantity="one">Está aquí mismo.</item>
+        <item quantity="other">Están aquí mismo.</item>
     </plurals>
     <plurals name="guide_here_more">
         <item quantity="one">Y %d más aquí mismo.</item>

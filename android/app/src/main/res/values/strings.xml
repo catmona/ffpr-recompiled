@@ -377,7 +377,6 @@
     <string name="guide_coming">Coming up</string>
     <string name="guide_lost_all">Already lost: %s</string>
     <string name="guide_split">%1$s behind you, %2$s right here.</string>
-    <string name="guide_all_here">All of it right here.</string>
     <string name="guide_so_far_done">All that opens by now is open.</string>
     <string name="guide_way">The way there is up to you.</string>
     <string name="guide_they_stay">They stay where they are.</string>
@@ -499,6 +498,10 @@
     <plurals name="guide_foes_rare">
         <item quantity="one">%d of them is rare</item>
         <item quantity="other">%d of them are rare</item>
+    </plurals>
+    <plurals name="guide_all_here">
+        <item quantity="one">It is right here.</item>
+        <item quantity="other">All of them right here.</item>
     </plurals>
     <plurals name="guide_here_more">
         <item quantity="one">And %d more right here.</item>

@@ -1320,7 +1320,7 @@ final class GuideView {
         }
         rolled(bottom + 2, end);
         below(below, end);
-        String also = near == 0 ? null : fresh > 0 ? many(R.plurals.guide_here_more, near) : left > 0 ? say(R.string.guide_split, thousands.format(left), thousands.format(near)) : say(R.string.guide_all_here);
+        String also = near == 0 ? null : fresh > 0 ? many(R.plurals.guide_here_more, near) : left > 0 ? say(R.string.guide_split, thousands.format(left), thousands.format(near)) : many(R.plurals.guide_all_here, near);
         band(12, t, also != null ? also : fight ? enough(foes.size()) : left > 0 || fresh > 0 ? say(R.string.guide_way) : say(R.string.guide_so_far_done), 108, null);
     }
     private String enough(int places) {
