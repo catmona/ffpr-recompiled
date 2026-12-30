@@ -34,6 +34,8 @@ final class Achievements {
         int type, goal, now;
         /** When it was earned, in seconds since 1970; 0 = not yet. */
         long when;
+        /** How it came: 'n' by playing, 's' with a save, 'c' only because of a count of the account. */
+        char how = 's';
         /** The account that is signed in has it, whether or not it was earned here. */
         boolean onSteam;
         boolean earned() { return when != 0 || onSteam; }
@@ -63,7 +65,8 @@ final class Achievements {
                     g.goal = Integer.parseInt(w[3]);
                     g.now = Integer.parseInt(w[4]);
                     g.when = Long.parseLong(w[5]);
-                    if (w.length > 6 && w[6].equals("c") && !Steam.view().signedIn()) g.when = 0;     // (earned by the account, and it is gone)
+                    if (w.length > 6 && w[6].length() == 1) g.how = w[6].charAt(0);
+                    if (g.how == 'c' && !Steam.view().signedIn()) g.when = 0;     // (earned by the account, and it is gone)
                     if (account != null) {
                         g.onSteam = account.has(g.name + " " + g.goal);
                         if (SteamSync.countsOf(account.app).contains(g.name)) g.now = Math.max(g.now, Steam.count(c, game, g.name, own.getOrDefault(g.name, 0)));
@@ -82,7 +85,7 @@ final class Achievements {
     /** The same list for the guide, in the lines that it reads: both say the same of each goal, also of what only Steam has. */
     static String lines(List<Goal> all) {
         StringBuilder s = new StringBuilder();
-        for (Goal g : all) s.append("goal ").append(g.name).append(' ').append(g.type).append(' ').append(g.goal).append(' ').append(g.now).append(' ').append(g.earned() ? Math.max(1, g.when) : 0).append('\n');
+        for (Goal g : all) s.append("goal ").append(g.name).append(' ').append(g.type).append(' ').append(g.goal).append(' ').append(g.now).append(' ').append(g.earned() ? Math.max(1, g.when) : 0).append(' ').append(g.how).append('\n');
         return s.toString();
     }
 

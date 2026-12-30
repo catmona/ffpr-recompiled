@@ -57,6 +57,10 @@ final class Guide {
         boolean ready;
         /** I to VI. */
         int game;
+        /** The flags of the game: which chests are open, and its story. */
+        int[] opened = {}, story = {};
+        /** Whether the thing with this flag was taken: one that is not there any more can also be lost. */
+        boolean took(int flag) { return taken(opened, story, flag); }
         /** The number of the place where the party is, also while the game has not named it. */
         int area = -1;
         /** Another number after each load, also of the same save. */
@@ -318,11 +322,12 @@ final class Guide {
     }
 
     private static boolean bit(int[] of, int n) { return n >> 5 < of.length && (of[n >> 5] >> (n & 31) & 1) != 0; }
+    private static boolean taken(int[] opened, int[] story, int id) { return id < STORY ? bit(opened, id) : bit(story, id - STORY); }
     private boolean has(char store, int id) {
         switch (store) {
             case 's': return bit(story, id);
             case 'v': return bit(story, id) || bit(ever, id);       // the game takes some of these flags back: any save counts
-            case 't': return id < STORY ? bit(opened, id) : bit(story, id - STORY);
+            case 't': return taken(opened, story, id);
             case 'm': return beaten.contains(id);
             case 'w': return words.contains(id);
             case 'a': return learned.contains(id);
@@ -427,11 +432,11 @@ final class Guide {
         Set<String> have = new HashSet<>();
         int part = 0;
         boolean hidden = false;
-        for (String l : kept.split("\n")) {                   // goal <name> <type> <goal> <now> <when>
+        for (String l : kept.split("\n")) {                   // goal <name> <type> <goal> <now> <when> <how>
             String[] w = l.trim().split(" ");
-            if (w.length != 6 || !w[0].equals("goal")) continue;
+            if (w.length < 6 || w.length > 7 || !w[0].equals("goal")) continue;
             long[] n = { Long.parseLong(w[3]), Long.parseLong(w[4]), Long.parseLong(w[5]), Long.parseLong(w[2]) };
-            boolean own = n[2] > 1 && had != null && !had.contains(w[1] + ' ' + w[3]);       // (1: only the account has it, and nobody has just played for it)
+            boolean own = n[2] > 1 && had != null && !had.contains(w[1] + ' ' + w[3]) && w.length > 6 && w[6].equals("n");       // (1: only the account has it; n: it was earned by playing, and did not come with a save)
             if (n[2] > 0) have.add(w[1] + ' ' + w[3]);
             if (own && !w[1].startsWith("scenario_")) { String t = words(texts, words, w[1], n); if (t != null) fresh.add(t); }
             if (!w[1].startsWith("scenario_")) { all.computeIfAbsent(w[1], k -> new ArrayList<>()).add(n); continue; }
@@ -483,11 +488,15 @@ final class Guide {
         Screen s = new Screen();
         JSONObject o = new JSONObject(now);
         s.level = level;
+        s.reached = reached;
+        s.reaches = reaches;
         if (!o.optBoolean("loaded") || o.getInt("game") != game) { areas = ""; return s; }
         s.ready = true;
         s.game = game;
         story = bits(o.getString("s"));
         opened = bits(o.getString("t"));
+        s.opened = opened;
+        s.story = story;
         ever = bits(o.getString("v"));
         beaten = set(o, "m");
         words = set(o, "w");
@@ -531,8 +540,6 @@ final class Guide {
             shown.kind = g.kind;
             s.goals.add(shown);
         }
-        s.reached = reached;
-        s.reaches = reaches;
         if (s.last) s.lastOf = lastOf(last);
         if (s.last) s.strip = say.getString("last").replace("{list}", s.lastOf);
         else if (s.left > 0 && s.hiddenLeft > 0) s.strip = kind(CHEST, s.left) + ", " + count(say.getJSONArray("hidden_too"), s.hiddenLeft);

@@ -69,6 +69,7 @@ final class DeckView extends View {
         GuideArt.forget();
         GuideScene.forget();
         GuideFrame.forget();
+        Ground.dress();
     }
     static float contrast(int light, int dark) { return (Color.luminance(light) + 0.05f) / (Color.luminance(dark) + 0.05f); }
     /** A blue of the panel in the colour of the windows, as light on it and as dark as it was. */
@@ -113,9 +114,10 @@ final class DeckView extends View {
     private int spokenOf = -1, notedOf = -1;
     private float noteFrom;                          // where the note begins
     private boolean moved, spoke, was;               // was: there is something in before
-    /** The goal that was just reached, on the line at the top. */
-    private String reached;
-    private long reachedAt;
+    /** The goal that was just reached, on the line at the top; more: what is said behind it when there are others. */
+    private String reached, more;
+    private long reachedAt;                         // 0: it has not been drawn yet
+    private boolean saying, reachedOff;             // saying: it is being drawn
     private int reaches = -1;
     private Picture old;                            // the map of the place that the party has left, while the new one comes
     private long came, late;                        // since when it comes, and since when a new place waits for its picture
@@ -311,8 +313,16 @@ final class DeckView extends View {
         guideFailed = true;
         hear(new Guide.Screen(), false);
     }
-    /** The guide or the sheet of the enemies goes if it cannot be drawn; any other fault is not theirs. */
+    /** What says a goal, what moves in the guide, the sheet of the enemies or the guide goes if it cannot be drawn; any other fault is not theirs. */
     private void broken(RuntimeException e) {
+        if (saying) {
+            Log.w(Deck.TAG, "the goals that are reached are not said any more, that cannot be drawn: " + e);
+            saying = false;
+            reachedOff = true;
+            reached = null;
+            return;
+        }
+        if (guide.still(e)) return;
         if (telling && !tellFailed) { sheetOff(e); return; }
         if (!guide.ready()) throw e;
         Log.w(Deck.TAG, "the guide is off, it cannot be drawn: " + e);
@@ -322,9 +332,10 @@ final class DeckView extends View {
     void showGuide(Guide.Screen s) {
         if (guideFailed) return;
         if (s.reaches != reaches) {
-            if (reaches >= 0 && now.playing() && !s.reached.isEmpty()) {
-                reached = s.reached.size() > 1 ? getContext().getString(R.string.guide_reached_more, s.reached.get(0), s.reached.size() - 1) : s.reached.get(0);
-                reachedAt = Motion.now();
+            if (reaches >= 0 && now.playing() && !s.reached.isEmpty() && !reachedOff) {
+                reached = s.reached.get(0);
+                more = s.reached.size() > 1 ? getContext().getString(R.string.guide_reached_more, "", s.reached.size() - 1) : "";
+                reachedAt = 0;
             }
             reaches = s.reaches;
         }
@@ -391,6 +402,8 @@ final class DeckView extends View {
         c.drawRoundRect(tmp, 1.2f * u, 1.2f * u, line);
     }
 
+    /** The smallest that a text gets before it loses letters. */
+    private static final float LEAST = 0.66f;
     /** One line of text: align < 0 starts at x, 0 is centred on it, > 0 ends there. Returns its width. */
     float write(Canvas c, String s, float x, float base, float size, int color, boolean bold, int align, float max) {
         pen.setTypeface(bold ? strong : plain);
@@ -399,7 +412,7 @@ final class DeckView extends View {
         pen.setFontFeatureSettings("tnum");
         float w = pen.measureText(s);
         for (int i = 0; i < 2 && w > max; i++) {        // a little smaller before losing letters
-            pen.setTextSize(Math.max(0.66f * size, pen.getTextSize() * 0.98f * max / w));
+            pen.setTextSize(Math.max(LEAST * size, pen.getTextSize() * 0.98f * max / w));
             w = pen.measureText(s);
         }
         if (w > max) {
@@ -466,7 +479,7 @@ final class DeckView extends View {
             if (left > 0) postInvalidateDelayed(left); else forget();
         }
         int saved = c.getSaveCount();
-        for (boolean done = false; !done; ) try {           // (at most twice more: what fails is off then, and another fault goes on)
+        for (boolean done = false; !done; ) try {           // (at most four times more: what fails is off then, and another fault goes on)
             changes();
             drawAll(c);
             done = true;
@@ -537,7 +550,11 @@ final class DeckView extends View {
         }
         box(c, head, 0);
         drawHead(c);
-        if (reached != null) drawReached(c);
+        if (reached != null) {
+            saying = true;
+            drawReached(c);
+            saying = false;
+        }
         float k = appear(sheetAt);
         if (sheet == GUIDE) {
             box(c, page, 4, 0, guide.last() ? 1 : 0);
@@ -576,6 +593,8 @@ final class DeckView extends View {
     }
     /** For a moment that line says the goal that was just reached: it runs over it in steps, a medal turns up, and it runs off again. */
     private void drawReached(Canvas c) {
+        boolean first = reachedAt == 0;
+        if (first) reachedAt = Motion.now();
         long t = Motion.now() - reachedAt;
         boolean still = !android.animation.ValueAnimator.areAnimatorsEnabled();
         if (t >= Motion.REACHED) { reached = null; return; }
@@ -593,7 +612,13 @@ final class DeckView extends View {
         c.restore();
         x += w + 2 * u;
         w = 1.4f * u + write(c, getContext().getString(R.string.guide_reached), x, mid + 1.5f * u, 4.2f * u, GOLD, true, -1, head.width() / 2);
-        write(c, reached, x + w, mid + 1.5f * u, 4.2f * u, INK, false, -1, head.right - x - w - 2.5f * u);
+        float room = head.right - x - w - 2.5f * u;
+        if (first) {                                    // (what does not fit is cut off the goal, and never how many more there are)
+            pen.setTypeface(plain);
+            pen.setTextSize(LEAST * 4.2f * u);
+            reached = TextUtils.ellipsize(reached, pen, room - pen.measureText(more) - 0.2f * u, TextUtils.TruncateAt.END) + more;
+        }
+        write(c, reached, x + w, mid + 1.5f * u, 4.2f * u, INK, false, -1, room);
         fill.setColor(GOLD);                            // (the edge that runs over it)
         if (in < 6) c.drawRect(to - edge, head.top, to, head.bottom, fill);
         if (out > 0) c.drawRect(from, head.top, from + edge, head.bottom, fill);
