@@ -1050,7 +1050,7 @@ replace(SCC,
         '    env::setThreadName("dxvk-shader");\n',
         '    env::setThreadName("dxvk-shader");\n    setpriority(PRIO_PROCESS, 0, 10);\n')
 
-# ---- W64_FILTER=tv: a filter for the finished picture ------------------------------------------
+# ---- W64_FILTER=<name>: a filter for the finished picture ------------------------------------------
 # The blitter copies the game's picture into the image of the swap chain with a fragment shader; a filter is another shader in
 # that place, not one more pass. Without W64_FILTER the blitter makes and binds what it always did.
 # The filter's pipeline can be late (the async compiler above) or never come: then the picture is copied as always in the same
@@ -1069,8 +1069,17 @@ replace(PMC, "      job.pipe->compilePipelineAsync(job.state, job.renderPass);\n
         "      try {\n"
         "        job.pipe->compilePipelineAsync(job.state, job.renderPass);\n"
         "      } catch (const DxvkError& e) {\n"
+        "        if (job.pipe->shaders().fs == nullptr || !job.pipe->shaders().fs->mayFail())\n"
+        "          throw;\n"
         "        Logger::err(e.message());\n"
         "      }\n")
+replace("src/dxvk/dxvk_shader.h",
+        "    /**\n     * \\brief Sets the shader key\n",
+        "    /** \\brief The app goes on without the pipelines of this one */\n"
+        "    void setMayFail() { m_mayFail = true; }\n"
+        "    bool mayFail() const { return m_mayFail; }\n\n"
+        "    /**\n     * \\brief Sets the shader key\n")
+replace("src/dxvk/dxvk_shader.h", "    DxvkShaderKey                 m_key;\n", "    DxvkShaderKey                 m_key;\n    bool                          m_mayFail = false;\n")
 replace(BH, "    Rc<DxvkShader>      m_vs;\n",
         "    Rc<DxvkShader>      m_vs;\n\n"
         "    Rc<DxvkShader>      m_fsFilter;\n"
@@ -1149,6 +1158,7 @@ replace(BC, "  void DxvkSwapchainBlitter::resolve(\n",
         slots.size(), slots.data(),
         { 1u, 1u, 0u, sizeof(PresenterArgs) },
         code);
+      m_fsFilter->setMayFail();
     };
 
     try {

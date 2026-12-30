@@ -1,5 +1,6 @@
 #version 450
-// An old television, in one pass over the finished picture. Our own work, under the licence of this repository (MIT).
+// An old television, in one pass over the finished picture. Our own work, under the licence of this repository (MIT);
+// what goes in and the gamma ramp are as in DXVK's dxvk_present_frag_blit.frag (zlib licence, https://github.com/doitsujin/dxvk).
 //
 // Lines and mask only move light from one row or column to the next: over one line, and over one triad of the mask, the factors
 // add up to none, so the picture keeps its light and an even area stays even. Both have whole numbers of pixels of the screen.

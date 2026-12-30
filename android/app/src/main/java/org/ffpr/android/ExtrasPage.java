@@ -6,6 +6,7 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.RectF;
+import android.util.DisplayMetrics;
 import android.view.View;
 
 import java.io.File;
@@ -64,7 +65,7 @@ final class ExtrasPage extends Page {
     private Map<String, Packs.Result> last = new HashMap<>();
 
     private static final int[] COLOURS = { R.string.look_as_game, R.string.look_graphite, R.string.look_wine, R.string.look_forest, R.string.look_violet, R.string.look_copper };
-    private static final int[] FILTERS = { R.string.page_off, R.string.filter_tv };
+    private static final int[] FILTERS = { R.string.page_off, R.string.filter_tv, R.string.filter_lcd };
     private final Paint paint = new Paint();
     private final RectF to = new RectF();
 
@@ -337,13 +338,20 @@ final class ExtrasPage extends Page {
 
     /** An example, pixel for pixel as on the screen, and which filter. */
     private void filter() {
-        float x = 944, wide = w - 72 - x, high = 420, each = (wide - 16) / 2;
+        float x = 944, wide = w - 72 - x, high = 420, each = (wide - 16 * (FILTERS.length - 1)) / FILTERS.length;
         int now = Filters.index(prefs.getString(Filters.PREF_FILTER, ""));
-        Bitmap b = example(wide, high);
+        // The low resolution: the game draws a smaller picture, with the filter on it, and the screen makes it larger.
+        DisplayMetrics screen = new DisplayMetrics();
+        app.getWindowManager().getDefaultDisplay().getRealMetrics(screen);
+        int across = Math.max(screen.widthPixels, screen.heightPixels), down = Math.min(screen.widthPixels, screen.heightPixels);
+        boolean low = across > GameActivity.RENDER_MAX && app.is(Launcher.PREF_LOW_RES);
+        int rows = Filters.rows(low ? GameActivity.lowHeight(across, down) : down);
+        float k = low ? scale() * GameActivity.RENDER_MAX / across : scale();
+        Bitmap b = example(wide, high, k);
         int[] px = new int[b.getWidth() * b.getHeight()];
         b.getPixels(px, 0, b.getWidth(), 0, 0, b.getWidth(), b.getHeight());
-        b.setPixels(Filters.on(Filters.IDS[now], px, b.getWidth(), Filters.rows(h * scale())), 0, b.getWidth(), 0, 0, b.getWidth(), b.getHeight());
-        draw(c -> { to.set(x, 188, x + b.getWidth() / scale(), 188 + b.getHeight() / scale()); c.drawBitmap(b, null, to, paint); });
+        b.setPixels(Filters.on(Filters.IDS[now], px, b.getWidth(), rows), 0, b.getWidth(), 0, 0, b.getWidth(), b.getHeight());
+        draw(c -> { to.set(x, 188, x + b.getWidth() / k, 188 + b.getHeight() / k); paint.setFilterBitmap(low); c.drawBitmap(b, null, to, paint); paint.setFilterBitmap(false); });
         for (int i = 0; i < FILTERS.length; i++) {
             String id = Filters.IDS[i];
             pick("filter" + i, say(R.string.extras_filter) + ": " + say(FILTERS[i]), say(FILTERS[i]), i == now, x + i * (each + 16), 188 + high + 24, each, () -> { prefs.edit().putString(Filters.PREF_FILTER, id).apply(); redo(); });
@@ -355,10 +363,10 @@ final class ExtrasPage extends Page {
         draw(c -> t.draw(c, x, y, SOFTER));
     }
     /** A coast, a town and a window: drawings of our own, as large as the art of the games. */
-    private Bitmap example(float wide, float high) {
-        Bitmap b = Bitmap.createBitmap(Math.round(wide * scale()), Math.round(high * scale()), Bitmap.Config.ARGB_8888);
+    private Bitmap example(float wide, float high, float k) {
+        Bitmap b = Bitmap.createBitmap(Math.round(wide * k), Math.round(high * k), Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(b);
-        c.scale(scale(), scale());
+        c.scale(k, k);
         c.drawColor(Color.rgb(58, 132, 70));
         Paint p = new Paint();
         for (int y = 0; y < high; y += 6) for (int x = 0; x < wide; x += 6) {
