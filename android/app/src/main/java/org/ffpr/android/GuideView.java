@@ -136,8 +136,8 @@ final class GuideView {
 
     // ---- what the player and the game say ----
 
-    /** What the pages are made of in this game. */
-    private GuideWorld world = GuideWorld.of(0);
+    /** What is drawn now is made of this: the pages, and the line under the map, of what belongs to the game; the marks on the map, and what that line says of them, of nothing of it. */
+    private GuideWorld world = GuideWorld.PLAIN;
 
     /** seen: it is before the player's eyes at this moment. Only then what was found there moves; anywhere else it is simply so. Returns whether onFelt is called for it. */
     boolean show(Guide.Screen g, boolean seen) {
@@ -314,7 +314,6 @@ final class GuideView {
         boolean hot = g.last && !now.last;                  // (the only thing that turns the page by itself)
         area = g.area;
         now = g;
-        moves.own = world = GuideWorld.of(g.game);
         asks.clear();
         for (Guide.Line l : g.lines) asks.add(l.id);
         if (place) passed = 0;
@@ -542,18 +541,6 @@ final class GuideView {
         fill.setColor(color);
         c.drawRect(x, y - side / 2, x + side, y + side / 2, fill);
     }
-    /** Something that was found, or a step of a way: in the shape that this game has for it. */
-    private void crumb(float x, float y, float side, int color) {
-        String shape = world.crumbs == null || side > 12 || side % 2 != 0 ? null : world.crumbs[(12 - (int) side) / 2];
-        if (shape == null) { dot(x, y, side, color); return; }
-        int n = (int) side / 2;
-        fill.setColor(color);
-        for (int j = 0; j < n; j++) for (int i = 0, from = -1; i <= n; i++) {
-            boolean on = i < n && shape.charAt(j * n + i) == 'X';
-            if (on && from < 0) from = i;
-            if (!on && from >= 0) { c.drawRect(x + 2 * from, y - n + 2 * j, x + 2 * i, y - n + 2 * j + 2, fill); from = -1; }
-        }
-    }
     private void rule(float x, float y, float width, int color) {
         fill.setColor(color);
         c.drawRect(x, y, x + width, y + 2, fill);
@@ -608,10 +595,9 @@ final class GuideView {
         if (two != null) for (int i = 0; i < two.size(); i++) text(two.get(i), x, y + high / 2 + (i - (two.size() - 1) / 2f) * 44, BODY, GOLD, true, -1, loose(room));
         else text(t, x, mid, big(BIG), GOLD, true, -1, room);
         if (small != null && (two == null || two.size() < 2)) text(small, x, y + high - (large ? 30 : 26), big(SMALL), DIM, false, -1, room);
-        if (world.mark != null && two == null && Math.max(wide(t, big(BIG), true), small == null ? 0 : wide(small, big(SMALL), false)) < room - 72) artAt(world.mark, 4, w - L - 44, y + high / 2);
         return y + high;
     }
-    private void bits(float x, float y, float side, float step, int n, int on) { for (int i = 0; i < n; i++) crumb(x + i * step, y, side, i < on ? GOLD : OPEN); }
+    private void bits(float x, float y, float side, float step, int n, int on) { for (int i = 0; i < n; i++) dot(x + i * step, y, side, i < on ? GOLD : OPEN); }
     private void key(String t, String small, float l, float y, float r, boolean lit, Runnable act) { key(t, small, l, y, r, lit, false, act); }
     /** down: the finger has just pressed it; act: null while it is not to be pressed. */
     private void key(String t, String small, float l, float y, float r, boolean lit, boolean down, Runnable act) {
@@ -826,6 +812,7 @@ final class GuideView {
     /** Both, inside windows that are already drawn. */
     void draw(Canvas canvas, RectF tiles, RectF beside, float scale) {
         paged = true;
+        world = GuideWorld.of(now.game);
         float b = BORDER * scale;
         if (scroller.computeScrollOffset()) { scroll = scroller.getCurrY(); listener.redraw(); }
         int grows = film.at(GuideFilm.TILE);
@@ -1299,7 +1286,7 @@ final class GuideView {
     /** In the line under the map, the drawing of a kind of things before their number: one of them opens there when some were found. */
     private void one(String art, float k, float x, float y) {
         boolean hides = art.equals(GuideArt.GLINT);
-        if ((hides || art.equals(GuideArt.CHEST)) && moves.taken[hides ? GuideMoves.HIDDEN : GuideMoves.CHEST] > 0) moves.opens(hides, 0, sharp(k), Math.round(x), Math.round(y), true);
+        if ((hides || art.equals(GuideArt.CHEST)) && moves.taken[hides ? GuideMoves.HIDDEN : GuideMoves.CHEST] > 0) moves.opens(world, hides, 0, sharp(k), Math.round(x), Math.round(y), true);
         else art(art, k, x, y);
     }
 
@@ -1555,7 +1542,7 @@ final class GuideView {
         boolean some = fits < left && fits > 1;             // (and three dots: these are not all)
         if (some) fits--;
         int at = p.here ? film.at(GuideFilm.CHEST, GuideFilm.LAST) : GuideFilm.END;
-        for (int i = 0; i < dots; i++) if (i < dots - 1 || at < 3 || at > 4) crumb(x + i * step, y, side, GOLD);
+        for (int i = 0; i < dots; i++) if (i < dots - 1 || at < 3 || at > 4) dot(x + i * step, y, side, GOLD);
         if (dots > 0 && (at == 3 || at == 4)) {             // (what was taken shrinks to its square, and the others move up to it)
             float mx = x + (dots - 1) * step + side / 2;
             dot(mx - (at == 3 ? 12 : 8), y, at == 3 ? 24 : 16, LIT);
@@ -2027,6 +2014,7 @@ final class GuideView {
     private float near;
     /** The chests and the hidden things that are left on this map of the game, on its picture: zoom = screen for each pixel of the game; left, top = what is at the corner. */
     void marks(Canvas canvas, int map, float left, float top, float zoom, float scale) {
+        world = GuideWorld.PLAIN;
         open(canvas, 0, 0, 0, 0, scale);
         if (shownOf != changed || shownOn != map) {
             shownOf = changed;
@@ -2069,6 +2057,7 @@ final class GuideView {
     /** The line under the map: what is left, or what the marks show; a last chance stays on it, in gold, also with the marks. */
     void strip(Canvas canvas, float left, float top, float width, float scale) {
         paged = false;
+        world = marks() ? GuideWorld.PLAIN : GuideWorld.of(now.game);
         open(canvas, left, top, width, STRIP * scale, scale);
         float l = 26, r = w - 26, x = l;
         rule(l, 0, r - l, RULE);
@@ -2090,7 +2079,7 @@ final class GuideView {
                 t = one.here == 0 ? there == null ? now.strip : there : say(R.string.guide_here, one.here) + (both ? ", " + say(R.string.guide_rest_elsewhere) : there != null ? ", " + there : "");
                 if (both && one.here == 0) t = say(R.string.guide_all_elsewhere);
             }
-            String art = hot ? GuideArt.GLASS : one == null ? now.lines.isEmpty() ? GuideArt.CHEST : art(now.lines.get(0)) : both && (!marks || one.here == 0) ? GuideArt.pair(GuideArt.CHEST, GuideArt.GLINT) : art(one.kind);
+            String art = hot ? GuideArt.GLASS : one == null ? now.lines.isEmpty() ? GuideArt.CHEST : art(now.lines.get(0)) : both && (!marks || one.here == 0) ? GuideArt.pair(world.art(GuideArt.CHEST), GuideArt.GLINT) : art(one.kind);
             float k = marks || GuideArt.width(art) > 22 ? 2 : 3;
             one(art, k, x, Math.round(49 - GuideArt.height(art) * k / 2));
             x += GuideArt.width(art) * k + (marks ? 12 : 20);

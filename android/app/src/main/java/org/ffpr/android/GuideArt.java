@@ -11,13 +11,15 @@ import java.util.Map;
 
 /** The little drawings of the second screen, one letter for each square. All of them are our own. */
 final class GuideArt {
-    private static final String INKS = "nkmdAusSgWRGLqBbwtMrvlecCDiIj";
-    /** The blues that are not the window's: those of a crystal, and that of water and of the enemies of the sea. */
+    private static final String INKS = "nkmdAusSgWRGLqBbwtMrvlecCDiIhHpPyYfzaZoOTUEF";
+    /** The blues that are not the window's: those of a crystal, those of painted wood, and that of water and of the enemies of the sea. */
     static final String CRYSTAL = "cCD";
-    private static final String BLUES = "u" + CRYSTAL;
+    private static final String BLUES = "uaZ" + CRYSTAL;
     private static final int[] COLORS = { 0x0a0e44, 0x060930, 0x26357e, 0x4a5fbc, 0x6fdc7e, 0x70acff, 0x7489d8, 0xaebbec, 0xb9812c,
             0xdce3fa, 0xff6860, 0xffd66e, 0xfff0be, 0xc9862f, 0xa5622e, 0x6e3b1c, 0xffffff, 0x8296d6, 0x2e3f9a,
-            0xd8486c, 0x8e2a4c, 0x5cb06a, 0x2c6a4c, 0xb8f4fc, 0x48c0e0, 0x2478ac, 0x9a9cac, 0x5e6074, 0x363848 };
+            0xd8486c, 0x8e2a4c, 0x5cb06a, 0x2c6a4c, 0xb8f4fc, 0x48c0e0, 0x2478ac, 0x9a9cac, 0x5e6074, 0x86443a,
+            0x5a2c34, 0xf0e2d6, 0xcbb3ae, 0xa8688a, 0x74466a, 0xf6bccd, 0xffe08a, 0x3f8fe0, 0x2a62ac, 0x5c8038,
+            0x3e5a28, 0x568f86, 0x34625c, 0xc6d8cc, 0x86a096 };
 
     static final String CHEST = """
             ..nnnnnnnnnnnn..
@@ -1160,9 +1162,7 @@ final class GuideArt {
     static char ink(String art, int x, int y) { return x < 0 || y < 0 || x >= width(art) || y >= height(art) ? '.' : art.charAt(y * (width(art) + 1) + x); }
 
     /** A medal with a sign, or with the number of a part of the story ("7"), or "?" for what must not be told; not earned: without its gold. */
-    static String medal(String sign, boolean earned) { return medal(sign, earned, false); }
-    /** small: one of many side by side. */
-    static String medal(String sign, boolean earned, boolean small) { return medal(small ? SMALL_DISC : DISC, sign, earned); }
+    static String medal(String sign, boolean earned) { return medal(DISC, sign, earned); }
     /** disc: the coin itself. */
     static String medal(String disc, String sign, boolean earned) {
         return pairs.computeIfAbsent((earned ? "M" : "H") + sign + disc, k -> {
