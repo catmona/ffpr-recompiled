@@ -32,9 +32,14 @@ final class Guide {
      *  still make up for it; LOST: an achievement is lost in this save; 0 and null: no achievement hangs on it, or the data does not say. head, sub: the same in two short lines,
      *  what it is about and where or by when; costShort: costs in one short line; null: the data has none. */
     /** count: how many things its first short line says there are, 1 when it has no number. */
-    static final class Line { String id; int kind; String text, more, costs, head, sub, costShort; int left, all, cost, count; final int[] of = new int[MIXED]; boolean last, keep, here, whole, away, ahead; final List<Where> where = new ArrayList<>(); }
-    /** One place of what a line is about, and how many of each kind are there. place: an area, or below 0 outside; name: null where the player has not been and for what can be anywhere. */
-    static final class Where { static final int UNSEEN = 0, ANYWHERE = Integer.MIN_VALUE; int place; String name; int[] of = new int[MIXED]; }
+    static final class Line { String id; int kind; String text, more, costs, head, sub, costShort; int left, all, cost, count; final int[] of = new int[MIXED]; boolean last, keep, here, whole, away, ahead;
+        /** Of which places the sentence speaks. */
+        private int[] at;
+        /** Where all that it misses is, each thing once; nothing for a line that is still ahead, or that is only about what has no place. */
+        final List<Where> where = new ArrayList<>(); }
+    /** One place of what a line is about, and how many of each kind are there. place: an area; below 0 the open country or the sea of a world map; UNSEEN: all that lies where the player has not been; ANYWHERE: what has
+     *  no place, or none that is known. name: null for these two. */
+    static final class Where { static final int UNSEEN = 0, ANYWHERE = Integer.MIN_VALUE; int place; String name; final int[] of = new int[MIXED]; }
     static final int MENDED = 1, LOST = 2;
     /** Of a chest that is left: the middle of it, in pixels of the game's map from its upper left corner. */
     static final class Spot { int flag, map; float x, y; }
@@ -149,12 +154,14 @@ final class Guide {
         String ahead; int soon;
         int priority;
         int[] from, late, hide, done, by, last, areas, unless, maps, at, place;
+        /** The places in which its end lies: who stands there with it is at the last chance. */
+        int[] closes;
         boolean keep;
         final List<Part> parts = new ArrayList<>();
         List<Need> needs;
     }
     /** What is still missing of a warning, kind by kind: the numbers of the things with the letter of where they are kept. */
-    private static final class Missing { final List<Set<String>> of = new ArrayList<>(), urgent = new ArrayList<>(); final Set<Integer> soon = new HashSet<>(); int left, all, cost, far; boolean single; }
+    private static final class Missing { final List<Set<String>> of = new ArrayList<>(), urgent = new ArrayList<>(); final Set<Integer> soon = new HashSet<>(); int left, all, cost, far, costs = TODO, farCosts = TODO; boolean single; }
     private static final class Nudge { List<Need> from, until, hide; int[] areas, at; boolean optional; Hint says; }
     private static final class Chest { int flag, area, map = -1; float x, y; boolean hidden; }
     private static final class Site { int area, look, closed = -1; int[] visited; String title; }
@@ -309,6 +316,7 @@ final class Guide {
         w.maps = numbers(o, "maps");
         w.at = numbers(o, "at");
         w.place = o.has("place") ? numbers(o, "place") : w.at;
+        w.closes = numbers(o, "closes");
         w.soon = o.optInt("soon");
         w.within = o.has("within") ? o.getString("within") : null;
         w.needs = needs(o, "needs");
@@ -413,6 +421,8 @@ final class Guide {
         of.clear();
         of.add(id);
     }
+    /** Which achievement hangs on what is kept there, by the kinds of cost_of in the data. */
+    private static int achievement(char store) { return store == 't' ? CHEST : store == 'm' ? ENEMY : store == 'w' ? WORD : store == 'v' ? PLACE : TODO; }
     /** null: the game has not said yet whether a thing is in the bag. */
     private Missing missing(Warning w) {
         Missing m = new Missing();
@@ -429,7 +439,8 @@ final class Guide {
                 if (!m.of.get(p.kind).add(p.store + "" + id)) continue;
                 m.left++;
                 int cost = p.store == 't' && id >= STORY ? 0 : p.cost;       // (those are on the game's map, but in no goal)
-                if (p.calm) m.far = Math.max(m.far, cost); else m.cost = Math.max(m.cost, cost);
+                if (p.calm && cost > m.far) { m.far = cost; m.farCosts = achievement(p.store); }
+                if (!p.calm && cost > m.cost) { m.cost = cost; m.costs = achievement(p.store); }
                 if (!p.calm) m.urgent.get(p.kind).add(p.store + "" + id);
             }
         }
@@ -613,6 +624,7 @@ final class Guide {
         for (Warning w : warnings) for (Part p : w.parts) if (p.store == 't' && lost(w, p)) for (int id : p.ids) if (!has('t', id)) gone.add(id);
         places(s, o, gone, soon, level);
         fresh(s);
+        for (Line l : s.lines) if (!l.ahead) where(l, all.get(l), s, o.getJSONObject("areas"));
         s.lastHere = s.last;
         for (Line l : s.lines) {
             l.whole = l.here && l.of[CHEST] + l.of[HIDDEN] > 0 && (l.of[CHEST] == 0 || l.of[CHEST] == s.left) && (l.of[HIDDEN] == 0 || l.of[HIDDEN] == s.hiddenLeft);
@@ -638,12 +650,67 @@ final class Guide {
         return s;
     }
 
+    private Set<Integer> visited(Screen s) {
+        Set<Integer> to = new HashSet<>();
+        for (Place p : s.back) to.add(p.area);
+        return living.been(beaten, to, f -> bit(story, f));
+    }
+    private void where(Line l, Missing m, Screen s, JSONObject names) throws JSONException {
+        Map<Integer, Where> to = new java.util.TreeMap<>();
+        for (int k = 0; k < MIXED; k++) {
+            if (k == ENEMY || k == SEA) continue;
+            for (String one : m.of.get(k)) {
+                int id = one.equals(l.id) ? -1 : Integer.parseInt(one.substring(1)), place = Where.ANYWHERE;
+                if (k == CHEST || k == HIDDEN) {
+                    for (Chest c : chests) if (c.flag == id && place != area) {
+                        if (place == Where.ANYWHERE) place = Where.UNSEEN;
+                        for (Site t : sites) if (t.area == c.area && been(t) && (place == Where.UNSEEN || c.area == area)) place = c.area;
+                    }
+                } else if (k == PLACE) place = Where.UNSEEN;
+                add(to, place, k, 1);
+            }
+        }
+        Set<Integer> who = new HashSet<>(), visited = visited(s);
+        for (int k : new int[] { ENEMY, SEA }) for (String one : m.of.get(k)) who.add(Integer.parseInt(one.substring(1)));
+        int kind = l.of[SEA] > 0 ? SEA : ENEMY;
+        IntPredicate on = f -> bit(story, f);
+        for (int[] first : new int[][] { l.at, { area } }) for (int a : first) for (int e : new ArrayList<>(who)) if (visited.contains(a) && living.meets(e, a, on)) { who.remove(e); add(to, a, kind, 1); }
+        if (!who.isEmpty()) {
+            GuideLive.Answer rest = living.find(who, visited, on);
+            int left = who.size() - rest.elsewhere;
+            for (GuideLive.Stop p : rest.stops) { add(to, p.place, kind, p.enemies); left -= p.enemies; }
+            add(to, Where.UNSEEN, kind, rest.elsewhere);
+            add(to, Where.ANYWHERE, kind, left);
+        }
+        for (int a : new ArrayList<>(to.keySet())) {
+            if (a == Where.UNSEEN || a == Where.ANYWHERE) continue;
+            String name = a > 0 ? names.optString(String.valueOf(a), "") : say.getString(-a % 2 == 0 ? "outside" : "at_sea");
+            if (!name.isEmpty()) { to.get(a).name = name; continue; }
+            Where w = to.remove(a);
+            for (int k = 0; k < MIXED; k++) add(to, Where.UNSEEN, k, w.of[k]);
+        }
+        if (to.size() == 1 && to.containsKey(Where.ANYWHERE)) return;
+        l.where.addAll(to.values());
+        l.where.sort((a, b) -> rank(a) - rank(b));
+    }
+    private int rank(Where w) {
+        int n = 0;
+        for (int k : w.of) n += k;
+        return w.place == area ? 0 : w.place == Where.UNSEEN ? 1000001 : w.place == Where.ANYWHERE ? 1000002 : 1000000 - n;
+    }
+    private static void add(Map<Integer, Where> to, int place, int kind, int n) {
+        if (n == 0) return;
+        Where w = to.computeIfAbsent(place, k -> new Where());
+        w.place = place;
+        w.of[kind] += n;
+    }
+
     private GuideLive.Answer live(Screen s) {
         Set<Integer> areas = new HashSet<>();
         for (Place p : s.back) areas.add(p.area);
         List<Object> now = Arrays.asList(beaten, areas, Arrays.hashCode(story), s.level);
         if (now.equals(askedFor)) return answer;
-        IntPredicate on = f -> taken(opened, story, f);
+        IntPredicate on = f -> bit(story, f);
         answer = living.ask(beaten, living.been(beaten, areas, on), on, s.level == EVERYTHING);
         askedFor = now;
         return answer;
@@ -739,6 +806,7 @@ final class Guide {
         Line l = new Line();
         int kinds = 0, urgent = 0;
         l.id = w.id;
+        l.at = w.place;
         l.keep = w.keep;
         l.kind = TODO;
         for (int k = 0; k < MIXED; k++) {
@@ -755,7 +823,7 @@ final class Guide {
         if (l.left == 0) l.left = l.of[TODO] = 1;                       // (a warning about nothing that can be counted)
         l.all = m.single ? 0 : m.all;
         l.ahead = w.ahead != null && !bit(story, w.soon) && !in(w.place, area);
-        l.last = !l.ahead && w.priority == 1 && on(w.last) && (m.all == 0 || urgent > 0);
+        l.last = !l.ahead && (w.priority == 1 && on(w.last) || in(w.closes, area)) && (m.all == 0 || urgent > 0);
         l.text = l.ahead ? w.ahead : of(w.at, text(w, l, m.left), names);
         l.away = w.at.length > 0 && !in(w.at, area);
         Set<String> finds = new HashSet<>(m.of.get(CHEST));
@@ -768,7 +836,7 @@ final class Guide {
         boolean hurries = false;
         for (Set<String> u : m.urgent) hurries |= !u.isEmpty();
         l.cost = costs == null ? 0 : hurries ? m.cost : m.far;
-        if (l.cost > 0) l.costs = costs.getString(l.cost - 1);
+        if (l.cost > 0) l.costs = costs.getString(l.cost - 1).replace("{what}", say.getJSONArray("cost_of").getString(hurries ? m.costs : m.farCosts));
         JSONArray brief = say.optJSONArray("cost_short");
         if (l.cost > 0 && brief != null) l.costShort = brief.getString(l.cost - 1);
         l.count = l.left;
