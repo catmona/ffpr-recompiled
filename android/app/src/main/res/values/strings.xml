@@ -228,7 +228,7 @@
         <item quantity="one">%d sea enemy</item>
         <item quantity="other">%d sea enemies</item>
     </plurals>
-    <string name="guide_not_met">not met yet</string>
+    <string name="guide_never_beaten">Never beaten</string>
     <string name="guide_found">%1$d of %2$d found</string>
     <plurals name="guide_found_later">
         <item quantity="one">%1$d of %2$d found, %3$d opens later</item>
@@ -288,7 +288,6 @@
     <string name="guide_last_here">Last chance here</string>
     <string name="guide_last">Last chance</string>
     <string name="guide_save">Save first.</string>
-    <string name="guide_clear">Nothing to miss here.</string>
     <string name="guide_stuck">Stuck?</string>
     <string name="guide_nudge">Show a nudge</string>
     <string name="guide_nudge_close">Close the nudge</string>
@@ -381,6 +380,12 @@
     <string name="guide_tap_mark">Tap: show on the map</string>
     <string name="guide_tap_unmark">Tap: hide the marks</string>
     <string name="guide_closest">Your closest one: %s</string>
+    <string name="guide_all_opened">All chests here opened</string>
+    <string name="guide_all_things">All hidden things here found</string>
+    <string name="guide_all_both">Everything here found</string>
+    <string name="guide_done">Done</string>
+    <string name="guide_all_chests">All</string>
+    <string name="guide_all_pages">All</string>
     <string name="guide_just_now">Earned just now</string>
     <string name="guide_level_had">The whole party is level %s</string>
     <string name="guide_level_now">level %s now</string>
@@ -442,6 +447,10 @@
     <plurals name="guide_places_done">
         <item quantity="one">%d place done</item>
         <item quantity="other">%d places done</item>
+    </plurals>
+    <plurals name="guide_more_below">
+        <item quantity="one">%d more below</item>
+        <item quantity="other">%d more below</item>
     </plurals>
     <plurals name="guide_gone">
         <item quantity="one">%d gone in this save. An older save may have it.</item>

@@ -18,7 +18,7 @@ final class GuideScene {
     /** By the number of its kind in the data, as in GuideArt.place. */
     static final int TOWN = 1, CASTLE = 2, CAVE = 3, TOWER = 4, FALLS = 5, SHRINE = 6, SHIP = 7, FOREST = 8, ELVEN = 9, KEEP = 10;
     /** The sea is so many squares wide, and the middle of an island so far from its left side. */
-    static final int SEA = 62, MIDDLE = 28;
+    static final int SEA = 60, MIDDLE = 28;
     /** Where the gate is in its wall, and how far from its middle to its side. */
     private static final int HALF = 33;
 
@@ -201,14 +201,20 @@ final class GuideScene {
 
     // ---- the gate ----
 
-    /** Where the ground begins, the gate stands and its arch springs, for a picture so many squares high. */
-    private static int ground(int h) { return h - 17; }
-    private static int gateAt(int w) { return Math.round(w * 0.563f); }
-    /** calm: 0 when something can be lost, 1 when not, and between them while it changes. */
-    private static int spring(int h, float calm) { return Math.round((ground(h) - 40) * calm + Math.min(ground(h) - 26, 34) * (1 - calm)); }
-    private static boolean arch(int x, int y, double more, int cx, int spring) {
+    /** Between 74 and 54 squares high all of the gate gets flatter, so that nothing of it is cut; 1: as flat as it gets. */
+    private static float low(int h) { return Math.max(0, Math.min(1, (74 - h) / 20f)); }
+    /** Where the ground begins, for a picture so many squares high, and how far the arch rises. */
+    private static int ground(int h) { return h - Math.round(17 - 7 * low(h)); }
+    private static int rise(int h) { return Math.round(24 - 7 * low(h)); }
+    /** The middle of the gate in a picture so many squares wide, and the left edges of the hourglass and the signpost: neither stands before a torch. */
+    private static int gateAt(int w) { return Math.min(Math.round(w * 0.563f), w - 81); }
+    private static int glassAt(int w) { return Math.max(1, Math.min(18, gateAt(w) - 83)); }
+    private static int postAt(int w) { return Math.max(w - 30, gateAt(w) + 57); }
+    /** Where the arch springs. calm: 0 when something can be lost, 1 when not, and between them while it changes. */
+    private static int spring(int h, float calm) { return Math.max(ground(h) - Math.round(26 + 14 * calm), rise(h) + 6); }
+    private static boolean arch(int x, int y, double more, int cx, int spring, int rise) {
         double a = (x - cx) / (HALF + more);
-        return Math.abs(x - cx) < HALF + more && y > spring - Math.sqrt(Math.max(0, 1 - a * a)) * (24 + more);
+        return Math.abs(x - cx) < HALF + more && y > spring - Math.sqrt(Math.max(0, 1 - a * a)) * (rise + more);
     }
     /** How the gate looks at one moment. day: 1 by day, 0 in the evening before it shuts; tall: the same for how high its arch stands; left, right: the torches, 0 to 2;
      *  sun: so many squares lower; sand: the part of it that is still above; runs: it runs. */
@@ -224,16 +230,17 @@ final class GuideScene {
     static Bitmap gate(int wide, int high, Look l) { return once("gate " + wide + ' ' + high + ' ' + l, () -> new GuideScene(wide, high).gate(l)); }
     /** The bars, so far down, over the same picture. */
     static Bitmap bars(int wide, int high, float tall, int foot) { return once("bars " + wide + ' ' + high + ' ' + tall + ' ' + foot, () -> new GuideScene(wide, high).bars(tall, foot)); }
-    /** The lowest row of the bars when they are down for that part of the way. */
-    static int foot(int high, float tall, float part) {
-        int top = spring(high, tall) - 24;
+    /** The lowest row of the bars. notch: 0 up, 1 and 2 the two at which they stop on their way down; in a low arch they leave the roofs and the sun free. */
+    static int foot(int high, float tall, int notch) {
+        int top = spring(high, tall) - rise(high);
+        float part = notch == 0 ? 0.12f : notch == 1 ? 0.34f - 0.06f * low(high) : 0.56f - 0.12f * low(high);
         return Math.round((ground(high) - top) * part) + top;
     }
     private static final int[] EVENING = { 0xffd66e, 0xf3a35c, 0xc96a7a, 0x7d57a0, 0x4654ac }, DAY = { 0xdce3fa, 0xaebbec, 0x8fb4f4, 0x70acff, 0x5a8fe6 };
     /** The world behind it: the sky, the sun and the sea. */
-    private static int through(int x, int y, int cx, int horizon, int spring, Look l) {
+    private static int through(int x, int y, int cx, int horizon, int spring, int rise, Look l) {
         if (y < horizon) {
-            double t = Math.max(0, Math.min(1, (horizon - y) / (double) (horizon - spring + 24))), r = Math.hypot(x - cx - 14, y - horizon + 3 - l.sun);
+            double t = Math.max(0, Math.min(1, (horizon - y) / (double) (horizon - spring + rise))), r = Math.hypot(x - cx - 14, y - horizon + 3 - l.sun);
             return r < 7.5 ? 0xfff0be : r < 10 && dith(x, y) < 0.5 ? 0xffd66e : (l.day > dith(x, y) ? DAY : EVENING)[(int) Math.min(4, t * 4.4 + dith(x, y) * 0.9)];
         }
         int d = y - horizon;
@@ -243,7 +250,7 @@ final class GuideScene {
         return y < spring ? (int) ((Math.atan2(y - spring, x - cx) + 3.2) * 7.2) != (int) ((Math.atan2(y - spring, x - 1 - cx) + 3.2) * 7.2) : y % 7 == 0;
     }
     private Bitmap gate(Look look) {
-        int g = ground(h), cx = gateAt(w), top = 9, spring = spring(h, look.tall), horizon = g - 9;
+        int g = ground(h), cx = gateAt(w), top = Math.round(9 - 3 * low(h)), spring = spring(h, look.tall), rise = rise(h), horizon = g - 9;
         int[][] fires = { { cx - HALF - 17, look.left }, { cx + HALF + 17, look.right } };
         for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
             int c;
@@ -254,8 +261,8 @@ final class GuideScene {
                 double way = HALF - 4 + d * 1.7, far = Math.abs(x - cx), l = 1 - far / way * 0.55 - d / 22.0;
                 c = far < way && l > dith(x, y) * 0.95 ? calm ? joint ? 0x7489d8 : d % 5 == 0 ? 0xdce3fa : 0xaebbec : joint ? 0xb9812c : d % 5 == 0 ? 0xf3c56a : 0xd99f4c
                         : joint ? 0x121a5f : d % 5 == 0 ? 0x2f429f : 0x243592;
-            } else if (arch(x, y, 0, cx, spring)) c = through(x, y, cx, horizon, spring, look);
-            else if (arch(x, y, 5, cx, spring)) c = seam(x, y, cx, spring) || !arch(x, y, 4, cx, spring) ? 0x26357e : arch(x, y, 1.4, cx, spring) ? 0xaebbec : 0x7489d8;
+            } else if (arch(x, y, 0, cx, spring, rise)) c = through(x, y, cx, horizon, spring, rise, look);
+            else if (arch(x, y, 5, cx, spring, rise)) c = seam(x, y, cx, spring) || !arch(x, y, 4, cx, spring, rise) ? 0x26357e : arch(x, y, 1.4, cx, spring, rise) ? 0xaebbec : 0x7489d8;
             else {
                 int line = x / 7 % 2 == 0 ? top : top + 5, row = (y - top) / 7, k = (y - top) % 7, off = (row & 1) * 8;
                 if (y < line) c = calm ? y / (top + 5.0) > dith(x, y) ? 0x5a8fe6 : 0x4a74d0 : hash(x, y, 1) > 0.988 ? 0xdce3fa : y / (double) top > dith(x, y) ? 0x151f69 : 0x0f1654;
@@ -274,7 +281,7 @@ final class GuideScene {
         for (int x = cx - HALF + 1; x < cx + 9; x++) {      // (the land behind)
             double t = (x - cx + 22) / 26.0;
             int r = (int) (Math.sqrt(Math.max(0, 1 - t * t)) * 4.5);
-            for (int j = 0; j <= r; j++) if (arch(x, horizon + 5 - j, 0, cx, spring)) dot(x, horizon + 5 - j, j == r ? 0x6bb877 : j > 0 ? 0x3b8a66 : 0xe3cf92);
+            for (int j = 0; j <= r; j++) if (arch(x, horizon + 5 - j, 0, cx, spring, rise)) dot(x, horizon + 5 - j, j == r ? 0x6bb877 : j > 0 ? 0x3b8a66 : 0xe3cf92);
         }
         put(GuideArt.TOWN, cx - 31, horizon - 14);
         put(GuideArt.TREE, cx - 5, horizon - 6, "nkdms", GREEN);
@@ -283,14 +290,14 @@ final class GuideScene {
             put(f[1] == 1 ? GuideArt.SPARK : look.flickers ? GuideArt.FLICKER : GuideArt.FLAME, f[0] - 6, spring - 9);
             for (int j = 0; j < 7; j++) for (int i = j / 3 - 2; i <= 2 - j / 3; i++) dot(f[0] + i, spring + 3 + j, Math.abs(i) == 2 - j / 3 || j == 6 ? 0x0a0e44 : i < 1 ? 0xa5622e : 0x6e3b1c);
         }
-        put(GuideArt.POST, w - 30, g - 25);
-        glass(18, g - 31, look.sand, look.runs);
+        put(GuideArt.POST, postAt(w), g - 25);
+        glass(glassAt(w), g - 31, look.sand, look.runs);
         return done();
     }
     private Bitmap bars(float tall, int foot) {
-        int cx = gateAt(w), spring = spring(h, tall);
-        for (int y = spring - 25; y < foot; y++) for (int x = cx - HALF; x <= cx + HALF; x++) {
-            if (!arch(x, y, 0, cx, spring)) continue;
+        int cx = gateAt(w), spring = spring(h, tall), rise = rise(h);
+        for (int y = spring - rise - 1; y < foot; y++) for (int x = cx - HALF; x <= cx + HALF; x++) {
+            if (!arch(x, y, 0, cx, spring, rise)) continue;
             int bar = (x - cx + 300) % 8, cross = (foot - y) % 10;
             if (foot - y <= 5) { if (bar < 4 && (foot - y > 2 || bar == 1 || bar == 2)) dot(x, y, bar == 1 ? 0xdce3fa : bar == 2 ? 0x7489d8 : 0x060930); }
             else if (bar < 4) dot(x, y, bar == 1 ? 0xaebbec : bar == 2 ? 0x4a5fbc : 0x060930);

@@ -92,6 +92,7 @@ final class GuideView {
     private final List<String> order = new ArrayList<>();
     /** The goal that was reached while its page was open, which of its steps that was, the goals as they were, and those with a row of their own. */
     private String just;
+    private String full;                              // the line of which the whole sentence is shown
     private int justStep;
     private List<Guide.Goal> goalsBefore;
     private final List<String> inRows = new ArrayList<>();
@@ -334,7 +335,7 @@ final class GuideView {
             whole = false;
         }
         if (page == BEFORE && to != BEFORE) { finished.clear(); order.clear(); }
-        just = null;
+        just = full = null;
         goalsBefore = null;
         still = Motion.now();
         if (TILE[to] != STUCK) asked = NOTHING;
@@ -614,8 +615,8 @@ final class GuideView {
         /** key: the same for as long as it is about the same. */
         String art, text, more, id, key;
         float k = 5;
-        /** It says once more what a count says, for the sake of its reason; done: it was asked for and is done, now: at this moment. */
-        boolean counted, done, now;
+        /** It says once more what a count says, for the sake of its reason; done: it was asked for and is done, now: at this moment; open: all of it is told. */
+        boolean counted, done, now, open;
         Runnable act;
         List<String> big = new ArrayList<>(), small = new ArrayList<>();
         float size, high;
@@ -641,19 +642,29 @@ final class GuideView {
             foe.kind = foes > 0 ? Guide.ENEMY : Guide.SEA;
             foe.of[foe.kind] = foe.left = others;
             foe.id = l.id;
-            foe.text = many(foes > 0 ? R.plurals.guide_enemies : R.plurals.guide_sea_enemies, others) + " " + say(R.string.guide_not_met);
-            foe.more = l.more;
+            foe.text = many(foes > 0 ? R.plurals.guide_enemies : R.plurals.guide_sea_enemies, others);
+            foe.more = l.more == null ? say(R.string.guide_never_beaten) : l.more;
             foe.last = l.last;
             to.add(foe);
         }
         return to;
     }
+    /** A line in two short ones, what it is about and where; null: it has only its sentence. */
+    private static String[] brief(Guide.Line l) { return null; }
     private List<Row> others(String said) {
         String first = said;
         List<Row> to = new ArrayList<>();
         for (Guide.Line l : rest()) {
             Row r = row(art(l), l.text, l.more != null && l.more.equals(said) ? null : l.more);
             r.id = l.id;
+            String[] brief = brief(l);
+            if (brief != null) {
+                boolean open = l.id != null && l.id.equals(full);
+                r.text = brief[0];
+                r.more = open ? l.text + (l.more == null ? "" : " " + l.more) : brief[1];
+                r.act = () -> full = open ? null : l.id;
+                r.open = open;
+            }
             if (l.more != null) said = l.more;
             to.add(r);
         }
@@ -862,12 +873,16 @@ final class GuideView {
     }
     /** What is said here, one below the other: with a last chance all that it is about, else what the line under the map leaves out. */
     private List<Row> all(String why) {
-        List<Row> to = new ArrayList<>(), others = others(why);
+        List<Row> to = new ArrayList<>(), stay = new ArrayList<>(), others = others(why);
         List<Heap> heaps = heaps();
         StringBuilder because = new StringBuilder();
         for (Row r : others) if (r.counted) because.append(r.more).append(' ');
         boolean floors = where || level == EVERYTHING;
         for (Heap p : heaps) {
+            if (now.last && !warned(p.kind)) {              // (what is here and does not get lost comes after what does)
+                stay.add(row(art(p.kind), leftHere(p), say(R.string.guide_they_stay)));
+                continue;
+            }
             int held = p.kind == Guide.HIDDEN ? p.left - p.here - p.elsewhere : 0;
             if (!floors || p.here + p.elsewhere + held == 0) {
                 Row r = row(art(p.kind), leftHere(p), because + found(p, 0) + "." + (level > COUNTS ? " " + say(R.string.guide_tap_where) : ""));
@@ -887,10 +902,11 @@ final class GuideView {
             because.setLength(0);
         }
         for (Row r : others) if (!r.counted) to.add(r);
+        to.addAll(stay);
         if (film.at(GuideFilm.UP) < 4 && was != now && !finished.isEmpty()) to.clear();       // (first what is done is told, then what still has time)
         for (Guide.Line l : finished) {
             if (has(now.lines, l.id)) continue;
-            Row r = row(art(l), l.text, null);
+            Row r = row(art(l), brief(l) != null ? brief(l)[0] : l.left > 0 && l.left == l.of[Guide.ENEMY] ? many(R.plurals.guide_enemies, l.left) : l.text, say(R.string.guide_done));
             r.id = l.id;
             r.key = l.whole && !l.keep && (l.kind == Guide.CHEST || l.kind == Guide.HIDDEN) ? "#" + l.kind : l.id;
             r.done = true;
@@ -904,10 +920,15 @@ final class GuideView {
         if (chests > 0) to.add(row(GuideArt.LOCK, many(R.plurals.guide_locked, chests), say(R.string.guide_they_stay)));
         if (hidden > 0) to.add(row(GuideArt.LOCK, many(R.plurals.guide_hidden_later, hidden), null));
         if (to.isEmpty()) {
-            boolean had = now.found + now.hiddenFound > 0;
-            to.add(row(GuideArt.CHECK, say(R.string.guide_clear), had ? now.hiddenAll == 0 ? found(Guide.CHEST, now.found, now.all, 0, 0) : say(R.string.guide_found, now.found + now.hiddenFound, now.all + now.hiddenAll) : null));
+            boolean all = now.all > 0 && now.found == now.all, things = now.hiddenAll > 0 && now.hiddenFound == now.hiddenAll;      // (else there is nothing to say that the page does not say already)
+            if (all || things) to.add(row(GuideArt.CHECK, say(!things ? R.string.guide_all_opened : all ? R.string.guide_all_both : R.string.guide_all_things), null));
         }
         return to;
+    }
+    /** Whether a last chance is about what is left here of this kind. */
+    private boolean warned(int kind) {
+        for (Guide.Line l : now.lines) if (l.last && l.here && l.of[kind] > 0) return true;
+        return false;
     }
     private static String key(Row r) { return r.key != null ? r.key : r.id != null ? r.id : r.text; }
     /** Where it stood when the page was drawn last: what is done stays there, and what is new comes below. */
@@ -936,11 +957,12 @@ final class GuideView {
         boolean hot = now.last || up < 4;
         List<Row> l = all(why());
         float band = 108 + (large ? 20 : 0), k = sharp(4), all = lay(l, hot ? NAME : BODY);
-        int room = (int) ((h - 14 - band - 8 - 4 - all) / k), want = hot ? l.size() > 3 ? 62 : 74 : l.size() > 1 ? 104 : 124, high = Math.max(50, Math.min(want + (int) Math.max(0, (h - 813) / 8), room));
+        int room = (int) ((h - 14 - band - 8 - 4 - all) / k), want = l.isEmpty() ? room : (hot ? 74 : l.size() > 1 ? 104 : 124) + (int) Math.max(0, (h - 813) / 8), high = Math.max(LOW, Math.min(want, room));
         GuideScene.Look look = new GuideScene.Look(!hot);
-        float shut = hot ? 0.56f : 0.12f, part = 1;          // part: of the way from the picture before to this one
-        if (down == 0) shut = 0.34f;
-        if (down == 1) shut = 0.56f;
+        int shut = hot ? 2 : 0;
+        float part = 1;          // part: of the way from the picture before to this one
+        if (down == 0) shut = 1;
+        if (down == 1) shut = 2;
         if (down >= 2 && down < GuideFilm.END) {
             part = down < 6 ? LOWER[down - 2] : 1;
             look.day = down < 6 ? 1 - (down - 1) * 0.25f : 0;
@@ -954,7 +976,7 @@ final class GuideView {
             part = 0;
             look.sun = up == 3 ? 5 : 0;
             if (up >= 2) {
-                shut = up == 2 ? 0.34f : 0.12f;
+                shut = up == 2 ? 1 : 0;
                 look.left = look.right = up == 2 ? 1 : 0;
                 look.sand = up == 2 ? 0.5f : 0.75f;
             }
@@ -971,8 +993,10 @@ final class GuideView {
         scene(GuideScene.bars(squares(w, k), high, look.tall, GuideScene.foot(high, look.tall, shut)), k, 0, 0);
         boolean silent = down >= 2 && down < 8 || up >= 4 && up < 8;
         float top = band(high * k + 14, silent ? null : head[0], silent ? null : head[1], 108, null) + 8;
-        rows(l, top, h - 4, all, down < 2 ? 99 : Math.max(0, down - 8));
+        if (!l.isEmpty()) rows(l, top, h - 4, all, down < 2 ? 99 : Math.max(0, down - 8));
     }
+    /** So many squares high the picture of the gate is when there is much to say. */
+    private static final int LOW = 54;
     /** How far the picture of the gate has shrunk with each step, and how far below its place the sun is while it grows again. */
     private static final float[] LOWER = { 0.27f, 0.53f, 0.8f, 1 };
     private static final int[] SETS = { 11, 11, 8, 5, 3, 1 };
@@ -981,12 +1005,12 @@ final class GuideView {
     private float lay(List<Row> l, float size) {
         float all = 0;
         for (Row r : l) {
-            float in = w - L - TEXT - (r.act != null || r.done ? 40 : 0);
+            float in = w - L - TEXT - (r.done ? 70 : r.act != null ? 40 : 0);
             r.size = big(size);
             while (r.size > LEAST && wrap(r.text, r.size, true, in).size() > 2) r.size -= 2;
             r.big = wrap(r.text, r.size, true, in);
             r.small = r.more == null ? new ArrayList<>() : wrap(r.more, big(SMALL), false, in);
-            r.high = Math.max(r.done ? 88 : 112, r.big.size() * step(r.size) + r.small.size() * step(big(SMALL)) + 24);
+            r.high = Math.max(r.done ? 104 : 112, r.big.size() * step(r.size) + r.small.size() * step(big(SMALL)) + (r.done ? 12 : 20));
             all += r.high;
         }
         return all;
@@ -994,15 +1018,20 @@ final class GuideView {
     private static float step(float size) { return Math.round(size * 1.18f); }
     /** Rows between top and end, with a line between two of them; more than there is room for roll. shown: only so many of them are there yet. */
     private void rows(List<Row> l, float top, float end, float all, int shown) {
+        boolean more = all - (end - top) > 6;
+        if (more) end -= BELOW;
         float spare = Math.max(0, (end - top - all) / l.size());
-        most = all - (end - top) > 6 ? all - (end - top) : 0;
+        most = more ? all - (end - top) : 0;
         scroll = Math.max(0, Math.min(most, scroll));
         roll(top, end);
         float y = top - scroll;
+        int below = 0;
         for (Row r : l.subList(0, Math.min(shown, l.size()))) {
             float high = r.high + spare, mid = y + high / 2, small = big(SMALL), text = r.big.size() * step(r.size) + r.small.size() * step(small), t = mid - text / 2;
+            if (y + high > end + 12) below++;
             if (y > top - scroll) rule(L, y - 1, w - 2 * L, RULE);
-            float ax = 72 - GuideArt.width(r.art) * sharp(r.k) / 2, ay = mid - GuideArt.height(r.art) * sharp(r.k) / 2;
+            float tall = GuideArt.height(r.art) * sharp(r.k), ax = 72 - GuideArt.width(r.art) * sharp(r.k) / 2, ay = mid - tall / 2;
+            if (more) ay = Math.max(y + 8, Math.min(Math.max(ay, Math.min(top + 6, y + high - tall - 8)), end - tall - 6));      // (of a row that is cut, the drawing stays beside what is there of its words)
             boolean chest = r.art.equals(GuideArt.CHEST), hidden = r.art.equals(GuideArt.GLINT);
             if (r.id == null && (chest || hidden) && opens(hidden)) opening(film.at(GuideFilm.CHEST, GuideFilm.LAST), r.k, ax, ay);
             else art(r.art, r.k, ax, ay);
@@ -1010,11 +1039,23 @@ final class GuideView {
             lines(r.big, TEXT, t, r.size, step(r.size), r.done ? DIM : INK, true, in);
             lines(r.small, TEXT, t + r.big.size() * step(r.size), small, step(small), DIM, false, in);
             if (r.done) art(GuideArt.CHECK, 4, w - L - GuideArt.width(GuideArt.CHECK) * sharp(4), mid - GuideArt.height(GuideArt.CHECK) * sharp(4) / 2 - (r.now && film.at(GuideFilm.UP, GuideFilm.DONE) == 0 ? 2 * sharp(4) : 0));
-            else if (r.act != null) { arrow(mid); touch(0, y, w, y + high, r.act); }
+            else if (r.act != null) {
+                if (r.open) head(w - L - 12, mid, 90, 13, 6, PALE); else arrow(mid);
+                if (y < end) touch(0, y, w, Math.min(y + high, end), r.act);
+            }
             y += high;
         }
         rolled(top, end);
+        if (below == 0) return;
+        String t = many(R.plurals.guide_more_below, below);
+        float is = wide(t, big(SMALL), true), x = w / 2 - is / 2 - 20;
+        text(t, x, end + BELOW / 2 + 2, big(SMALL), GOLD, true, -1, w - 2 * L);
+        head(x + is + 34, end + BELOW / 2, 90, 13, 6, GOLD);
+        float page = end - top - 60;
+        touch(0, end, w, h, () -> { scroll = Math.min(most, scroll + page); });
     }
+    /** How high the line is that says how many more rows there are. */
+    private static final float BELOW = 48;
     /** What follows rolls between these two. */
     private void roll(float top, float end) {
         c.save();
@@ -1339,7 +1380,7 @@ final class GuideView {
         for (int[] i : all) { if (i == next) break; if (i[1] != 0) had.add(i); }
         int shown = Math.min(had.size(), w < 700 ? 1 : 2);
         float u = from, way = end - from, before = 0;
-        String sign = sign(g), after = next[0] > 0 ? thousands.format(next[0]) : null;
+        String sign = sign(g), after = next[0] > 0 ? thousands.format(next[0]) : g.kind == Guide.CHESTS ? say(R.string.guide_all_chests) : g.kind == Guide.BESTIARY ? say(R.string.guide_all_pages) : null;
         float edge = after == null ? end - 40 : Math.min(end - 40, w - L + 6 - Math.max(76, wide(after, big(SMALL), true)));
         for (int i = 0; i < shown; i++) {
             int[] on = had.get(had.size() - shown + i);
@@ -1357,7 +1398,7 @@ final class GuideView {
         boolean got = next[1] != 0 && at >= 6;
         coin(GuideArt.medal(sign, got), got, at == 5 || at == 6 ? 0.1f : at == 4 || at == 7 ? 0.55f : 1, 4, end, mid, at == 6 || at == 8 ? 4 : at == 7 ? 8 : 0, at < 8 || at > 10 ? 0 : at - 7);
         if (after != null) text(after, Math.min(end, w - L + 6 - wide(after, big(SMALL), true) / 2), mid + 55, big(SMALL), INK, true, 0, 220);
-        touch(0, y, w, y + high, sign.equals("chest") && now.back.size() > 0 ? () -> choose(BEHIND) : () -> go(LIST));
+        touch(0, y, w, Math.min(y + high, h - 176), sign.equals("chest") && now.back.size() > 0 ? () -> choose(BEHIND) : () -> go(LIST));
     }
     private void way(float from, float to, float y, float part) { way(from, to, y, part, 2); }
     /** last: the last square before the goal is not there yet (-1), is light (0, 1), or gold like the others (2). */
